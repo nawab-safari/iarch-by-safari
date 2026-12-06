@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.7.4 — the diagnostics overlay
+
+- The last Part 5 surface: an in-session overlay for `iarch-anim` and `iarch-doctor`. Both
+  answer questions that only mean something next to a live session — did the preset reach
+  the disk, did the compositor accept it, is a second engine running, who holds the
+  notification bus — and both answer to a terminal. 60 tests over two offscreen harnesses.
+- The rule it is built on: a check that did not run is not a check that passed.
+  `iarch-anim` answers `verdict: not-run` when there is no `luac`; `iarch-doctor` answers
+  `searched: false` with a reason when `dbus-send` is absent. Both are drawn as `unknown`
+  with the tool's own words, never as a pass, and `unknown` outranks `ok` in the summary.
+- A non-zero exit is a finding, not a crash. `iarch-doctor shell --json` exits 1 when it
+  has something to report, so the adapter parses stdout whenever it holds JSON and uses
+  the exit code only for the wording.
+- The overlay is not a seventh themed surface. It is a transient window over its own IPC
+  target, `iarch.diagnostics` (`motion`, `shell`, `dismiss`, `status`), so a registry slot
+  left enabled cannot be reopened by `iarch.surface toggle` long after its answer was
+  stale (D-2026-12-DIAG).
+- **Fixed while building it:** a preset that switches some events off was drawn as a
+  warning, which would have made every calm preset look broken — only an all-off list
+  warns now. The dismissal handler never fired, because a signal handler on a derived
+  property is not re-evaluated; it is a timer plus a one-shot guard, so the overlay asks
+  to be dismissed exactly once whichever path arrives.
+- Part 5 is complete: `docs/PART-REPORT-T5.md` records what landed and what is still
+  unproven. `NOT-01` to `NOT-05` stay open as live-session claims.
+
 ## 0.7.3 — the dock and both sidebars
 
 - The dock, which `SurfaceHost.qml` has been creating a namespace for since Part 3 while

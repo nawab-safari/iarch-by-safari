@@ -23,9 +23,10 @@ reading it.
 | [Control centre](#control-centre) | `surfaces/control` | 26 | built, UNTESTED-LIVE |
 | [Dock](#dock) | `surfaces/dock` | 26 | built, UNTESTED-LIVE |
 | [Sidebars](#sidebars) | `surfaces/sidebar` | 27 | built, UNTESTED-LIVE |
+| [Diagnostics overlay](#diagnostics-overlay) | `surfaces/diagnostics` | 60 | built, UNTESTED-LIVE |
 | [Lock screen](#lock-screen) | `iarch/cli/render_hyprlock.py` | 92 | generated, UNTESTED-LIVE |
 
-286 tests across the ten QML surfaces, plus 92 for the lock screen and its identity
+346 tests across the eleven QML surfaces, plus 92 for the lock screen and its identity
 handling.
 
 ---
@@ -202,6 +203,43 @@ through hyprlock, and the generator emits `auth:pam:enabled` and stops.
 
 Not on the lock screen: the media line and the notification count. hyprlock has no
 MPRIS or notification widget, and `data/design/hyprlock.json` records that gap.
+
+---
+
+## Diagnostics overlay
+
+`iarch-anim` and `iarch-doctor` answer questions that only mean something next to a live
+session: did the preset I just chose reach the disk, did the compositor accept it, is a
+second shell engine still running, is some other daemon holding the notification bus.
+Both tools answer to a terminal. `PureDiagnosticsOverlay.qml` puts the answer on screen
+for the twelve seconds it is worth reading and then withdraws itself.
+
+`diagnostics_report.js` decides every row and every state, so the surface can be tested
+without an engine: six rows for a motion answer, six for a shell answer, and a summary
+that reports the worst of them. The rows were checked against the real `--json` payloads
+of both commands, not against the documentation.
+
+The rule it is built on is the one Part 4 set and this part has now met three times:
+**a check that did not run is not a check that passed.** `iarch-anim` prints
+`"verdict": "not-run"` when there is no `luac` to check with; `iarch-doctor` prints
+`"searched": false` with a reason when `dbus-send` is absent. Those are the two most
+common answers on a fresh machine, and drawing either as a tick would be the exact lie
+the fields exist to prevent. So an absent or unrecognised answer is `unknown` with the
+tool's own reason in the row, and `unknown` outranks `ok` in the summary.
+
+Two things it is deliberately not:
+
+* **Not a registry surface.** The themed registry is six surfaces with five keys each,
+  agreed by `runtime/registry.js` and every `data/themes/*/layout.json`. This is not
+  themed, nobody toggles it from a bar, and a seventh slot left `enabled` could be
+  reopened by `iarch.surface toggle` long after its answer was stale. It is a transient
+  window over its own IPC target (D-2026-12-DIAG).
+* **Not a poll.** `services/Diagnostics.qml` holds one `Process` and starts it only when
+  someone asks through `iarch.diagnostics`; nothing is measured at rest.
+
+`services/Diagnostics.qml` also records that a non-zero exit is a finding, not a crash:
+`iarch-doctor shell --json` exits 1 when it has something to report, so the answer is
+parsed whenever stdout holds JSON and the exit code only supplies the wording.
 
 ---
 

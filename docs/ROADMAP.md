@@ -296,7 +296,18 @@ narrow screen gets fewer icons rather than smaller ones. The sidebars share one 
 differ only in which rows they show, and they say `Unknown`, `Off` and `Unavailable` as three different
 words, because Part 4's "unverified, never off" rule has now reached the shell three times.
 
-**Still open in this part:** the in-session overlays for `iarch-anim` and the rest of `iarch-doctor`.
+| The in-session overlay for `iarch-anim` and `iarch-doctor` | `iarch/shell/surfaces/diagnostics/`, `services/Diagnostics.qml` | `tests/test_shell_diagnostics_surface.py`, `DiagnosticsHarness.qml`, `DiagnosticsAdapterHarness.qml` |
+
+The overlay is where this part's rule reaches its sharpest form: a check that did not run
+is not a check that passed. `iarch-anim` answers `verdict: not-run` when there is no
+`luac` and `iarch-doctor` answers `searched: false` with a reason when `dbus-send` is
+absent, so an absent or unrecognised answer is drawn as `unknown` with the tool's own
+words, and `unknown` outranks `ok` in the summary. It is not a seventh themed surface: it
+is a transient window over `iarch.diagnostics`, because a registry slot left enabled could
+be reopened by `iarch.surface toggle` long after its answer was stale.
+
+**Part 5 is complete.** [PART-REPORT-T5.md](PART-REPORT-T5.md) records what landed and
+what is still unproven; `NOT-01` to `NOT-05` stay open as live-session claims.
 
 ## Part 6 — Installer safety and release readiness
 

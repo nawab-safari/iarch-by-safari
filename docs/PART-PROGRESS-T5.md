@@ -28,11 +28,25 @@ real session and is recorded in `docs/UNVERIFIED.md`.
       `sidebar_rows.js` deciding every string. 27 tests. They were seven flat label
       strings on the right and four on the left; they are grouped rows now, and a missing
       measurement says `Unavailable` rather than drawing a zero.
-- [ ] **In-session overlays** for `iarch-anim` and the rest of `iarch-doctor`.
-- [ ] **`docs/PART-REPORT-T5.md`** and the version bump, at the end.
+- [x] **In-session overlays.** `surfaces/diagnostics/` — `diagnostics_report.js` turns the
+      `--json` answer of `iarch-anim current` and `iarch-doctor shell` into rows, and
+      `PureDiagnosticsOverlay.qml` draws them; `services/Diagnostics.qml` is the only file
+      that runs anything and `services/DiagnosticsWindow.qml` is the transient window.
+      60 tests over 2 offscreen harnesses. The rules were checked against the real
+      payloads of both CLIs, including the `not-run` verdict and the `searched: false`
+      bus. Not a registry surface: `iarch.diagnostics` asks for it and it withdraws.
+      UNTESTED-LIVE: no overlay has drawn on a session.
+- [x] **`docs/PART-REPORT-T5.md`** and the version bump, at the end.
 
 ## What this part deliberately did not do
 
 No second notification daemon was started or claimed: `services/Notifications.qml` is a
 client of whatever owns the bus, and `iarch_doctor.py` still only *reports* the seven
 process names it knows. NOT-05 stands.
+
+The diagnostics overlay was not given a seventh slot in the themed surface registry. It
+is not themed, nobody toggles it from a bar, and a surface left `enabled` in the registry
+could be reopened by `iarch.surface toggle` long after its answer was stale. It is a
+transient window over its own IPC target instead (D-2026-12-DIAG), and the shell keeps
+its six-surface invariant, the one every `data/themes/*/layout.json` and
+`runtime/registry.js` already agree on.
