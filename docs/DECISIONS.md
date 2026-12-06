@@ -561,3 +561,51 @@ the checker would refuse.
 it. Fixing that means moving resize mode off that combination first, which changes
 how a mouse drag starts for every existing user of this map; that is a decision for
 the part that owns the key map, not a side effect of adding a menu.
+
+## D-T3-06 — Layer rules are generated per surface, and the names come from the tree
+
+Part 3 asks for layer rules for every shell namespace, generated from the active
+pack, with the syntax verified for the installed Hyprland version and recorded
+here. All four of those are one decision each.
+
+**The shape was already verified, so it is reused rather than re-derived.**
+`iarch/cli/gen_glass_lua.py` has emitted `hl.layer_rule` calls since the glass work,
+and its shape — a name, `match = { namespace = ... }`, then effects — is what
+`data/design/tokens.json`'s `hyprland.layer_rule_effects` records as the vocabulary
+Hyprland v0.57.2 honours: `blur`, `blur_popups`, `ignore_alpha`, `no_anim`,
+`dim_around`, `xray`, `animation`, `order`, `above_lock`, `no_screen_share`. A new
+generator, `iarch/cli/gen_layer_rules_lua.py`, emits the same shape for the shell's
+own namespaces instead of Noctalia's.
+
+**The namespace names are read out of `SurfaceHost.qml`.** A hard-coded list stops
+matching the shell the day somebody adds a surface. The shell builds its namespace as
+`ishell-<surfaceName>` in `SurfaceWindow.qml:29`, and every surface is instantiated
+in `SurfaceHost.qml`, so both halves of the name are in the tree. The generator
+finds six today — `bar`, `dock`, `overview`, `sidebar-left`, `sidebar-right`, `osk` —
+and `--report` names any surface the pack has no rule for. A test asserts the
+reference pack covers all six, so a seventh surface fails the suite rather than
+shipping unfrosted.
+
+**The pack gained a `layer_rules` array, and it is optional.** `hypr.json` is
+`additionalProperties: false`, so the schema had to be extended and the reference
+pack updated in the same commit or `dynamic-reference` would have failed to
+validate. `layer_rules` is deliberately **not** in `required`: a pack written before
+this part stays valid and simply leaves Hyprland's own layer behaviour in place,
+which is the honest meaning of "this pack says nothing about frost".
+
+**Two validations, because Hyprland only warns.** The pack schema refuses an effect
+outside the recorded vocabulary, and the generator refuses it again against
+`tokens.hyprland.layer_rule_effects` before it emits a line. Hyprland ignores an
+unknown layer-rule effect with a warning nobody reads, so a typo would otherwise
+ship a rule that does nothing and look correct in the file.
+
+**The output is a runtime file, not a tracked one.**
+`.config/hypr/generated/layer-rules.lua` is written by `iarch-theme apply` and is
+ignored, exactly like `generated/theme.lua` which has never been tracked. `hyprland.lua`
+loads it with `loadfile` after the theme, so a session with no generated pack keeps
+the default frost rather than failing to start — the same guarded pattern the theme
+already uses.
+
+**Cost.** A pack that names a surface the shell does not create gets a rule for
+nothing, which is harmless and unnoticed. The opposite case — a surface with no
+rule — is the one that matters, and it is the one `--report` and the suite check.

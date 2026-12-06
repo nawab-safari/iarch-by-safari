@@ -11,6 +11,13 @@ venv/
 *.bak.*
 *.backup.*
 
+# The session theme and its layer rules are written by `iarch-theme apply` into the
+# user's own config tree. generated/theme.lua was never tracked for that reason; the
+# layer rules are the same kind of file, and a tracked copy would be a second answer
+# to what the active pack says.
+.config/hypr/generated/theme.lua
+.config/hypr/generated/layer-rules.lua
+
 # Session and installer logs written under $XDG_STATE_HOME on target machines,
 # kept out of the repository if someone runs a script from inside a checkout.
 *.log

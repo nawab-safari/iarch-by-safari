@@ -34,6 +34,21 @@ elseif theme_load_error then
     print("[iarch] generated theme is not present; keeping the glass fallback")
 end
 
+-- Layer rules for every shell surface, generated from the active pack by
+-- iarch/cli/gen_layer_rules_lua.py. Optional in exactly the same way the theme is:
+-- a session with no generated pack keeps Hyprland's own layer behaviour rather than
+-- failing to load. Unlike the theme this must run *after* the theme, because the
+-- pack's layer rules are what the shell's frosted surfaces depend on.
+local rules_chunk, rules_load_error = loadfile(config_dir .. "/generated/layer-rules.lua")
+if rules_chunk then
+    local rules_ok, rules_err = pcall(rules_chunk)
+    if not rules_ok then
+        print("[iarch] generated layer rules failed; surfaces keep the default frost: " .. tostring(rules_err))
+    end
+elseif rules_load_error then
+    print("[iarch] generated layer rules are not present; surfaces keep the default frost")
+end
+
 hl.config({
     dwindle = {
         preserve_split = true,

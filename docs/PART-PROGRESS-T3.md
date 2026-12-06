@@ -66,7 +66,7 @@ Two scope decisions shape this part, both recorded in `docs/DECISIONS.md`:
 - [x] **Task 7 — power menu and session actions.**
       Lock / logout / suspend / reboot / shutdown with confirmation on the
       destructive three, wired to the existing shortcut ids through the IPC.
-- [ ] **Task 8 — window and layer rules.**
+- [x] **Task 8 — window and layer rules.**
       Generate a layer rule per shell namespace from the active pack, using the
       verified `hl.layer_rule` effect names in `data/design/tokens.json`; per-surface
       blur in `hypr.json` with a schema and validator to match.
