@@ -266,8 +266,16 @@ selected.activate(); if(n !== 1) throw Error('activation');
                         'id: bluetooth; active: shell.shown("sidebar-right")',
                         'id: compositor; active: shell.shown("overview")'):
             self.assertIn(snippet, core)
-        for snippet in ('Components.Spectrum {', 'root.brightnessLabel', 'root.bluetoothLabel', 'root.workspaceLabel'):
+        # The pane used to draw these as flat label strings; it now hands the services
+        # to the tested surfaces, so what must hold is that the pane still consumes them
+        # and that the placeholder Repeater is left with only the two rows that have no
+        # surface of their own yet.
+        for snippet in ('Components.Spectrum {', 'root.workspaceLabel',
+                        'SidebarSurface.PureSidebar {', 'DockSurface.PureDock {',
+                        'Notifications.PureNotificationCentre {'):
             self.assertIn(snippet, view)
+        self.assertNotIn('root.brightnessLabel', view.split('Repeater {')[-1],
+                         'a label string reached the placeholder Repeater')
 
     def test_asynchronous_helpers_have_bounded_requests_and_deferred_failure(self):
         services = ROOT / 'iarch/shell/services'

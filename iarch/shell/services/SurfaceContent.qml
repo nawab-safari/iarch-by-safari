@@ -8,6 +8,7 @@ import QtQuick.Controls
 import "../runtime" as Runtime
 import "../surfaces/notifications" as Notifications
 import "../surfaces/dock" as DockSurface
+import "../surfaces/sidebar" as SidebarSurface
 import "../components" as Components
 
 Item {
@@ -108,12 +109,20 @@ Item {
             height: visible ? implicitHeight : 0
             samples: root.visualizer ? root.visualizer.samples : []
         }
+        // The two sidebars, from the tested surface. What used to be here was a flat
+        // Repeater of label strings: seven on the right and four on the left, so
+        // "Battery unavailable" sat in the same list as "CPU 12%" with nothing to say
+        // which was which. A row now knows its group and its kind, and a missing
+        // measurement says so instead of drawing a plausible zero.
+        SidebarSurface.PureSidebar {
+            width: parent.width
+            visible: root.surfaceName === "sidebar-left" || root.surfaceName === "sidebar-right"
+            height: visible ? implicitHeight : 0
+            side: root.surfaceName === "sidebar-left" ? "left" : "right"
+            services: root.services
+        }
         Repeater {
-            model: root.surfaceName === "sidebar-right" ?
-                   [root.batteryLabel, root.networkLabel, root.audioLabel, root.mediaLabel, root.cpuLabel, root.brightnessLabel, root.bluetoothLabel] :
-                   root.surfaceName === "sidebar-left" ?
-                   [root.clock && root.clock.available ? root.clock.dateText : "Date unavailable", root.todoLabel, root.timerLabel, root.stopwatchLabel] :
-                   root.surfaceName === "overview" ? [root.workspaceLabel] :
+            model: root.surfaceName === "overview" ? [root.workspaceLabel] :
                    root.surfaceName === "dock" ? [root.mediaLabel] : []
             Text {
                 required property string modelData
