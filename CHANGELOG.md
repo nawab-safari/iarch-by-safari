@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — the shortcut overlay, in glass
+
+- `surfaces/shortcuts` is the glass half of `Super+H`: a panel with a search box that
+  draws the same map `iarch-cheatsheet` prints, grouped by category, with the held rows
+  last and Escape to close. It reads the terminal overlay's own `--json` answer rather
+  than the keybind record again, so the two cannot disagree.
+- **Fixed by construction:** a lone character is a key, not a search word. `t` matches
+  the three binds that use the T key rather than every description containing a `t`.
+- New transient window (`D-T7-01`), adapter `services/Shortcuts.qml`, IPC
+  `iarch.shortcuts` (`show`, `hide`, `toggle`, `reload`, `status`). A failed read and an
+  empty cheatsheet are drawn differently worded, because they mean opposite things.
+
 ## 0.7.5 — installer prompts, and a gate that knows both families
 
 - `fedora_install.sh` had nine bare `read -r -p` prompts, each in a `while true` loop that

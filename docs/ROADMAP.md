@@ -428,9 +428,16 @@ from 51 verbs to 66 of the shell's 119, and from fifteen linked launcher names t
 `hl.dsp.window.pseudo`, `.pin` and `.center` have no caller here; the five rows that pass added to
 `docs/UNVERIFIED.md` are `KB-11` to `KB-15`, and every one of the thirty-one bindings carries an
 `unverified` note pointing at the row that explains it. The two workspace moves the v1 map carried into `Super+Ctrl+Alt`
-moved to `Super+Ctrl+N` and `Super+Ctrl+P`, so the shipped map reports no warning at all. Still open:
-the glass overlay surface with a box you type into (`UI-02`), a Shortcuts page that edits the map rather
-than reading it, and every claim that needs a session — `KB-01`, `KB-03` and `KB-06`, and the five the
-fourth pass added, `KB-11` to `KB-15`.
+moved to `Super+Ctrl+N` and `Super+Ctrl+P`, so the shipped map reports no warning at all. The glass
+overlay is built: `surfaces/shortcuts` draws the terminal overlay's own `--json` answer in a transient
+full layer with a search box, a scrolled keyboard selection and Escape to close, and
+`services/Shortcuts.qml` runs the command on demand behind `iarch.shortcuts` so nothing is polled
+(`D-T7-01`). It could not have been built against a guessed API: `UI-02` is the row that records what
+the platform will and will not promise, and the answer was a layer-shell panel that takes the keyboard,
+which is now what the overlay asks for and no more. Its rules are Node-tested against the real 129-row
+payload and the surface is driven offscreen in eleven states; what remains is the same session that
+`UI-02` waits on — that the panel takes focus and gives it back. Still open:
+a Shortcuts page that edits the map rather than reading it, and every claim that needs a
+session — `KB-01`, `KB-03` and `KB-06`, and the five the fourth pass added, `KB-11` to `KB-15`.
 
 Dynamic theme milestone gates are tracked in [THEMES-MILESTONES.md](THEMES-MILESTONES.md); asset policy is in [THEMES-ASSETS.md](THEMES-ASSETS.md).

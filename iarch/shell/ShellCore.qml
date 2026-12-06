@@ -15,6 +15,15 @@ ShellRoot {
     // The in-session diagnostics overlay: `iarch-anim` and `iarch-doctor`, on screen for
     // the twelve seconds the answer is worth reading. Created on demand through
     // `iarch.diagnostics` and destroyed when dismissed (D-2026-12-DIAG).
+    // The Super+H overlay: the keyboard map, searchable, in glass. Opened through
+    // `iarch.shortcuts` or the same keybind that runs `iarch-cheatsheet`, created while
+    // it is open and destroyed when it closes (D-T7-01).
+    property var shortcuts: Services.Shortcuts { id: shortcutsService }
+    property var shortcutsWindow: LazyLoader {
+        active: !shell.preview && shortcutsService.open
+        source: "services/ShortcutsWindow.qml"
+        onLoaded: if (item) item.adapter = shortcutsService
+    }
     property var diagnostics: Services.Diagnostics { id: diagnosticsService }
     property var diagnosticsWindow: LazyLoader {
         active: !shell.preview && !!diagnosticsService.report

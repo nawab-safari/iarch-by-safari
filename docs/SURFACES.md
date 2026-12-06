@@ -24,9 +24,10 @@ reading it.
 | [Dock](#dock) | `surfaces/dock` | 26 | built, UNTESTED-LIVE |
 | [Sidebars](#sidebars) | `surfaces/sidebar` | 27 | built, UNTESTED-LIVE |
 | [Diagnostics overlay](#diagnostics-overlay) | `surfaces/diagnostics` | 60 | built, UNTESTED-LIVE |
+| [Shortcut overlay](#shortcut-overlay) | `surfaces/shortcuts` | 39 | built, UNTESTED-LIVE |
 | [Lock screen](#lock-screen) | `iarch/cli/render_hyprlock.py` | 92 | generated, UNTESTED-LIVE |
 
-346 tests across the eleven QML surfaces, plus 92 for the lock screen and its identity
+385 tests across the twelve QML surfaces, plus 92 for the lock screen and its identity
 handling.
 
 ---
@@ -205,6 +206,31 @@ Not on the lock screen: the media line and the notification count. hyprlock has 
 MPRIS or notification widget, and `data/design/hyprlock.json` records that gap.
 
 ---
+
+## Shortcut overlay
+
+`Super+H` opens the keyboard map as a window: a search box, every bind grouped by
+category, the held ones last, Escape to close. It is the glass half of what
+Part 7 built in a terminal — `iarch-cheatsheet` still works from a shell and is still
+the fallback — and it draws the **terminal overlay's own `--json` answer** rather than
+reading the keybind record again, so the two cannot disagree about what a key does.
+
+`shortcut_rows.js` decides every row, group and sentence: 129 rows become 15 groups and
+a one-line summary, an empty result becomes a sentence rather than an empty pane, and a
+reserved-but-unbound key is drawn as *not bound* in words. The rule it exists for is
+that **a single character is a key, not a search word** — `t` means the T key, so it
+matches three binds rather than every row whose description happens to contain a `t`,
+which would be the one reply a cheat sheet must never give. `tests/test_shell_shortcuts_surface.py`
+runs that rule against the real payload in Node and drives eleven states of the surface
+through the QML engine offscreen.
+
+Two things it is deliberately not: a registry surface (no theme configures it, and an
+enabled surface `iarch.surface toggle` could reopen without a map is worse than none —
+[D-T7-01](DECISIONS.md)), and a shortcut runner (activating a row closes the overlay;
+the bind is already in the compositor's map and this shell does not press keys for you).
+
+Namespace: `ishell-shortcuts`. It is the one surface that asks for the keyboard, because
+it has a box you type into.
 
 ## Diagnostics overlay
 

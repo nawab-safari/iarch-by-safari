@@ -332,7 +332,8 @@ class TheDocumentedHarnessesStillPass(QmlCase):
                  'OverviewFakeHarness.qml', 'LauncherHarness.qml', 'MediaHarness.qml',
                  'OsdHarness.qml', 'PowerHarness.qml', 'NotificationCentreHarness.qml',
                  'ControlCentreHarness.qml', 'DockHarness.qml', 'SidebarHarness.qml',
-                 'DiagnosticsHarness.qml', 'DiagnosticsAdapterHarness.qml')
+                 'DiagnosticsHarness.qml', 'DiagnosticsAdapterHarness.qml',
+                 'ShortcutsHarness.qml', 'ShortcutsAdapterHarness.qml')
     #: Not a harness: the gallery is run by the budget test and its own suite.
     NOT_A_HARNESS = ('ComponentGallery.qml', 'ThemeRuntimeHarness.qml')
 
@@ -365,7 +366,9 @@ class TheDocumentedHarnessesStillPass(QmlCase):
                   'DockHarness.qml': 'test_shell_dock_surface.py',
                   'SidebarHarness.qml': 'test_shell_sidebar_surface.py',
                   'DiagnosticsHarness.qml': 'test_shell_diagnostics_surface.py',
-                  'DiagnosticsAdapterHarness.qml': 'test_shell_diagnostics_surface.py'}
+                  'DiagnosticsAdapterHarness.qml': 'test_shell_diagnostics_surface.py',
+                  'ShortcutsHarness.qml': 'test_shell_shortcuts_surface.py',
+                  'ShortcutsAdapterHarness.qml': 'test_shell_shortcuts_surface.py'}
         for name in self.ELSEWHERE:
             owner = owners.get(name, 'test_shell_qml_adapters.py')
             self.assertGreaterEqual((ROOT / 'tests' / owner).read_text(encoding='utf-8').count(name), 1,

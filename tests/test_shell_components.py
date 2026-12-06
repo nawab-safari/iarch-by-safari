@@ -153,15 +153,16 @@ print(len(obj.findChildren(QObject)))
         # before the services are read. Two documented exceptions:
         #   * the notification server, opt-in by environment rather than by a
         #     visible surface;
-        #   * the diagnostics overlay window, which is created when a report
-        #     exists -- and a report only exists because the person ran the
-        #     command. It polls nothing: the adapter below holds one Process
-        #     that is only ever started by `ask()`.
+        #   * the two on-demand overlays, created while they are showing -- the
+        #     diagnostics report and the Super+H shortcut map. Neither polls:
+        #     each adapter holds one Process, started only by an IPC call or a
+        #     key, and the overlay's own state is what makes the window exist.
         body = re.sub(r'property var \w+: Binding \{[^}]*\}', '', core)
         actives = re.findall(r'\bactive:\s*([^\n]+)', body)
         polling = [line for line in actives
                    if 'IARCH_ENABLE_NOTIFICATIONS' not in line
-                   and 'diagnosticsService.report' not in line]
+                   and 'diagnosticsService.report' not in line
+                   and 'shortcutsService.open' not in line]
         self.assertGreaterEqual(len(polling), 15)
         for expression in polling:
             self.assertRegex(expression, r'^shell\.(shown|barNeeds)\("',
@@ -170,6 +171,15 @@ print(len(obj.findChildren(QObject)))
             self.assertTrue(any('shown("%s")' % surface in line for line in polling),
                             'no service is gated on the %s surface' % surface)
         self.assertIn('IARCH_SHELL_SKELETON_NOT_READY', (ROOT / 'iarch/shell/shell.qml').read_text())
+
+    def test_the_shortcut_adapter_is_never_polled_either(self):
+        """The map is read when Super+H is pressed, not on a timer."""
+        adapter = (ROOT / 'iarch/shell/services/Shortcuts.qml').read_text(encoding='utf-8')
+        self.assertNotRegex(adapter, r'(?m)^\s*active:')
+        self.assertEqual(1, adapter.count('Timer {'))
+        self.assertEqual(1, adapter.count('Process {'))
+        self.assertIn('target: "iarch.shortcuts"', adapter)
+        self.assertIn('iarch-cheatsheet', adapter)
 
     def test_the_diagnostics_adapter_starts_nothing_by_itself(self):
         """The overlay is asked for, never polled: no `active:`, no running timer at rest."""

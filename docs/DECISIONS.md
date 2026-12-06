@@ -635,3 +635,33 @@ other layer-shell surface.
 
 Consequence: adding a seventh themed surface later still means touching the registry and
 every layout; this overlay does not, and cannot be enabled by accident.
+
+## D-T7-01: the shortcut overlay is the second transient window, for a different reason
+
+Context: Part 7 reserved `Super+H` for "every shortcut, searchable, in glass". The
+terminal half shipped first — `iarch-cheatsheet` is a real overlay you can filter — and
+the glass half is `surfaces/shortcuts`. It has the same registry question as
+[D-2026-12-DIAG](#d-2026-12-diag-the-diagnostics-overlay-is-not-a-registry-surface) and
+a different answer to "why".
+
+Decision: it is a transient window as well — created by `ShellCore` while
+`services/Shortcuts.qml` holds `open`, destroyed when it closes, reached through
+`iarch.shortcuts` (`show`, `hide`, `toggle`, `reload`, `status`) — and it reads its rows
+from the **terminal overlay's own `--json` answer**, not from the keybind record. The
+surface is one step further from the window than the diagnostics one: the adapter runs
+the command, `shortcut_rows.js` decides every row and sentence, and the QML draws.
+
+Why not a registry surface: the reason is the diagnostics reason, not a theme one. A
+seventh themed surface would have to appear in `runtime/registry.js` with the five keys
+and in every `data/themes/*/layout.json`, and it would then be an enabled surface that
+`iarch.surface toggle` could reopen without a map to show. The overlay is a page you
+read, not a panel a theme styles.
+
+Why it takes the whole output: the diagnostics overlay is a strip because a report is a
+glance. A cheatsheet is a page you type into, so this one is a full layer with
+`keyboardFocus: Exclusive` — the only surface in this shell that asks for the keyboard.
+
+Consequence: two transient windows now exist, and the rule that makes them safe is the
+same one the diagnostics overlay set: whatever can create one can destroy it, and neither
+is reachable from the registry. `tests/test_shell_components.py` asserts that both are
+gated on their adapter's own state and that neither polls.
