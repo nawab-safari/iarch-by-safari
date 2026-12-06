@@ -63,7 +63,7 @@ Two scope decisions shape this part, both recorded in `docs/DECISIONS.md`:
       hyprlock fallback generated from the pack (the existing renderer, extended
       with the theme's tokens); Quickshell session-lock recorded as unverified with
       the exact reason, plus the idle wiring.
-- [ ] **Task 7 — power menu and session actions.**
+- [x] **Task 7 — power menu and session actions.**
       Lock / logout / suspend / reboot / shutdown with confirmation on the
       destructive three, wired to the existing shortcut ids through the IPC.
 - [ ] **Task 8 — window and layer rules.**
