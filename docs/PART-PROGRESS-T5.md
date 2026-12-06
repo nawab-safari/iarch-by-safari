@@ -1,0 +1,25 @@
+# Part 5 progress — notifications, control centre and in-session overlays
+
+Legend: **[x]** built, tested and committed. **UNTESTED-LIVE** needs a compositor or a
+real session and is recorded in `docs/UNVERIFIED.md`.
+
+- [x] **Notification centre.** `surfaces/notifications/` — `notification_centre.js` owns
+      lifetime, ordering, expiry, dismissal, history and grouping; `PureNotificationCentre.qml`
+      draws them in three modes. 38 tests, including the surface offscreen against a fake
+      adapter. UNTESTED-LIVE: NOT-01/02/03.
+- [x] **Control centre.** `surfaces/control/` — `control_centre.js` owns the tiles, the
+      three-state availability and the closed verb list; `PureControlCentre.qml` draws them
+      and presses nothing. 26 tests. UNTESTED-LIVE: NOT-05.
+- [x] **Wiring.** `services/SurfaceContent.qml` now uses the tested notification surface
+      instead of the inline `NotificationList`, and `Notifications.qml` gained the id lookup
+      the card needs (`dismissById`).
+- [ ] **In-session overlays** for `iarch-anim` and the rest of `iarch-doctor`.
+- [ ] **Dock and the two sidebars** are still placeholder labels in `SurfaceContent.qml`
+      rather than real surfaces, which is the largest remaining gap in the shell.
+- [ ] **`docs/PART-REPORT-T5.md`** and the version bump, at the end.
+
+## What this part deliberately did not do
+
+No second notification daemon was started or claimed: `services/Notifications.qml` is a
+client of whatever owns the bus, and `iarch_doctor.py` still only *reports* the seven
+process names it knows. NOT-05 stands.

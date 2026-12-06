@@ -6,6 +6,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import "../runtime" as Runtime
+import "../surfaces/notifications" as Notifications
 import "../components" as Components
 
 Item {
@@ -170,11 +171,23 @@ Item {
             screenshot: root.services.screenshot || null
             recorder: root.services.recorder || null
         }
-        NotificationList {
+        // The tested surface, not the inline version beside it. NotificationList drew
+        // the same cards with its grouping, slicing and urgency decided in QML, where
+        // none of it could be reached by a test; PureNotificationCentre asks the same
+        // questions of notification_centre.js. The adapter is passed as `centre` with
+        // the service's own record list, so the two cannot disagree about what arrived.
+        Notifications.PureNotificationCentre {
             width: parent.width
             visible: root.surfaceName === "sidebar-right" && !!root.services.notifications
             height: visible ? implicitHeight : 0
-            service: root.services.notifications || null
+            mode: "grouped"
+            centre: root.services.notifications
+                    ? { records: Array.from(root.services.notifications.notifications || []),
+                        now: Date.now(), hoveredId: null, paused: false }
+                    : null
+            onDismissRequested: function (id) {
+                if (root.services.notifications) root.services.notifications.dismissById(id)
+            }
         }
         }
     }
