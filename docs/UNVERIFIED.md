@@ -514,3 +514,19 @@ qmllint uses synthetic Quickshell types, not a compositor, real bus or audio.
   visible, exercise delayed stats/network helpers and rapid hide/reopen. Verify
   a previous exit cannot replace a current sample, no stale state appears on
   reopen, and no duplicate visualizer process appears after reopening the dock.
+
+- **UNTESTED-LIVE (diagnostics overlay):** in a disposable session, call
+  `quickshell ipc call iarch.diagnostics motion` and `… shell` and confirm the
+  panel appears top-right, stacks under the notification popups without taking
+  focus, reserves no screen space, and withdraws itself after twelve seconds
+  without leaving an empty window behind. Check the `not-run` verdict (no
+  `luac`) and the `searched: false` bus (no `dbus-send`) both draw as `unknown`
+  with the tool's own wording, and that a second `motion` call while one is in
+  flight is refused rather than queued.
+
+- **UNTESTED-LIVE (dock and sidebar rows on real services):** with PipeWire,
+  NetworkManager, BlueZ and MPRIS present, confirm the right sidebar's rows
+  read `Muted` rather than `0%`, show `Unknown` rather than a zero before the
+  second CPU sample, and show `Unavailable` for a group whose service is
+  missing. Confirm the dock's run indicator against a real window count, and
+  that a press between two icons reaches nothing behind the dock.
