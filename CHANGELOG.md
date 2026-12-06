@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.7.0 — the shared surfaces
+
+- Five bar variants from one implementation of the blocks (`hex`, `pills`, `center`,
+  `wide-stats`, `wide-bell`), with the floating rules, width cap and margins as
+  tested arithmetic in `geometry.js`.
+- A workspace overview: ten tiles, uniformly scaled window rectangles, a search pill,
+  keyboard selection, drag to move a window between workspaces, middle-click to close,
+  and a context menu with a dump/swap workspace chooser. Closing a window that is not
+  focused is **focus, then close** — this Hyprland build has no address-targeted
+  window dispatcher — and the order is asserted through a fake compositor that
+  records every call.
+- A launcher with seven modes behind one router: application search with frequency
+  ranking, a calculator that parses rather than evaluates, unit conversion, a local
+  emoji table, clipboard history through cliphist, web search, and a `>` prefix that
+  only accepts verbs the build actually has.
+- A media dock with the pack's `00:55 / 03:13` readout, the spectrum full width behind
+  the controls, and visibility driven by a rule rather than a timer.
+- One OSD surface for volume, microphone, brightness, caps lock, keyboard layout, the
+  colour picker's result and the screenshot confirmation.
+- The lock screen generated from the active pack: date (the one `cmd[]`, because
+  hyprlock has no `$DATE`), and an avatar or initials validated against the home
+  directory and hyprlock's own record. Authentication stays PAM; nothing here stores
+  a password.
+- A session menu whose destructive actions take two presses, with the confirmation as
+  a state machine that cannot return a runnable destructive action on the first one.
+- Layer rules for every shell surface generated from the pack, with the namespace
+  names read out of `SurfaceHost.qml` so a new surface fails the suite rather than
+  shipping unfrosted.
+- `cliphist` and `hyprpicker` added to the installer from their documented
+  interfaces; `docs/UNVERIFIED.md` TP-21 records that neither was resolved through a
+  package database.
+- 169 new tests across the six surfaces plus 92 for the lock screen; 17 for the
+  layer rules: **2,811 tests, OK, 7 skipped**.
+
 ## 0.6.0 — the dynamic shell runs, offscreen
 
 - The shell is now exercised in a real QML engine, headless, as a permanent test

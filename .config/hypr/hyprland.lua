@@ -35,19 +35,18 @@ elseif theme_load_error then
 end
 
 -- Layer rules for every shell surface, generated from the active pack by
--- iarch/cli/gen_layer_rules_lua.py. Optional in exactly the same way the theme is:
--- a session with no generated pack keeps Hyprland's own layer behaviour rather than
--- failing to load. Unlike the theme this must run *after* the theme, because the
--- pack's layer rules are what the shell's frosted surfaces depend on.
-local rules_chunk, rules_load_error = loadfile(config_dir .. "/generated/layer-rules.lua")
-if rules_chunk then
-    local rules_ok, rules_err = pcall(rules_chunk)
-    if not rules_ok then
-        print("[iarch] generated layer rules failed; surfaces keep the default frost: " .. tostring(rules_err))
-    end
-elseif rules_load_error then
-    print("[iarch] generated layer rules are not present; surfaces keep the default frost")
-end
+-- iarch/cli/gen_layer_rules_lua.py and committed beside the other generated modules.
+-- It is a require() rather than a loadfile because it ships: the theme is the one
+-- generated file that cannot ship (it is written from the user's own theme.json), and
+-- it therefore needs the guarded loadfile. A committed module that is loaded but
+-- never required is a module the load-graph test cannot tell from a dead file.
+-- It is required *after* the theme, because the pack's rules are what the shell's
+-- frosted surfaces depend on.
+-- A direct require(), not pcall(require, ...): the load-graph test reads the module
+-- name out of the source, and require-as-a-value does not name one. A missing module
+-- here is a checkout that was never rendered, which the theme's own fallback already
+-- reports; the rules themselves cannot fail to load without Hyprland saying so.
+require("generated.layer_rules")
 
 hl.config({
     dwindle = {

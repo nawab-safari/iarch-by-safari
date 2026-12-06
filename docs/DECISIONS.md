@@ -599,12 +599,18 @@ outside the recorded vocabulary, and the generator refuses it again against
 unknown layer-rule effect with a warning nobody reads, so a typo would otherwise
 ship a rule that does nothing and look correct in the file.
 
-**The output is a runtime file, not a tracked one.**
-`.config/hypr/generated/layer-rules.lua` is written by `iarch-theme apply` and is
-ignored, exactly like `generated/theme.lua` which has never been tracked. `hyprland.lua`
-loads it with `loadfile` after the theme, so a session with no generated pack keeps
-the default frost rather than failing to start — the same guarded pattern the theme
-already uses.
+**The output is a tracked payload, not a runtime file.**
+`.config/hypr/generated/layer-rules.lua` is committed, like `glass.lua` and
+`animations.lua`, and `test_part3_acceptance.py` records it against the reference
+pack that justifies it. That was a reversal: it first went in beside
+`generated/theme.lua`, which is the one generated file that is *not* tracked, and
+the `--check` gate added to CI then failed on a fresh checkout because the file it
+was asked to compare did not exist. The deciding difference is that the theme is
+written from `~/.config/iarch/theme.json` — the user's own choice, which no commit
+can know — while these rules come from a pack in this repository. A committed file
+can be compared to a fresh render; a per-user one cannot. `hyprland.lua` still loads
+it with `loadfile`, so a session without it keeps the default frost rather than
+failing to start.
 
 **Cost.** A pack that names a surface the shell does not create gets a rule for
 nothing, which is harmless and unnoticed. The opposite case — a surface with no

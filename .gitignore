@@ -16,7 +16,6 @@ venv/
 # layer rules are the same kind of file, and a tracked copy would be a second answer
 # to what the active pack says.
 .config/hypr/generated/theme.lua
-.config/hypr/generated/layer-rules.lua
 
 # Session and installer logs written under $XDG_STATE_HOME on target machines,
 # kept out of the repository if someone runs a script from inside a checkout.

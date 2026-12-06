@@ -70,7 +70,7 @@ Two scope decisions shape this part, both recorded in `docs/DECISIONS.md`:
       Generate a layer rule per shell namespace from the active pack, using the
       verified `hl.layer_rule` effect names in `data/design/tokens.json`; per-surface
       blur in `hypr.json` with a schema and validator to match.
-- [ ] **Task 9 — tests and docs.**
+- [x] **Task 9 — tests and docs.**
       Tile packing and window proportions, search ranking, safe calculator, context
       menu argument lists through a fake compositor, workspace indicator state
       machine, one offscreen load per variant, isolatable lock logic.
