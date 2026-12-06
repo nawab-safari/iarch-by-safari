@@ -663,6 +663,11 @@ PACKAGES=(
     wireplumber               # PipeWire session manager; provides wpctl
     brightnessctl             # sysfs backlight control for the brightness keys
     playerctl                 # Media player controller
+    # Part 3's two optional tools, from their documented interfaces rather than from a
+    # package database: TP-21 in docs/UNVERIFIED.md records that neither was resolved
+    # per distribution. Both degrade honestly when absent.
+    cliphist                  # Clipboard history for the launcher's ; mode
+    hyprpicker                # Colour picker and magnifier lens for the OSD
     wlsunset                  # Nightlight for quickshell
     fish                      # Shell
     fastfetch                 # System Info Display
