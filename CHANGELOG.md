@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.7.1 — the settings search field
+
+- The settings sidebar gained the search field Part 4 deferred: one index over all
+  fifteen pages (555 rows), ranked by the launcher's own matcher rather than a second
+  one, with a word match outranking a scattered one — `bar` finds the bar now, where a
+  plain subsequence score put a keybinding list first.
+- `Gtk.SearchEntry`, `Gtk.ListBox` and `Gtk.Align` entered `data/design/adwaita.json`
+  with the header each was read from, and Pango got its own introspection entry because
+  it is a separate typelib and not part of Gtk. The record test named all three the
+  moment the code used them.
+- Choosing a result shows the page and presses its sidebar button, so the sidebar's
+  state and the visible page still cannot disagree. Escape clears the field instead of
+  closing the window.
+- 31 tests.
+
 ## 0.7.0 — the shared surfaces
 
 - Five bar variants from one implementation of the blocks (`hex`, `pills`, `center`,

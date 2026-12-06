@@ -234,10 +234,16 @@ Contact/Portfolio page.
   number: a CPU percentage with no second sample to compare it to is `None`, a machine with no battery
   does not answer whether it is on AC.
 
-**Explicitly not done in Part 4:** the sidebar's search field is absent. The index behind it exists —
-`PagePlan.search_entries()` carries one entry per row, 495 of them — and `app.focus-search` is bound to
-`Control+f`, but the record carries no widget for the field, so the accelerator currently focuses
-nothing; wiring it is a small piece of work that needs a decision about where the field lives. `SET-02`
+**The search field landed after the rest of Part 4.** The index behind it — 555 entries
+across the fifteen pages — shipped with the pages, and `app.focus-search` was bound to
+`Control+f` while the accelerator focused nothing, because `Gtk.SearchEntry` was not in
+`data/design/adwaita.json` and adding a widget to that record is a claim about an
+upstream header. The header was read, the record gained the widget, the four calls and
+the two signals, and the field followed: above the fifteen sidebar buttons so it answers
+for all of them, ranking through the launcher's own matcher rather than a second one,
+with a word match outranking a scattered one so that `bar` finds the bar instead of a
+keybinding list. `tests/test_settings_search.py` holds it, 31 tests. What is still not
+proven is the same thing that was never proven here: `SET-02`
 is the claim that costs the most: a *misused* API — a property given the wrong type, a signal connected
 with the wrong signature — is caught only by running the window, and the window has never been run,
 because no toolkit, no typelib and no display server exists on the machine this part was built on.
