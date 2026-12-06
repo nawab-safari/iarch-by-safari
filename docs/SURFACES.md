@@ -21,9 +21,11 @@ reading it.
 | [Session menu](#session-menu) | `surfaces/power` | 20 | built, UNTESTED-LIVE |
 | [Notification centre](#notification-centre) | `surfaces/notifications` | 38 | built, UNTESTED-LIVE |
 | [Control centre](#control-centre) | `surfaces/control` | 26 | built, UNTESTED-LIVE |
+| [Dock](#dock) | `surfaces/dock` | 26 | built, UNTESTED-LIVE |
+| [Sidebars](#sidebars) | `surfaces/sidebar` | 27 | built, UNTESTED-LIVE |
 | [Lock screen](#lock-screen) | `iarch/cli/render_hyprlock.py` | 92 | generated, UNTESTED-LIVE |
 
-233 tests across the eight QML surfaces, plus 92 for the lock screen and its identity
+286 tests across the ten QML surfaces, plus 92 for the lock screen and its identity
 handling.
 
 ---
@@ -153,6 +155,35 @@ switched off. This is Part 4's acceptance rule reaching the shell.
 launcher's `>` prefix rule again. A verb outside the adapter's allowlist cannot be
 pressed, and no allowlist at all means every tile is drawn disabled rather than as
 buttons that do nothing.
+
+## Dock
+
+`PureDock.qml` draws the pinned applications with a run indicator, sized from
+`dock_geometry.js`. The dock namespace existed since Part 3 while the directory held a
+README.
+
+**Sized before it is laid out.** The width comes from the same arithmetic that places the
+icons, because the dock must know its width before it can be centred — a `Row` measures
+after it lays out, so a dock built from one runs off the edge of a narrow display and
+looks like a rendering bug.
+
+**Fewer icons, not smaller ones.** Shrinking an icon to fit is a dock nobody can read.
+**A press in the gap is a press on nothing** — the dock hit-tests its own clicks rather
+than giving each icon a `MouseArea`. **"Open" never draws as "closed"**: a running
+application with no window count still gets one dot.
+
+## Sidebars
+
+`PureSidebar.qml` with `side: "left" | "right"` — the day on the left
+(`today, tasks, timer, stopwatch`) and the machine on the right
+(`battery, network, audio, media, system, display, bluetooth`). One surface for both,
+because they differ only in which rows they show.
+
+**A missing measurement is not a zero.** A CPU percentage with no second sample is
+`Unavailable`, not `0%`. A muted output says `Muted`, not `0%`. `Unknown`, `Off` and
+`Unavailable` are three different words for three different situations. A row whose
+service is missing still appears — a row that vanishes is a row a person looks for and
+cannot find.
 
 ## Lock screen
 

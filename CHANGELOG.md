@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.7.3 — the dock and both sidebars
+
+- The dock, which `SurfaceHost.qml` has been creating a namespace for since Part 3 while
+  the directory held a README and nothing else. Sized before it is laid out — a `Row`
+  measures after it lays out, so a dock built from one runs off the edge of a narrow
+  display. A narrow screen gets fewer icons rather than smaller ones, a press in the gap
+  between icons is a press on nothing, and a running application with no window count
+  still draws one dot. 26 tests.
+- Both sidebars as grouped rows instead of seven flat label strings on the right and four
+  on the left. One surface serves both, because they differ only in which rows they show.
+  `Unknown`, `Off` and `Unavailable` are three different words, and a muted output says
+  `Muted` rather than `0%`. 27 tests.
+- All six shell namespaces now have a surface with its rules in a tested file.
+
 ## 0.7.2 — notifications, the control centre, and four fixed defects
 
 - A notification centre and a control centre, both built the way the OSD was: every rule

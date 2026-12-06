@@ -285,10 +285,18 @@ and cannot put back what it already withdrew. **`Unknown` and `Off` never draw t
 "unverified, never off" rule reaching the shell, because a Wi-Fi card with no driver is not a card that
 is switched off.
 
-**Still open in this part:** the in-session overlays for `iarch-anim` and the rest of `iarch-doctor`; and
-the largest gap in the shell — `dock`, `sidebar-left` and `sidebar-right` have a README each and no
-surface, while `SurfaceHost.qml` creates all six namespaces and `SurfaceContent.qml` draws them as a
-handful of placeholder labels.
+| The dock: fitted to the screen, hit-tested, with a run indicator | `iarch/shell/surfaces/dock/` | `tests/test_shell_dock_surface.py`, `DockHarness.qml` |
+| Both sidebars as grouped rows, with three words for not knowing | `iarch/shell/surfaces/sidebar/` | `tests/test_shell_sidebar_surface.py`, `SidebarHarness.qml` |
+
+The dock and the two sidebars closed the largest gap in the shell. `SurfaceHost.qml` had been creating
+all six namespaces since Part 3 while three of them drew a handful of placeholder labels; all six now
+have a surface with its rules in a tested file. The dock is sized before it is laid out — a `Row`
+measures after it lays out, so a dock built from one runs off the edge of a narrow display — and a
+narrow screen gets fewer icons rather than smaller ones. The sidebars share one surface because they
+differ only in which rows they show, and they say `Unknown`, `Off` and `Unavailable` as three different
+words, because Part 4's "unverified, never off" rule has now reached the shell three times.
+
+**Still open in this part:** the in-session overlays for `iarch-anim` and the rest of `iarch-doctor`.
 
 ## Part 6 — Installer safety and release readiness
 

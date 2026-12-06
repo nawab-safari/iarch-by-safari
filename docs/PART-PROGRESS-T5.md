@@ -21,9 +21,14 @@ real session and is recorded in `docs/UNVERIFIED.md`.
 - [x] **Two dead imports removed** and **the qmllint test's file list derived from the
       tree** instead of written by hand — the hand-written list is why both of this
       part's surfaces went unlinted, and its first real run found two more findings.
+- [x] **Dock.** `surfaces/dock/` — `dock_geometry.js` owns the fit, the slot placement, the
+      hit-test and the run indicator; `PureDock.qml` draws them. 26 tests. The dock
+      namespace had existed since Part 3 with a README and nothing else.
+- [x] **Both sidebars.** `surfaces/sidebar/` — one surface, `side: "left" | "right"`, with
+      `sidebar_rows.js` deciding every string. 27 tests. They were seven flat label
+      strings on the right and four on the left; they are grouped rows now, and a missing
+      measurement says `Unavailable` rather than drawing a zero.
 - [ ] **In-session overlays** for `iarch-anim` and the rest of `iarch-doctor`.
-- [ ] **Dock and the two sidebars** are still placeholder labels in `SurfaceContent.qml`
-      rather than real surfaces, which is the largest remaining gap in the shell.
 - [ ] **`docs/PART-REPORT-T5.md`** and the version bump, at the end.
 
 ## What this part deliberately did not do
