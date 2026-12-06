@@ -328,7 +328,9 @@ class TheDocumentedHarnessesStillPass(QmlCase):
     #: ``CoreHarness`` need the bundle and the layer-shell boundary respectively.
     #: All four are executed by ``tests/test_shell_qml_adapters.py``.
     ELSEWHERE = ('AdapterHarness.qml', 'CompletionHarness.qml', 'CoreHarness.qml',
-                 'ServiceControlsHarness.qml')
+                 'ServiceControlsHarness.qml', 'BarVariantsHarness.qml',
+                 'OverviewFakeHarness.qml', 'LauncherHarness.qml', 'MediaHarness.qml',
+                 'OsdHarness.qml')
     #: Not a harness: the gallery is run by the budget test and its own suite.
     NOT_A_HARNESS = ('ComponentGallery.qml', 'ThemeRuntimeHarness.qml')
 
@@ -349,10 +351,16 @@ class TheDocumentedHarnessesStillPass(QmlCase):
         documented = set(self.HARNESSES) | set(self.ELSEWHERE) | set(self.NOT_A_HARNESS)
         present = {path.name for path in HARNESSES.glob('*.qml')}
         self.assertEqual(set(), present - documented, 'harness present but accounted for nowhere')
+        # Each "covered elsewhere" name must appear in the module that covers it.
+        owners = {'BarVariantsHarness.qml': 'test_shell_bar_surface.py',
+                  'OverviewFakeHarness.qml': 'test_shell_overview_surface.py',
+                  'LauncherHarness.qml': 'test_shell_launcher_surface.py',
+                  'MediaHarness.qml': 'test_shell_media_surface.py',
+                  'OsdHarness.qml': 'test_shell_osd_surface.py'}
         for name in self.ELSEWHERE:
-            self.assertEqual(1, (ROOT / 'tests' / 'test_shell_qml_adapters.py')
-                             .read_text(encoding='utf-8').count(name),
-                             f'{name} is listed as covered elsewhere but is not named there')
+            owner = owners.get(name, 'test_shell_qml_adapters.py')
+            self.assertGreaterEqual((ROOT / 'tests' / owner).read_text(encoding='utf-8').count(name), 1,
+                                    f'{name} is listed as covered by {owner} but is not named there')
 
 
 class TheShellCoreCannotYetLoad(QmlCase):
