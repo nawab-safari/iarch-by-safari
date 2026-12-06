@@ -347,10 +347,34 @@ selected.activate(); if(n !== 1) throw Error('activation');
         name. The previous form passed ``-W 0``, a switch Qt 6.5 removed, so the
         test could only ever pass by finding no linter at all.
         """
-        paths = sorted(COMPONENTS.rglob('*.qml')) + [ROOT / 'iarch/shell/services/Clock.qml',
-                ROOT / 'iarch/shell/services/SurfaceContent.qml', ROOT / 'iarch/shell/services/ServiceControls.qml',
-                ROOT / 'iarch/shell/runtime/ThemeRuntime.qml', ROOT / 'iarch/shell/runtime/SurfaceRegistry.qml',
-                ROOT / 'iarch/shell/Gallery.qml']
+        # Every file that can be linted, found rather than listed. The previous form
+        # named the files by hand, which meant a surface added later was never linted:
+        # the notification and control centres both had findings the suite did not see.
+        # An adapter is skipped for the one reason that is real -- it imports a
+        # Quickshell module, which does not resolve without a compositor -- and the
+        # reason is checked in the file rather than trusted by its name.
+        adapters = []
+        paths = []
+        for path in sorted(ROOT.glob('iarch/shell/**/*.qml')):
+            text = path.read_text(encoding='utf-8')
+            # Two reasons a file cannot be linted without a compositor, both checked
+            # in the file rather than assumed from its name. An adapter imports a
+            # Quickshell module; a session entry point instantiates ShellCore, whose
+            # root is a WlrLayershell and resolves only with Quickshell loaded.
+            if 'import Quickshell' in text or 'ShellCore' in text or 'ShellRoot' in text:
+                adapters.append(path)
+                continue
+            paths.append(path)
+        # The harnesses are pure QML too, and two of them carried findings the suite
+        # never looked at. Same rule: a harness that instantiates ShellCore is skipped.
+        for path in sorted((ROOT / 'tests' / 'qml').glob('*.qml')):
+            text = path.read_text(encoding='utf-8')
+            if 'import Quickshell' in text or 'ShellCore' in text or 'ShellRoot' in text:
+                adapters.append(path)
+                continue
+            paths.append(path)
+        self.assertTrue(paths, 'no lintable QML was found, which would make this vacuous')
+        self.assertTrue(adapters, 'every shell file linted, so no adapter was identified')
         result = qml_engine.qmllint(paths)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         # A singleton linted directly does not resolve its own qmldir; ignore

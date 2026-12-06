@@ -667,7 +667,14 @@ PACKAGES=(
     # package database: TP-21 in docs/UNVERIFIED.md records that neither was resolved
     # per distribution. Both degrade honestly when absent.
     cliphist                  # Clipboard history for the launcher's ; mode
+    # cliphist is a *watcher*, not a clipboard: it stores what `wl-paste --watch`
+    # hands it and restores through `wl-copy`, so without these two the `;` mode has
+    # a history binary it cannot feed. TP-21 named cliphist alone and missed its one
+    # hard dependency, which is the kind of gap a package list hides until somebody
+    # presses the key.
+    wl-clipboard              # wl-copy / wl-paste: what cliphist stores and restores through
     hyprpicker                # Colour picker and magnifier lens for the OSD
+    libnotify                 # notify-send, which iarch-doctor's notify test and the scripts use
     wlsunset                  # Nightlight for quickshell
     fish                      # Shell
     fastfetch                 # System Info Display

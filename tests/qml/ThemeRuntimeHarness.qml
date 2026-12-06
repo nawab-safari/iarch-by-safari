@@ -7,7 +7,10 @@ import "../../iarch/shell/runtime" as Runtime
 
 Item {
     id: root
-    property var runtime: Runtime.ThemeRuntime { id: themeRuntime; surfaceRegistry: registry }
+    // By id, not by bare name: a bare `registry` resolved out of the enclosing Item,
+    // which the linter reports as unqualified access and which makes the harness depend
+    // on QML's scope chain rather than on the object it means.
+    property var runtime: Runtime.ThemeRuntime { id: themeRuntime; surfaceRegistry: surfaceRegistry }
     property var registry: Runtime.SurfaceRegistry { id: surfaceRegistry }
     property int transitions: 0
     Connections {

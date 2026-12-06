@@ -4,7 +4,8 @@
 // which blocks rendered, whether the variant's own shape exists, and whether a
 // click on a block reaches the surface as a signal. No compositor, no services.
 import QtQuick
-import "../../iarch/shell/surfaces/bar" as Bar
+// No `as Bar`: the variant is created through Qt.createComponent by path, so the
+// alias was an import nothing referenced.
 import "../../iarch/shell/surfaces/bar/geometry.js" as Geometry
 import "../../iarch/shell/services/bar_layout.js" as Geo
 
