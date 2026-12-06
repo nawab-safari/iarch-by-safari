@@ -405,3 +405,57 @@ Measured here: 56 instances, ~68 ms, 77 MB. That is a **floor** for the session
 budget, and the JSON output says so in as many words rather than reusing the number.
 A test lowers the budget to zero and asserts the same measurement then fails, so the
 comparison is known to be live rather than decorative.
+
+## D-T3-04 — The lock screen is hyprlock, generated from the pack
+
+Part 3 asks for a lock surface in Quickshell: blurred wallpaper, large clock, date,
+avatar or initials, a password field that shakes on error, an optional media line,
+a notification count, multi-monitor, and PAM through the Quickshell API "as
+allowed (verify)". **The shipped lock screen is hyprlock**, generated from the
+active theme pack by `iarch/cli/render_hyprlock.py`, and that is the fallback the
+part asked to be documented rather than a quiet substitution.
+
+**Why not the Quickshell surface.** Three reasons, in order of weight:
+
+1. **A lock screen that does not appear is worse than one with fewer features.**
+   `WlSessionLock` is the one surface where a wrong assumption is unrecoverable:
+   the session is either locked or it is not, and there is no debug console behind
+   it. This repository already records that it cannot build `SurfaceWindow.qml`
+   offscreen at all (`WlrLayershell` is an attached object no QML double can
+   supply — `tests/test_shell_qml_engine.py`, M1 not met). A lock surface is
+   therefore the one surface that would ship with no test beyond a syntax check.
+2. **PAM through the Quickshell API is unverified here.** hyprlock's PAM path is
+   documented and already in use: `data/design/hyprlock.json` records
+   `auth:pam:enabled` and the module default, and nothing in this project ever
+   holds a credential. A second PAM path in a second process, written from a
+   manual rather than from a session, is a security surface with no evidence.
+3. **The fallback is not a downgrade.** hyprlock has the blurred capture, the
+   clock, the field, `fail_text` and the input-field fail colour, and it is the
+   same binary the session already installs. What it does not have is per-widget
+   blur (a frosted card has to be a semi-transparent shape) and a shake animation
+   (its animation tree is `fade` and `inputField*` only, recorded in
+   `data/design/hyprlock.json`, so a "shake" is the field's fail colour and
+   `fail_text`, not a motion).
+
+**What was added to the renderer for this part** — the parts of the brief that
+hyprlock *can* do:
+
+- **The date.** hyprlock substitutes `$TIME` and `$TIME12` but has no `$DATE`, so
+  the date is the one widget whose text is a command:
+  `cmd[update:60000] date '+%A %-d %B'`. A command that never exits hangs
+  hyprlock's `AsyncResourceGatherer`, so `date` is deliberate — it terminates. This
+  is the only `cmd[]` in the file, and a test counts them.
+- **Avatar or initials.** `iarch/lib/lock_identity.py` looks for an image under the
+  home directory, refuses a path that resolves outside it, and refuses an extension
+  hyprlock's record does not list (a `.gif` renders as nothing). With no image the
+  initials are drawn as a label, so no image widget points at a file that is not
+  there; with an image the clock moves down instead of overlapping it.
+
+**Never.** No password is logged, stored, hashed or written by anything in this
+part. hyprlock authenticates through PAM; the generator emits `auth:pam:enabled`
+and stops. `lock_identity` never sees a credential.
+
+**Cost.** The media line and the notification count are not on the lock screen:
+hyprlock has no MPRIS or notification widget, and `data/design/hyprlock.json`'s
+`not_in_hyprlock` records that shape of gap. They stay on the bar and the media
+dock, which is where a person looks while the session is unlocked.

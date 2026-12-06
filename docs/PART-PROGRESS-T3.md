@@ -59,7 +59,7 @@ Two scope decisions shape this part, both recorded in `docs/DECISIONS.md`:
       Volume, brightness, microphone, caps lock and keyboard layout OSDs; colour
       picker and magnifier indicator with hyprpicker as the documented command;
       screenshot confirmation toast.
-- [ ] **Task 6 — lock screen and idle.**
+- [x] **Task 6 — lock screen and idle.**
       hyprlock fallback generated from the pack (the existing renderer, extended
       with the theme's tokens); Quickshell session-lock recorded as unverified with
       the exact reason, plus the idle wiring.

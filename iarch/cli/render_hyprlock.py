@@ -52,6 +52,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from iarch.lib import configstore  # noqa: E402  (repo-root import by design)
+from iarch.lib import lock_identity  # noqa: E402  (avatar and initials, validated)
 from iarch.cli import render_noctalia  # noqa: E402  (shares the token/preset loaders)
 
 SURFACE_PATH = ROOT / "data" / "design" / "hyprlock.json"
@@ -86,8 +87,16 @@ FIELD_WIDTH = 400
 FIELD_HEIGHT = 90
 FIELD_OFFSET_Y = -16
 CLOCK_OFFSET_Y = 96
+#   date        spacing.lg below the clock, at type.sizes.md. hyprlock substitutes
+#               $TIME and $TIME12 but has no $DATE, so the date is the one widget
+#               whose text is a command: `date`, which exits, on a one-minute timer.
+DATE_OFFSET_Y = 232
 USER_OFFSET_Y = 72
 HINT_OFFSET_Y = 104
+#   avatar      radius.large above the top edge, where the clock used to be, and
+#               only emitted when a local image exists -- see lock_identity.py
+AVATAR_SIZE = 112
+AVATAR_OFFSET_Y = -84
 
 # hypridle's three commands. `pidof noctalia ||` is the same shape as the lock_cmd
 # the hypridle manual's own example uses (`pidof hyprlock || hyprlock`): prefer
@@ -202,8 +211,13 @@ def bezier_line(name: str, curve: Dict[str, Any]) -> str:
 
 
 def render_document(tokens: Dict[str, Any], preset: Dict[str, Any], intensity_name: str,
-                    surface: Dict[str, Any]) -> Dict[str, Any]:
-    """The whole lock screen as data: ``general``/``auth``/``animations`` plus widgets."""
+                    surface: Dict[str, Any], home: str = "", user: str = "") -> Dict[str, Any]:
+    """The whole lock screen as data: ``general``/``auth``/``animations`` plus widgets.
+
+    ``home`` and ``user`` decide the avatar and the initials. They are optional so
+    ``--check`` can render without a home directory and still compare the files this
+    repository ships, which carry neither.
+    """
     intensity = tokens["intensities"][intensity_name]
     palette = preset["palette"]
     blur, glass, shadow = intensity["blur"], intensity["glass"], intensity["shadow"]
@@ -386,6 +400,20 @@ def render_document(tokens: Dict[str, Any], preset: Dict[str, Any], intensity_na
         ]),
         OrderedDict([
             ("monitor", ""),
+            # The only command in this file, and it terminates. update:60000 refreshes
+            # once a minute; a longer format would be stale at midnight and a shorter
+            # one would spawn 60 processes an hour to redraw the same string.
+            ("text", "cmd[update:60000] date '+%A %-d %B'"),
+            ("color", rgba(palette["on_surface_variant"], 0.9)),
+            ("font_size", int(sizes["md"])),
+            ("font_family", font["ui"]),
+            ("position", f"0, {DATE_OFFSET_Y}"),
+            ("halign", "center"),
+            ("valign", "center"),
+            ("zindex", 3),
+        ]),
+        OrderedDict([
+            ("monitor", ""),
             ("text", "$DESC"),
             ("color", opaque(palette["on_surface_variant"])),
             ("font_size", int(sizes["lg"])),
@@ -407,6 +435,38 @@ def render_document(tokens: Dict[str, Any], preset: Dict[str, Any], intensity_na
             ("zindex", 3),
         ]),
     ]
+
+    # Who is unlocking. The avatar replaces the clock's position and pushes the clock
+    # down; with no image the initials stand in the same place, drawn as a label so
+    # there is no image widget pointing at a file that does not exist.
+    ident = lock_identity.identity(home, user) if home or user else None
+    if ident is not None and ident.avatar:
+        doc["image"] = [OrderedDict([
+            ("monitor", ""),
+            ("path", ident.avatar),
+            ("size", AVATAR_SIZE),
+            ("rounding", -1),
+            ("border_size", 2),
+            ("border_color", rgba(palette["on_surface"], 0.35)),
+            ("position", f"0, {AVATAR_OFFSET_Y}"),
+            ("halign", "center"),
+            ("valign", "center"),
+            ("zindex", 2),
+        ])]
+        # The clock moves below the avatar rather than overlapping it.
+        doc["label"][0]["position"] = f"0, {CLOCK_OFFSET_Y + AVATAR_SIZE // 2}"
+    elif ident is not None and ident.initials:
+        doc["label"].insert(0, OrderedDict([
+            ("monitor", ""),
+            ("text", ident.initials),
+            ("color", opaque(palette["on_background"])),
+            ("font_size", int(sizes["xxl"])),
+            ("font_family", font["ui"]),
+            ("position", f"0, {AVATAR_OFFSET_Y + AVATAR_SIZE // 2}"),
+            ("halign", "center"),
+            ("valign", "center"),
+            ("zindex", 3),
+        ]))
     return doc
 
 
