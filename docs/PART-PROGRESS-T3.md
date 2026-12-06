@@ -55,7 +55,7 @@ Two scope decisions shape this part, both recorded in `docs/DECISIONS.md`:
       progress with `00:55 / 03:13`, spectrum behind the controls, side chips
       (app icon, ring gauge) for volume. Slides up when music plays. Plus the
       compact `media-card` for sidebars.
-- [ ] **Task 5 — OSD and small popups.**
+- [x] **Task 5 — OSD and small popups.**
       Volume, brightness, microphone, caps lock and keyboard layout OSDs; colour
       picker and magnifier indicator with hyprpicker as the documented command;
       screenshot confirmation toast.
