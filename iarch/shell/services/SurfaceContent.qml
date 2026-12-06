@@ -7,6 +7,7 @@ import QtQuick
 import QtQuick.Controls
 import "../runtime" as Runtime
 import "../surfaces/notifications" as Notifications
+import "../surfaces/dock" as DockSurface
 import "../components" as Components
 
 Item {
@@ -87,6 +88,19 @@ Item {
             font.family: Runtime.Theme.fontDisplay
             font.pixelSize: 20
             elide: Text.ElideRight
+        }
+        // The dock, from the tested surface rather than from a placeholder label. The
+        // application list is the launcher's own desktop-entry enumeration, which the
+        // adapter owns; this pane only has to draw what it is handed.
+        DockSurface.PureDock {
+            width: parent.width
+            visible: root.surfaceName === "dock"
+            height: visible ? implicitHeight : 0
+            apps: root.services.dockApps || []
+            screenWidth: root.width
+            onActivated: function (id) {
+                if (root.services.launcher) root.services.launcher.launchById(id)
+            }
         }
         Components.Spectrum {
             width: parent.width
