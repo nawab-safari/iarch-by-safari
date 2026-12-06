@@ -13,7 +13,7 @@ So these tests check the render against ``data/design/startup.json`` -- the
 bindings, the event names and the reason beside every command -- and then check
 the two things a renderer could get right and still break:
 
-* the lines both installers rewrite with ``sed``. ``install.sh:1418-1420`` and
+* the lines both installers rewrite with ``sed``. ``install.sh:1434-1436`` and
   ``fedora_install.sh:864-866`` flip ``local enable_nvidia_optional = false`` as a
   whole line, and ``fedora_install.sh:853`` replaces *every* line containing
   ``polkit-gnome-authentication-agent-1`` with a quoted table entry. A render that

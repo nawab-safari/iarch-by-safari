@@ -127,22 +127,19 @@ append_unique_package() {
 # means the same thing everywhere: every prompt takes the default it advertises
 # and the run says which one it took.
 read_answer() {
-    local prompt=$1 default=$2 line
+    # The behaviour lives in lib/iarch-common.sh, which also answers
+    # `fedora_install.sh`. What stays here is this installer's environment
+    # switch: ASSUME_YES is set by the argument parser above, and the helper
+    # reads IARCH_ASSUME_YES, so the two are bridged in one place rather than
+    # at fourteen call sites.
     if [ "${ASSUME_YES-0}" -eq 1 ]; then
-        printf '%s' "$prompt" >&2
-        printf '%s (--yes)\n' "$default" >&2
-        printf '%s\n' "$default"
-        return 0
+        # Read by lib/iarch-common.sh, which is sourced above this line.
+        # shellcheck disable=SC2034
+        IARCH_ASSUME_YES=1
     fi
-    printf '%s' "$prompt" >&2
-    if read -r line; then
-        printf '%s\n' "$line"
-        return 0
-    fi
-    printf '\n' >&2
-    printf 'No answer to read; taking the advertised default (%s).\n' "$default" >&2
-    printf '%s\n' "$default"
-    return 0
+    # This installer has said "(--yes)" since the flag was added, so the helper
+    # is told what to call the switch rather than saying "assumed".
+    iarch::ask_default "$1" "$2" --yes
 }
 
 # Ensure running as root before collecting interactive input.
@@ -190,6 +187,23 @@ if [ ! -f "$REPO_DIR/lib/packages.sh" ]; then
 fi
 # shellcheck source=lib/packages.sh
 . "$REPO_DIR/lib/packages.sh"
+
+# The safety and output helpers every script in this repository shares. It is
+# sourced rather than copied so `install.sh`, `fedora_install.sh` and the
+# runtime scripts cannot drift apart about what a backup, a manifest line or a
+# prompt does (INS-09). `read_answer` and the three message helpers below are
+# this file's own names for `iarch::` helpers, because forty-three call sites
+# already say `msg`, `info` and `error`, and renaming them would have been a
+# large diff that changed no behaviour.
+if [ ! -f "$REPO_DIR/lib/iarch-common.sh" ]; then
+    echo "ERROR: lib/iarch-common.sh is missing; this checkout is incomplete." >&2
+    exit 1
+fi
+# shellcheck source=lib/iarch-common.sh
+if ! . "$REPO_DIR/lib/iarch-common.sh"; then
+    echo "ERROR: lib/iarch-common.sh could not be loaded." >&2
+    exit 1
+fi
 
 #: Where the read-only report goes. It is written once per run, it is the same
 #: file the first step's decision comes from, and it is recorded in the install
@@ -859,16 +873,18 @@ print_header() {
     echo ""
 }
 
+# The palette and the rule for when it is used come from lib/iarch-common.sh;
+# these three keep this file's own glyphs and its own names.
 msg() {
-    printf "${GREEN}▶${ALL_OFF}${BOLD} ${1}${ALL_OFF}\n" >&2
+    printf '%s\u25b6%s %s%s%s\n' "$GREEN" "$ALL_OFF" "$BOLD" "$1" "$ALL_OFF" >&2
 }
 
 info() {
-    printf "${YELLOW}  •${ALL_OFF} ${1}${ALL_OFF}\n" >&2
+    printf '%s  \u2022%s %s%s\n' "$YELLOW" "$ALL_OFF" "$1" "$ALL_OFF" >&2
 }
 
 error() {
-    printf "${RED}  ✗${ALL_OFF} ${1}${ALL_OFF}\n" >&2
+    printf '%s  \u2717%s %s%s\n' "$RED" "$ALL_OFF" "$1" "$ALL_OFF" >&2
 }
 
 # --- Wizard scaffolding ---

@@ -72,6 +72,11 @@ def function(name: str) -> str:
 
 
 SCAFFOLD = region("\nSTEP_TOTAL=", "check_if_chaotic_repo_was_added() {")
+#: `read_answer` is a wrapper over the shared prompt helper, so a harness that
+#: executes it has to have the library sourced first. Reading it from the file
+#: rather than pasting a copy is what makes the wrapper and this harness the same
+#: program as the installer.
+COMMON_LIBRARY = (ROOT / "lib" / "iarch-common.sh").read_text(encoding="utf-8")
 #: The summary names the manifest when a run stopped, so the harness needs the
 #: real path function rather than a copy of its answer.
 MANIFEST = function("install_manifest_path")
@@ -108,7 +113,8 @@ def run_harness(body: str, *, extra: str = "", answers: str = "", use_pty: bool 
     directory = Path(tempfile.mkdtemp(prefix="iarch-wizard-"))
     try:
         script = directory / "harness.sh"
-        script.write_text(PREAMBLE + SCAFFOLD + MANIFEST + extra + body, encoding="utf-8")
+        script.write_text(PREAMBLE + COMMON_LIBRARY + SCAFFOLD + MANIFEST + extra + body,
+                          encoding="utf-8")
         stub = directory / "reboot"
         stub.write_text('#!/usr/bin/env bash\nprintf "rebooted\\n" >> "$REBOOT_LOG"\nexit 0\n')
         stub.chmod(0o755)

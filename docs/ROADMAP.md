@@ -351,9 +351,20 @@ key into a v4 file that is never there; and `INS-08` is closed, because `uninsta
 manifest and removes exactly the files it names. Three of the `INS-` rows turned out to be wrong
 about the code they described, and `docs/UNVERIFIED.md` now says so where each one stood.
 
-Still open: adopting `lib/iarch-common.sh` across `install.sh` and `fedora_install.sh`, which this slice
-did not do, `install.sh` keeping its own helpers; the nine prompts in `fedora_install.sh`, which have
-none of the behaviour above (`INS-09`); whether a greetd-started session inherits the `PATH` the
+**The prompts slice.** Both installers now ask their questions through one implementation.
+`lib/iarch-common.sh` gained `iarch::ask_default` — prompt on stderr, answer on stdout, the
+advertised default taken at an end of input, an empty line or `--yes` — and `iarch::ask_choice`,
+which refuses anything the caller did not offer. `install.sh` `read_answer` became a wrapper over
+it, and `fedora_install.sh` lost nine bare `read` loops to it, gained `--yes`, `--help`, a refusal
+of unknown arguments and a refusal to start when stdin is not a terminal (`INS-09`). Two of the
+Fedora loops asked again after an answer they did not like; the reboot loop asked again even after
+`no`, and on a closed stdin every one of them spun forever. 24 tests across
+`tests/test_fedora_prompts.py` and `tests/test_installer_sharing.py`, which execute the helpers
+rather than read them, and one of them proves an installer without the library refuses to run.
+
+Still open: `install.sh` is not yet using the library's backup and manifest helpers, only its
+prompt, because its manifest format is `uninstall.sh`'s contract and moving it is a separate
+change; whether a greetd-started session inherits the `PATH` the
 installer writes (`INS-07`); a runtime mechanism for the icon theme (`TP-19`); and the acceptance
 criterion nobody can meet from a sandbox with no package manager, no display and no root — that a
 second run changes nothing on a real machine.

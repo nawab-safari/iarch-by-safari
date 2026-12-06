@@ -66,7 +66,7 @@ fi
 # advertises, so the answer a person typed is the only thing that changes it.
 ask_yes_no() {
     local prompt=$1 default=$2 answer
-    answer=$(iarch::ask_default "$prompt" "$default")
+    answer=$(iarch::ask_default "$prompt" "$default" --yes)
     case "$answer" in
         y|Y|yes|YES) printf 'yes\n' ;;
         *) printf 'no\n' ;;

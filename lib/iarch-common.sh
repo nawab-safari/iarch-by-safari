@@ -151,7 +151,7 @@ iarch::confirm() {
     esac
 }
 
-# iarch::ask_default PROMPT DEFAULT  ->  prints the answer, never fails.
+# iarch::ask_default PROMPT DEFAULT [FLAG_WORD]  ->  prints the answer, never fails.
 #
 # The prompt is printed to stderr, because the answer is printed to stdout and a
 # caller reading `$( )` must only ever get the answer. DEFAULT is what the prompt
@@ -163,11 +163,17 @@ iarch::confirm() {
 # The caller validates the answer. This helper does not know what y/n means for
 # a question, and guessing on its behalf is how "--yes" would end up answering
 # yes to the prompt that removes packages.
+#
+# FLAG_WORD is what the log calls the flag that took the default -- "(assumed)"
+# when nobody names it, "(--yes)" for the installers, whose own flag that is.
+# It is a word rather than a second message because the log is what a person
+# reads afterwards, and "(assumed)" there would name a behaviour instead of the
+# switch they typed.
 iarch::ask_default() {
-    local prompt=$1 default=$2 line
+    local prompt=$1 default=$2 line flag_word=${3:-assumed}
     printf '%s' "$prompt" >&2
     if [[ ${IARCH_ASSUME_YES:-0} == 1 ]]; then
-        printf '%s (assumed)\n' "$default" >&2
+        printf '%s (%s)\n' "$default" "$flag_word" >&2
         printf '%s\n' "$default"
         return 0
     fi
