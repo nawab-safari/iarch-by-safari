@@ -380,6 +380,11 @@ installer writes (`INS-07`); a runtime mechanism for the icon theme (`TP-19`); a
 criterion nobody can meet from a sandbox with no package manager, no display and no root — that a
 second run changes nothing on a real machine.
 
+**Part 6 is complete.** [PART-REPORT-T6.md](PART-REPORT-T6.md) records what landed and what
+no sandbox can prove. Five live-system questions stay open — `INS-03`, `INS-05`, `INS-07`,
+`INS-08` and `TP-19` — and the acceptance criterion nobody here can meet, that a second run
+changes nothing on a real machine, is stated as open rather than argued.
+
 ## Part 7 — Shortcut system
 
 **Goal:** `Super+H` shows every shortcut, searchable, in glass.

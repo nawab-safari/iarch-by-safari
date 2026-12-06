@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.7.5 — installer prompts, and a gate that knows both families
+
+- `fedora_install.sh` had nine bare `read -r -p` prompts, each in a `while true` loop that
+  asked again forever on a closed stdin and never took the default its own text
+  advertised. All nine now go through `lib/iarch-common.sh`, and the installer gained
+  `--yes`, `--help`, a refusal of unknown arguments and a refusal to start without a
+  terminal. Six prompts advertise `no`, and `--yes` takes those rather than answering yes.
+- `install.sh` sources the same library instead of keeping its own copy of the prompt, and
+  prints its three message helpers without a variable in the format string — a package name
+  with a percent sign in it was a formatting error, not text.
+- `tools/preflight.py` gained `--target arch|fedora` and `distro_family`, so a Fedora
+  machine is told to run `fedora_install.sh` rather than that it is not Arch.
+  `fedora_install.sh` runs the same read-only report as its first step and takes
+  `--preflight-only`.
+- **Fixed:** `iarch::ask_choice` re-asked its question as `$1` after shifting its
+  arguments, so a rejected answer got a bare "Please choose one of"; and the `(assumed)`
+  notice went to stderr while the answer it glossed went to stdout, so any wrapper piping
+  stdout lost it. The helper takes the flag word now, and the log says `--yes`.
+- Every line citation into both installers was remapped by diffing two revisions and
+  reading the line each one landed on. Two of them were wrong before the move.
+
 ## 0.7.4 — the diagnostics overlay
 
 - The last Part 5 surface: an in-session overlay for `iarch-anim` and `iarch-doctor`. Both
