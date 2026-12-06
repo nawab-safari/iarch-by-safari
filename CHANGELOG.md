@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — a shortcut you can change
+## 0.7.6 — the shortcut overlay, in glass, and a shortcut you can change
 
 - The Shortcuts page in the settings app can now change a key, move a binding to another
   modifier layer, rename it, turn it off and drop it back to what ships. Every one of those
@@ -18,9 +18,6 @@
   the first version was a level too high and put the override somewhere no session reads.
 - New row `KB-16` in `docs/UNVERIFIED.md`: recording a combination by pressing it needs a
   live session, so the key is still typed as a keysym name.
-
-## Unreleased — the shortcut overlay, in glass
-
 - `surfaces/shortcuts` is the glass half of `Super+H`: a panel with a search box that
   draws the same map `iarch-cheatsheet` prints, grouped by category, with the held rows
   last and Escape to close. It reads the terminal overlay's own `--json` answer rather

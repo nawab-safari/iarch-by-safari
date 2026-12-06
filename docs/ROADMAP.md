@@ -449,4 +449,15 @@ recording a combination by pressing it rather than typing its keysym name (`KB-1
 a session), and every claim that needs a
 session — `KB-01`, `KB-03` and `KB-06`, and the five the fourth pass added, `KB-11` to `KB-15`.
 
+**Part 7 is complete.** [PART-REPORT-T7.md](PART-REPORT-T7.md) records what landed and what no
+sandbox can prove. Two items stay open and are listed where they belong rather than closed in
+prose: the recorder that reads a combination off the compositor (`KB-16`) and the glass
+overlay's keyboard focus on a live session (`UI-02`), plus the session claims `KB-01`, `KB-03`,
+`KB-06` and `KB-11` to `KB-15`.
+
+There is no Part 8 in this roadmap. The work that remains is the kind this document cannot
+schedule from a sandbox: every `UNTESTED-LIVE` surface and every `INS-` row wants a machine.
+[UNVERIFIED.md](UNVERIFIED.md) is the list, and it is the next thing to work through — not a
+new feature.
+
 Dynamic theme milestone gates are tracked in [THEMES-MILESTONES.md](THEMES-MILESTONES.md); asset policy is in [THEMES-ASSETS.md](THEMES-ASSETS.md).
