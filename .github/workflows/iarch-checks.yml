@@ -29,9 +29,10 @@ jobs:
           # the preset wallpapers; luaparser is a pure-Python Lua parser, so the
           # generated Hyprland config can be syntax-checked without a Lua
           # toolchain in the image; Jinja2 renders the GTK sheets from
-          # iarch/lib/templates/.
+          # iarch/lib/templates/; dbus-next speaks the D-Bus wire protocol so
+          # ENG-05's two bus lookups are tested in-process without a daemon.
           python -m pip install --quiet --upgrade pip
-          python -m pip install --quiet shellcheck-py jsonschema Pillow luaparser Jinja2
+          python -m pip install --quiet shellcheck-py jsonschema Pillow luaparser Jinja2 dbus-next
           shellcheck --version | head -n 2
           python -c 'import jsonschema; print("jsonschema", jsonschema.__version__)'
           python -c 'import PIL; print("Pillow", PIL.__version__)'

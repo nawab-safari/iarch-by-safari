@@ -145,8 +145,14 @@ THEME_PACK_FILES = ("iarch/cli/theme_pack_validate.py", "tests/test_theme_pack_s
                     "tests/test_shell_store.py", "tools/lint_no_hex_qml.py",
                     "tests/test_shell_qml_lint.py", "tests/test_shell_components.py")
 
+#: The test-support package: helpers that are not tests themselves and are imported by
+#: several modules. Listed so they carry the same header as everything else.
+TEST_SUPPORT_FILES = ("tests/support/dbus_bus.py",
+                      "tests/test_dbus_probe_against_a_bus.py")
+
 NEW_SOURCE_FILES = (PART_ONE_TO_THREE_FILES + SETTINGS_APP_FILES + SETTINGS_TEST_FILES
-                    + THEMES_ENGINE_FILES + THEMES_ENGINE_TEST_FILES + THEME_PACK_FILES)
+                    + THEMES_ENGINE_FILES + THEMES_ENGINE_TEST_FILES + THEME_PACK_FILES
+                    + TEST_SUPPORT_FILES)
 
 #: Not in the list above, and deliberately: a stylesheet has no ``#`` comment, so the
 #: header it carries is the same sentence inside ``/* */``. It gets its own test rather

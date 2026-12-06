@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased — ENG-05 tested against a bus instead of a document
+
+- `iarch/lib/dbus_probe.py` asks the session bus who owns `org.freedesktop.Notifications`
+  and which process that is. Its reply parsing had never been called, because this
+  sandbox has no `dbus-daemon` and no `dbus-send`. That was too pessimistic: the daemon
+  is missing, the wire is not. `tests/support/dbus_bus.py` now answers those two calls
+  over a real UNIX socket with real D-Bus encoding, through `dbus-next`'s marshaller, and
+  ten tests assert both the documented shapes — `GetNameOwner(s) -> s`,
+  `GetConnectionUnixProcessID(s) -> u` — and that the parsers read the unique name and
+  pid that bus actually produced.
+- `dbus-next` is a CI test dependency and nothing shipped imports it; the new tests skip
+  themselves when it is absent, the way the `jsonschema` ones do.
+
 ## Unreleased — a failed install names what it touched
 
 - A run of `install.sh` that stops now reports what it actually created and which backups

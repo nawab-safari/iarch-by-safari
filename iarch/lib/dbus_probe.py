@@ -22,10 +22,14 @@ Dependencies
     ``iarch.lib.runner``. The two methods used are the standard ones every session
     bus implements: ``org.freedesktop.DBus.GetNameOwner`` and
     ``org.freedesktop.DBus.GetConnectionUnixProcessID``.
-    TODO(verify) ENG-05 in docs/UNVERIFIED.md: neither call could be made from the
-    development sandbox, which has no bus and no ``dbus-send``, so the reply
-    parsing below is written against the documented reply shapes and marked
-    unverified rather than asserted to work.
+    The reply shapes are now tested against a bus rather than against the
+    documentation: ``tests/support/dbus_bus.py`` answers these two calls over a
+    real UNIX socket with real D-Bus encoding, and
+    ``tests/test_dbus_probe_against_a_bus.py`` asserts both the wire shapes and
+    that the parsers below read what that bus produced. What remains unverified is
+    outside either: that a real ``dbus-daemon`` on a live session answers the
+    same, and that ``dbus-send --print-reply`` formats the reply as
+    ``string ":1.42"``. That is ENG-05 in docs/UNVERIFIED.md, and it says so.
 """
 from __future__ import annotations
 

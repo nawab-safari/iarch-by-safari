@@ -42,12 +42,15 @@ shellcheck --severity=warning -- $(git ls-files '*.sh') # shell quality
 CI runs all of that in `.github/workflows/iarch-checks.yml`, plus JSON Schema
 validation of everything in `data/`, TOML validation of `.config/noctalia/*.toml`
 and `profiles/*.toml`, a check that no submodule or gitlink crept in, and a final
-`git diff --exit-code`. `shellcheck` and `jsonschema` are not standard-library
-tools; CI installs `shellcheck-py` and `jsonschema`, and the exceptions
-shellcheck is allowed are listed with their reasons in
-[`.shellcheckrc`](.shellcheckrc). Locally the JSON Schema checks skip themselves
-when `jsonschema` is not installed, so the suite still runs on a plain
-`python3`.
+`git diff --exit-code`. `shellcheck`, `jsonschema` and `dbus-next` are not
+standard-library tools; CI installs all three, and the exceptions shellcheck is
+allowed are listed with their reasons in [`.shellcheckrc`](.shellcheckrc).
+Locally the JSON Schema checks skip themselves when `jsonschema` is not
+installed and `tests/test_dbus_probe_against_a_bus.py` skips when `dbus-next`
+is, so the suite still runs on a plain `python3`. `dbus-next` is there to speak
+the D-Bus wire protocol in-process, which is how `ENG-05`'s two bus lookups are
+tested without a bus daemon; it is a test dependency and nothing the product
+ships imports it.
 
 **Run the tests as your own user, not as root.** Seven installer-CLI tests and
 `tests/session-install.sh` are designed to fail under root: the legacy session
