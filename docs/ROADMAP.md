@@ -351,6 +351,17 @@ key into a v4 file that is never there; and `INS-08` is closed, because `uninsta
 manifest and removes exactly the files it names. Three of the `INS-` rows turned out to be wrong
 about the code they described, and `docs/UNVERIFIED.md` now says so where each one stood.
 
+**The Fedora gate.** `tools/preflight.py` used to answer one question — *is this vanilla
+Arch* — and treat everything else as a failed Arch check, which was right when it had one
+installer to serve. It now reports `distro_family` from `ID` then `ID_LIKE`, takes
+`--target arch|fedora` to say which installer is asking, and gates each family on its own
+facts: Arch needs vanilla Arch and pacman, Fedora needs `ID=fedora` (or an `ID_LIKE` of it)
+and dnf, and a machine that is neither is a blocker for both, because there is no installer
+here for it. A Fedora machine asked on behalf of the Arch installer is told to run
+`fedora_install.sh`, which is the useful answer and not "not Arch". `install.sh` names its
+gate explicitly and `fedora_install.sh` gained `--preflight-only` and the same fatal report
+step, before the root check and before its first prompt.
+
 **The prompts slice.** Both installers now ask their questions through one implementation.
 `lib/iarch-common.sh` gained `iarch::ask_default` — prompt on stderr, answer on stdout, the
 advertised default taken at an end of input, an empty line or `--yes` — and `iarch::ask_choice`,

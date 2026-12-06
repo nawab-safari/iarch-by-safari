@@ -18,7 +18,8 @@ Three outputs, one report:
 
 A blocker is a fact that makes the run certain to fail rather than a judgement
 about whether it should: this is not vanilla Arch Linux (every package array and
-the AUR are Arch-only), another package transaction holds
+the AUR are Arch-only) and no other family applies, Fedora without dnf, another
+package transaction holds
 `/var/lib/pacman/db.lck`, or pacman is not there at all. Everything else is a
 warning, including the outbound probe, because what it reaches is GitHub while
 what the first step needs is `keyserver.ubuntu.com` and `cdn-mirror.chaotic.cx`
@@ -26,6 +27,11 @@ what the first step needs is `keyserver.ubuntu.com` and `cdn-mirror.chaotic.cx`
 it would be a guess dressed as a decision. For the same reason there is no
 free-space floor: a threshold nobody measured is a number that cries wolf, and
 the report prints both free spaces for a person to judge.
+
+The report is about a machine, not about one installer: `distro_family` is `arch`,
+`fedora` or `other`, and the findings that name pacman only apply to a machine
+whose manager it is. That is what lets `fedora_install.sh` run the same read-only
+step and get a report about itself rather than a blocker about the AUR.
 """
 import argparse
 import json
@@ -102,6 +108,13 @@ def collect(network=True):
     return {
         'os': info.get('PRETTY_NAME', 'Unknown'), 'os_id': info.get('ID', 'unknown'),
         'official_arch': info.get('ID') == 'arch' and Path('/etc/arch-release').is_file(),
+        # The Fedora installer is a second, narrower path: it does not touch the
+        # AUR. Its gate is `ID=fedora` plus dnf, and both are reported rather than
+        # required, because this tool answers "what is this machine" and lets the
+        # installer decide which half of the repository applies to it.
+        'official_fedora': info.get('ID') == 'fedora',
+        'distro_like': info.get('ID_LIKE', ''),
+        'dnf': ('Available' if shutil.which('dnf') else 'Not found'),
         'architecture': platform.machine(), 'cpu': cpu_line, 'memory': memory,
         'home_free_bytes': disk_free, 'root_free_bytes': root_free, 'device': machine, 'graphics': gpus,
         'graphics_status': 'Detected' if gpus else ('No graphics controller found' if pci else 'Unknown (lspci missing or failed)'),
@@ -123,30 +136,78 @@ def collect(network=True):
 #: keyserver.ubuntu.com and installs two packages by URL from cdn-mirror.chaotic.cx.
 FIRST_STEP_NEEDS = ("keyserver.ubuntu.com", "cdn-mirror.chaotic.cx")
 
+#: The families this repository has an installer for. A derivative is grouped with
+#: the family it derives from -- EndeavourOS with Arch, Nobara with Fedora -- because
+#: the package manager, not the name, decides which installer applies.
+FAMILIES = ('arch', 'fedora', 'other')
 
-def findings(report):
-    """(kind, text) for everything in a report an installer should act on.
+
+def family(report):
+    """Which installer applies to this machine: `arch`, `fedora` or `other`.
+
+    `ID` first, then `ID_LIKE`, then the collected fact. A derivative that declares
+    `ID_LIKE=arch` is an Arch machine for this purpose: the Arch installer will try to
+    run on it and must be told it is not supported, which is a different answer from
+    "no installer here applies".
+    """
+    named = report.get('distro_family')
+    if named in FAMILIES:
+        return named
+    os_id = str(report.get('os_id', '')).lower()
+    like = str(report.get('distro_like', '')).lower()
+    if os_id == 'arch' or 'arch' in like.split():
+        return 'arch'
+    if os_id == 'fedora' or 'fedora' in like.split():
+        return 'fedora'
+    return 'other'
+
+
+def findings(report, target='arch'):
+    """(kind, text) for everything a report says an installer should act on.
+
+    ``target`` is which installer is asking, because the two gates are different:
+    the Arch path needs vanilla Arch and pacman, and the Fedora path needs Fedora
+    and dnf. A single report cannot answer both, so the caller says who it is --
+    and a Fedora machine asked on behalf of the Arch installer is told to use the
+    other one rather than being called a broken Arch.
 
     ``kind`` is BLOCKER or WARN. The split is deliberately narrow: a blocker is a
     fact that makes the run certain to fail, and a warning is anything that needs
     a judgement this tool does not have the evidence to make.
     """
     out = []
-    if not report.get('official_arch'):
+    applies = family(report)
+    if target == 'arch' and applies == 'fedora':
+        out.append(('BLOCKER',
+                    f"this is {report.get('os', 'Fedora')}, and the Arch installer installs "
+                    "from the AUR and Arch's repositories; run fedora_install.sh instead"))
+    elif target == 'fedora' and applies == 'arch':
+        out.append(('BLOCKER',
+                    f"this is {report.get('os', 'Arch Linux')}, and the Fedora installer "
+                    "installs from dnf and COPR; run install.sh instead"))
+    elif applies == 'other':
+        out.append(('BLOCKER',
+                    f"{report.get('os', 'this system')} is neither Arch Linux nor Fedora, "
+                    "and there is no installer here for it"))
+    if target == 'arch' and applies == 'arch' and not report.get('official_arch'):
         out.append(('BLOCKER',
                     f"{report.get('os', 'this system')} is not verified as vanilla Arch Linux "
                     "(ID=arch plus /etc/arch-release); every package array this installer "
                     "reads and the AUR it builds from are Arch-only"))
+    if target == 'fedora' and applies == 'fedora' and report.get('dnf') == 'Not found':
+        out.append(('BLOCKER',
+                    "this is Fedora but dnf is not installed, so fedora_install.sh has no "
+                    "package manager to plan against"))
     if report.get('pacman_lock'):
         out.append(('BLOCKER',
                     "/var/lib/pacman/db.lck exists, so another package transaction is "
                     "running or one ended badly; every pacman call in this run would fail "
                     "against it, and deleting the lock is not this tool's decision"))
-    if str(report.get('pacman', '')).startswith('Missing'):
+    if target == 'arch' and applies == 'arch' and str(report.get('pacman', '')).startswith('Missing'):
         out.append(('BLOCKER',
                     "pacman is not installed, so there is no package manager for this "
                     "installer to plan against"))
-    elif 'failed' in str(report.get('pacman', '')).lower():
+    elif target == 'arch' and applies == 'arch' and 'failed' in str(report.get('pacman', '')).lower():
         out.append(('WARN',
                     "the local package database could not be read, so every plan "
                     "lib/packages.sh prints would be computed from nothing"))
@@ -182,6 +243,9 @@ def main(argv=None):
     parser.add_argument('--json', action='store_true', help='Output machine-readable JSON')
     parser.add_argument('--no-network', action='store_true', help='Skip the outbound connectivity check')
     parser.add_argument('--require-arch', action='store_true', help='Exit nonzero unless this is vanilla Arch Linux')
+    parser.add_argument('--target', choices=('arch', 'fedora'), default='arch',
+                        help='Which installer is asking, so the gate is that installer\'s '
+                             '(default: arch)')
     parser.add_argument('--blockers', action='store_true',
                         help='Print one BLOCKER or WARN line per finding and exit 1 on a blocker')
     parser.add_argument('--from-report', metavar='PATH',
@@ -196,7 +260,7 @@ def main(argv=None):
     else:
         report = collect(network=not args.no_network)
     if args.blockers:
-        found = findings(report)
+        found = findings(report, args.target)
         for kind, text in found:
             print(f'{kind}: {text}')
         if not found:
@@ -213,7 +277,8 @@ def main(argv=None):
         print('Hardware & compatibility (read-only)')
         for label, key in [('OS', 'os'), ('Architecture', 'architecture'), ('CPU', 'cpu'), ('RAM', 'memory'),
                            ('Device type', 'device'), ('Display session', 'display_session'), ('Desktop', 'desktop'),
-                           ('Hyprland', 'hyprland_command'), ('Pacman', 'pacman'), ('Sudo', 'sudo'), ('Network', 'network')]:
+                           ('Hyprland', 'hyprland_command'), ('Pacman', 'pacman'), ('dnf', 'dnf'),
+                           ('Sudo', 'sudo'), ('Network', 'network')]:
             print(f'  {label}: {report[key]}')
         free = report['home_free_bytes']
         print('  Home free space:', f'{free / (1024 ** 3):.1f} GiB' if free is not None else 'Unknown')
@@ -229,7 +294,9 @@ def main(argv=None):
             print('  NVIDIA: verify the driver and Hyprland guidance manually; no driver will be changed.')
         if report['pacman_lock']:
             print('  Warning: pacman lock exists; check for active package operations. Do not delete it automatically.')
-        if not report['official_arch']:
+        if family(report) == 'fedora':
+            print('  Fedora: use fedora_install.sh; the Arch installer and the AUR do not apply here.')
+        elif not report['official_arch']:
             print('  Warning: this is not verified as vanilla Arch Linux. Derivatives are not supported.')
     return 1 if args.require_arch and not report['official_arch'] else 0
 

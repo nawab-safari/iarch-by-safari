@@ -39,10 +39,10 @@ deciding to ask for privilege. As of this revision the privileged operations are
 | `yay -S --noconfirm --needed` for the AUR greeter and icon-theme packages | `lib/packages.sh:231`, called from `install.sh:2124-2146` | Builds third-party code from the AUR without review, on a fatal step: no greeter means no login manager (`INS-03`) |
 | Edits `/etc/pacman.conf`: uncomments `[multilib]`, appends and reorders `[chaotic-aur]` | `install.sh`, `ensure_multilib_repo_enabled` and `reorder_pacman_conf` | Backs the file up to `/etc/pacman.conf.bak.<epoch>` first |
 | `pacman-key --recv-key 3056513887B78AEB` from `keyserver.ubuntu.com`, then `pacman -U --noconfirm` of `chaotic-keyring` and `chaotic-mirrorlist` from `cdn-mirror.chaotic.cx` | `install.sh`, `install_chaotic_aur` | Trusts a third-party packager and fetches packages over the network (`TP-05`) |
-| `dnf -y copr enable` for three COPRs | `fedora_install.sh:143-155` | Adds third-party build repositories system-wide |
+| `dnf -y copr enable` for three COPRs | `fedora_install.sh:207-219` | Adds third-party build repositories system-wide |
 | `sudo systemctl disable sddm` then `sudo systemctl enable greetd` | `install.sh:2141` and `install.sh:2142-2145`, after `install.sh:2096-2122` | Replaces the display manager; this is the change most likely to leave a machine unbootable into a graphical session. The switch is unconditional, but it is now written down first: every unit that was enabled is recorded in `~/.local/state/iarch/display-manager-before.txt`, which `uninstall.sh` reads to print the commands that put the machine back (`INS-03`) |
-| `systemctl enable --now cups`, `systemctl enable bluetooth`, `accounts-daemon` | `install.sh:1210`, `install.sh:1226`, `fedora_install.sh:529-548` | Changes which services start at boot |
-| `chown -R` on `/var/lib/noctalia-greeter` | `fedora_install.sh:588`, `install.sh:1735` | Ownership change, scoped to one directory the installer created |
+| `systemctl enable --now cups`, `systemctl enable bluetooth`, `accounts-daemon` | `install.sh:1210`, `install.sh:1226`, `fedora_install.sh:590-607` | Changes which services start at boot |
+| `chown -R` on `/var/lib/noctalia-greeter` | `fedora_install.sh:652`, `install.sh:1735` | Ownership change, scoped to one directory the installer created |
 | `rm -rf` on the staging directory it created | both installers | Scoped to a temporary directory the script owns |
 | Offers `ttf-ms-fonts` and other AUR packages whose redistribution terms were not verified | `install.sh` printer-support step | See `TP-12` in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) |
 

@@ -464,21 +464,27 @@ class TheQuestionsAndTheReport(unittest.TestCase):
 
     #: Reports this test writes, so the step under test reads real findings from
     #: the real tool rather than a stub of the thing that produces them.
+    #: The report the step is fed now carries the family facts too, because a
+    #: report without them is a report from before `tools/preflight.py` learned
+    #: that Fedora is a supported machine rather than an Arch check that failed.
     BLOCKED_REPORT = {
-        "os": "Ubuntu 24.04.2 LTS", "official_arch": False, "pacman_lock": True,
+        "os": "Ubuntu 24.04.2 LTS", "os_id": "ubuntu", "distro_like": "",
+        "official_arch": False, "dnf": "Not found", "pacman_lock": True,
         "pacman": "/usr/bin/pacman", "sudo": "/usr/bin/sudo",
         "network": "GitHub check ok", "nvidia": False, "nvidia_module_loaded": False,
         "hyprland_command": "/usr/bin/Hyprland",
     }
     WARNED_REPORT = {
-        "os": "Arch Linux", "official_arch": True, "pacman_lock": False,
+        "os": "Arch Linux", "os_id": "arch", "distro_like": "",
+        "official_arch": True, "dnf": "Not found", "pacman_lock": False,
         "pacman": "/usr/bin/pacman", "sudo": "Not found",
         "network": "GitHub check failed: could not resolve host",
         "nvidia": True, "nvidia_module_loaded": False,
         "hyprland_command": "Not found",
     }
     CLEAN_REPORT = {
-        "os": "Arch Linux", "official_arch": True, "pacman_lock": False,
+        "os": "Arch Linux", "os_id": "arch", "distro_like": "",
+        "official_arch": True, "dnf": "Not found", "pacman_lock": False,
         "pacman": "/usr/bin/pacman", "sudo": "/usr/bin/sudo",
         "network": "GitHub check ok", "nvidia": False, "nvidia_module_loaded": False,
         "hyprland_command": "/usr/bin/Hyprland",
@@ -604,10 +610,11 @@ class TheQuestionsAndTheReport(unittest.TestCase):
                         "report has said whether this machine can run it")
 
     def test_a_blocker_fails_the_step(self):
+        """A blocker means the machine cannot run what follows, and the step stops here."""
         status, out, _ = self.run_preflight_step(self.BLOCKED_REPORT)
         self.assertEqual(0, status)
         self.assertIn("verdict=fail", out)
-        self.assertIn("is not verified as vanilla Arch Linux", out)
+        self.assertIn("neither Arch Linux nor Fedora", out)
         self.assertIn("db.lck exists", out)
         self.assertIn("this machine cannot run the steps that follow", out)
 

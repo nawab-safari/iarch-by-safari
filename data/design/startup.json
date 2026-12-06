@@ -131,7 +131,7 @@
     {
       "command": "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 || /usr/libexec/polkit-gnome-authentication-agent-1",
       "why": "The polkit authentication agent. Without one, a privilege prompt has nowhere to appear: the greeter's Sync action (org.noctalia.greeter.sync-appearance) and every pkexec in the session would hang instead of asking. Two paths because Arch and Fedora install the binary in different places, and `||` is available since the executor runs a shell. The shell's own agent ([shell] polkit_agent) stays off so two agents do not compete for one request -- see data/design/noctalia.json sections.shell.withheld.polkit_agent.",
-      "installer_rewritten_by": "fedora_install.sh:853"
+      "installer_rewritten_by": "fedora_install.sh:917"
     },
     {
       "command": "gnome-keyring-daemon --start --components=secrets",
@@ -169,7 +169,7 @@
       "flag": "enable_nvidia_optional",
       "enabled_by_default": false,
       "why": "NVIDIA needs these four vendor variables to get hardware cursors and VA-API decoding right, and they are wrong on every other GPU: WLR_NO_HARDWARE_CURSORS in particular costs a software cursor path. So they stay behind a flag rather than in the environment of every install.",
-      "installer_flips_the_flag": ["install.sh:1434-1436", "fedora_install.sh:864-866"],
+      "installer_flips_the_flag": ["install.sh:1434-1436", "fedora_install.sh:928-930"],
       "env": [
         {
           "name": "WLR_NO_HARDWARE_CURSORS",
@@ -211,7 +211,7 @@
     },
     {
       "file": "fedora_install.sh",
-      "lines": "864-866",
+      "lines": "928-930",
       "anchor": "local enable_nvidia_optional = false",
       "replacement": "local enable_nvidia_optional = true",
       "match": "a whole line, anchored with ^ and $ in the sed expression",
@@ -220,7 +220,7 @@
     },
     {
       "file": "fedora_install.sh",
-      "lines": "853",
+      "lines": "917",
       "anchor": "polkit-gnome-authentication-agent-1",
       "replacement": "    \"sleep 1 && /usr/libexec/xfce-polkit\",",
       "match": "any line containing the string, replaced whole by sed's c command",

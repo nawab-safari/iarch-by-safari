@@ -157,6 +157,29 @@ class TheAnswerIsNotTheDefaultInDisguise(unittest.TestCase):
         self.assertEqual("no", self.run_ask("", default="n"))
 
 
+class TheReadOnlyReportComesFirst(unittest.TestCase):
+    """The report needs no root, so it runs before the check that demands it."""
+
+    def test_the_report_arguments_exist(self):
+        self.assertIn("--preflight-only)", TEXT)
+        self.assertIn("tools/preflight.py", TEXT)
+
+    def test_the_report_runs_before_the_root_check(self):
+        self.assertLess(TEXT.index("tools/preflight.py"), TEXT.index("This script must be run as root."),
+                        "a report that needs no root should not be behind the check that needs it")
+
+    def test_the_report_runs_before_the_first_question(self):
+        self.assertLess(TEXT.index("tools/preflight.py"), TEXT.index("Would you like to proceed?"))
+
+    def test_it_prints_the_report_and_nothing_else(self):
+        completed = subprocess.run(["bash", str(INSTALLER), "--preflight-only"],
+                                   capture_output=True, text=True, timeout=180,
+                                   env={**os.environ, "HOME": "/tmp"})
+        self.assertEqual(0, completed.returncode, completed.stderr)
+        self.assertIn("Hardware & compatibility (read-only)", completed.stdout)
+        self.assertNotIn("This script must be run as root", completed.stdout + completed.stderr)
+
+
 class ThePromptsThatMatterDefaultToNo(unittest.TestCase):
     """A change that outlasts the run is not taken because nobody was there."""
 

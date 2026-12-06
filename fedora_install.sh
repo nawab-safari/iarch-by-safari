@@ -22,15 +22,19 @@ IARCH_PRODUCT_TAGLINE=${IARCH_PRODUCT_TAGLINE:-Glass Hyprland desktop session fo
 # default each prompt advertises -- not "yes to everything" -- and `--help` is
 # here so an unknown argument has something to point at.
 ASSUME_YES=0
+PREFLIGHT_ONLY=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --yes|-y) ASSUME_YES=1; shift ;;
+        --preflight-only) PREFLIGHT_ONLY=1; shift ;;
         --help|-h)
             cat <<USAGE
-Usage: sudo ./fedora_install.sh [--yes] [--help]
+Usage: sudo ./fedora_install.sh [--yes] [--preflight-only] [--help]
 
-  --yes   Take the default each prompt advertises and ask nothing.
-  --help  This text.
+  --yes             Take the default each prompt advertises and ask nothing.
+  --preflight-only  Print the read-only hardware and environment report from
+                    tools/preflight.py and exit. Needs no root, changes nothing.
+  --help            This text.
 
 Without --yes this installer needs a terminal to ask its questions on. It
 refuses to start without one rather than reading answers from a pipe.
@@ -58,6 +62,8 @@ if ! . "$SCRIPT_DIR/lib/iarch-common.sh"; then
     exit 1
 fi
 if [[ ${ASSUME_YES:-0} == 1 ]]; then
+    # Read by lib/iarch-common.sh, which is sourced above this line.
+    # shellcheck disable=SC2034
     IARCH_ASSUME_YES=1
 fi
 
@@ -94,6 +100,61 @@ append_unique_package() {
     package_list+=("$package")
 }
 
+# The read-only report, before the root check and before the first prompt. It is
+# the same tool the Arch installer runs: it answers "is this a Fedora machine"
+# from ID and ID_LIKE rather than from the name, and its findings name only the
+# package manager that applies here.
+if [ "$PREFLIGHT_ONLY" -eq 1 ]; then
+    if ! command -v python3 >/dev/null 2>&1; then
+        echo "ERROR: python3 is not installed and the report needs it." >&2
+        exit 127
+    fi
+    if [ ! -f "$SCRIPT_DIR/tools/preflight.py" ]; then
+        echo "ERROR: tools/preflight.py is missing; this checkout is incomplete." >&2
+        exit 2
+    fi
+    python3 "$SCRIPT_DIR/tools/preflight.py" --target fedora
+    exit $?
+fi
+
+# The report as a step a person watches: one verdict, and a failure that stops
+# the run here rather than after eight package transactions. It runs as root
+# because the report it reads is written under the session user's home and the
+# Arch installer records it in its manifest; running the tool itself needs
+# nothing, which is why --preflight-only exists above.
+FEDORA_PREFLIGHT_REPORT="$HOME/.iarch-fedora-preflight.json"
+run_preflight_report() {
+    if ! command -v python3 >/dev/null 2>&1; then
+        echo "Warning: python3 is not installed, so the read-only report was skipped."
+        return 0
+    fi
+    if [ ! -f "$SCRIPT_DIR/tools/preflight.py" ]; then
+        echo "Warning: tools/preflight.py is missing from this checkout; the report was skipped."
+        return 0
+    fi
+    echo ""
+    echo "--- Preflight report ---"
+    python3 "$SCRIPT_DIR/tools/preflight.py" --json --target fedora > "$FEDORA_PREFLIGHT_REPORT"
+    local findings
+    findings="$(python3 "$SCRIPT_DIR/tools/preflight.py" --blockers --target fedora \
+                --from-report "$FEDORA_PREFLIGHT_REPORT")"
+    local status=$?
+    if [ -n "$findings" ]; then
+        printf '%s\n' "$findings" | while IFS= read -r line; do
+            case "$line" in
+                'BLOCKER: '*) echo "  Failed: ${line#BLOCKER: }" ;;
+                'WARN: '*)    echo "  Warning: ${line#WARN: }" ;;
+                *)            echo "  $line" ;;
+            esac
+        done
+    fi
+    if [ "$status" -ne 0 ]; then
+        echo "ERROR: this machine cannot run the steps that follow, and the lines above say why."
+        echo "       The report is at $FEDORA_PREFLIGHT_REPORT"
+        exit 1
+    fi
+}
+
 # Ensure running as root before collecting interactive input.
 if [[ $EUID -ne 0 ]]; then
     echo "This script must be run as root." >&2
@@ -104,6 +165,9 @@ if ! command -v dnf >/dev/null 2>&1; then
     echo "ERROR: dnf was not found. This installer is intended for Fedora."
     exit 1
 fi
+
+# The report says whether this is Fedora at all, before anything is fetched.
+run_preflight_report
 
 # A run whose stdin is not a terminal has nobody to answer its questions, so it
 # is refused before the first prompt rather than taking every default silently.

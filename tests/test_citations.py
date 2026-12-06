@@ -99,22 +99,22 @@ EXPECTATIONS: Dict[Tuple[str, str], str] = {
     ("install.sh", "2141"): "systemctl disable sddm",
     ("install.sh", "2142-2145"): "systemctl enable greetd",
     ("install.sh", "2096-2122"): "systemctl is-enabled",
-    ("fedora_install.sh", "564-613"): "setup_noctalia_greeter() {",
-    ("fedora_install.sh", "596-603"): "default_session",
-    ("fedora_install.sh", "582-588"): "chmod 0750",
-    ("fedora_install.sh", "605-612"): "setup_greetd_pam",
+    ("fedora_install.sh", "628-677"): "setup_noctalia_greeter() {",
+    ("fedora_install.sh", "664-671"): "default_session",
+    ("fedora_install.sh", "651-657"): "chmod 0750",
+    ("fedora_install.sh", "670-677"): "setup_greetd_pam",
     # --- data/design/startup.json: what the compositor runs at startup ---
     ("install.sh", "1434-1436"): "enable_nvidia_optional",
     ("install.sh", "755"): "qt6ct",
     ("install.sh", "673"): "gnome-keyring",
     ("install.sh", "805-807"): "easyeffects",
-    ("fedora_install.sh", "864-866"): "enable_nvidia_optional",
-    ("fedora_install.sh", "853"): "polkit",
-    ("fedora_install.sh", "842-860"): "polkit",
+    ("fedora_install.sh", "928-930"): "enable_nvidia_optional",
+    ("fedora_install.sh", "917"): "polkit",
+    ("fedora_install.sh", "916-934"): "polkit",
     # --- data/design/xdg-defaults.json: the file-manager association ---
     ("install.sh", "1596"): "xdg-mime default thunar",
-    ("fedora_install.sh", "984"): "xdg-mime default thunar",
-    ("fedora_install.sh", "1199"): "inode/directory",
+    ("fedora_install.sh", "1048"): "xdg-mime default thunar",
+    ("fedora_install.sh", "1263"): "inode/directory",
     # --- SECURITY.md: the operations it warns about, by line ---
     ("install.sh", "1869"): "pacman -Syu --noconfirm",
     ("install.sh", "1155"): "pacman -Rns --noconfirm",
@@ -124,12 +124,12 @@ EXPECTATIONS: Dict[Tuple[str, str], str] = {
     ("install.sh", "1210"): "cups",
     ("install.sh", "1226"): "bluetooth",
     ("install.sh", "1735"): "chown",
-    ("fedora_install.sh", "588"): "chown",
-    ("fedora_install.sh", "529-548"): "systemctl",
-    ("fedora_install.sh", "143-155"): "copr",
+    ("fedora_install.sh", "652"): "chown",
+    ("fedora_install.sh", "590-607"): "systemctl",
+    ("fedora_install.sh", "207-219"): "copr",
     # --- .shellcheckrc: the index of exceptions, by the line each one is on ---
     ("install.sh", "858"): "disable=SC2034",
-    ("fedora_install.sh", "477"): "disable=SC2034",
+    ("fedora_install.sh", "541"): "disable=SC2034",
 }
 
 CITATION = re.compile(r"(?<![\w-])(fedora_install|install)\.sh:(\d+)(?:-(\d+))?")

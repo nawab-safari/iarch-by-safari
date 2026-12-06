@@ -364,7 +364,7 @@ manifest nothing consumed.
   `yay -S`: it lives in `lib/packages.sh:231` and is called from the greeter and icon-theme steps.
   The row now names the four transactions `install.sh` really runs, by line.
 - **A shorthand citation in the greeter record named the wrong line in the wrong file.** The record
-  cites `fedora_install.sh:564-613` for that script's copy of `setup_noctalia_greeter` and then
+  cites `fedora_install.sh:628-677` for that script's copy of `setup_noctalia_greeter` and then
   says, in shorthand, that it is called at `:1037` — which is the line that reports a failed
   core-package transaction. The call is at `:1050`. A bare `:NNNN` is the one citation form
   `tests/test_citations.py` cannot attribute to a file, so both shorthands in that record, this one
@@ -374,7 +374,7 @@ manifest nothing consumed.
   file indexes every finding this repository silences by the line the silence is on, and both of its
   installer numbers were already stale before this pass: the `SC2034` entry named a comment about
   the cursor-theme package in `install.sh` and a closing brace in `fedora_install.sh`, where the two
-  silences really sit at `install.sh:858` and `fedora_install.sh:477`. The reason nothing caught it
+  silences really sit at `install.sh:858` and `fedora_install.sh:541`. The reason nothing caught it
   is the part worth keeping: the file has no suffix in `SCANNED_SUFFIXES` and sits in no directory
   in `SCANNED_ROOTS`, so `tests/test_citations.py` never read it, and a faithful remap then carried
   a wrong number to a new wrong line. It is scanned now, both numbers have an expectation, and
