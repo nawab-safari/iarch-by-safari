@@ -44,7 +44,7 @@ Two scope decisions shape this part, both recorded in `docs/DECISIONS.md`:
       no address-targeted dispatcher: closing an unfocused window is focus-then-close,
       asserted through a recording fake compositor. 26 tests. Rendering, drag and
       previews UNTESTED-LIVE.
-- [ ] **Task 3 — launcher.**
+- [x] **Task 3 — launcher.**
       Search-first; fuzzy desktop search with frequency ranking (extends the
       existing `launcher_search.py`), safe calculator and unit conversion (existing
       `launcher_math.py`), prefix modes `>` system, `=`/digit calculator, `:` emoji,
