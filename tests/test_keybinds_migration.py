@@ -333,7 +333,6 @@ class MigrationLosesNothing(unittest.TestCase):
         would quote it and silently change what runs -- which renders cleanly and
         fails at run time, the exact failure this record is here to prevent.
         """
-        import re
         env_prefix = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
         for entry in self.bindings:
             action = entry["action"]

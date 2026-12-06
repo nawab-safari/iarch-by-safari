@@ -612,8 +612,14 @@ def _new_report(command: str) -> Dict[str, Any]:
 
 
 def cmd_list(args: argparse.Namespace, env: Dict[str, str]) -> int:
+    """Every preset, what it animates and how long it takes.
+
+    This does not load the surface: listing presets reads the token record and the preset
+    files, and the surface record is only needed when a preset is *rendered*. Loading it
+    here made `iarch-anim list` fail on a missing or malformed surface it never reads,
+    which is a command refusing to answer a question it could have answered.
+    """
     tokens = anim.load_tokens()
-    surface = anim.load_surface()
     state = _resolve(tokens, env)
     effective = _effective_preset(tokens, state)
     names = anim.preset_names(tokens)

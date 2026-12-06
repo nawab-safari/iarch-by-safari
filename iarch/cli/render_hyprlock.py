@@ -77,17 +77,24 @@ label = render_noctalia.label
 #   field       hyprlock's own documented default size, 400x90, kept because the
 #               dots are laid out inside it and 400 px is wide enough for a long
 #               password to stay readable as dots
-#   clock       spacing.xxl below the top edge, at type.sizes.xxl
-#   user        spacing.xxl below the field's bottom edge
-#   hint        spacing.lg below the user's name, at type.sizes.sm
+#   clock       CLOCK_OFFSET_Y below the top edge, at type.sizes.xxl
+#   user        USER_OFFSET_Y below the field's bottom edge
+#   hint        HINT_OFFSET_Y below the user's name, at type.sizes.sm
 CARD_WIDTH = 460
 CARD_HEIGHT = 170
 CARD_OFFSET_Y = 24
 FIELD_WIDTH = 400
 FIELD_HEIGHT = 90
 FIELD_OFFSET_Y = -16
+#: These four are pixels at the shipped scale, chosen by eye, and deliberately not
+#: derived from `tokens["spacing"]`. An earlier version of this comment claimed they were
+#: `spacing.xxl` and `spacing.lg` while the code used literals -- the claim was false, and
+#: tempting: deriving them is a one-line change that silently moves the date 92 pixels and
+#: the hint and the name by five each, which no test here can see. A lock screen is
+#: checked by looking at it. If these are ever to follow the scale, that is a layout
+#: change with a screenshot before and after, not arithmetic done to satisfy a comment.
 CLOCK_OFFSET_Y = 96
-#   date        spacing.lg below the clock, at type.sizes.md. hyprlock substitutes
+#   date        DATE_OFFSET_Y below the top edge, at type.sizes.md. hyprlock substitutes
 #               $TIME and $TIME12 but has no $DATE, so the date is the one widget
 #               whose text is a command: `date`, which exits, on a one-minute timer.
 DATE_OFFSET_Y = 232
@@ -222,7 +229,10 @@ def render_document(tokens: Dict[str, Any], preset: Dict[str, Any], intensity_na
     palette = preset["palette"]
     blur, glass, shadow = intensity["blur"], intensity["glass"], intensity["shadow"]
     motion = intensity["motion"]
-    radius, spacing = tokens["radius"], tokens["spacing"]
+    # `spacing` is deliberately not unpacked: the four label offsets are pixels chosen
+    # by eye (see CLOCK_OFFSET_Y), not token arithmetic, and a variable named here and
+    # read nowhere is the shape of a value somebody meant to use.
+    radius = tokens["radius"]
     font = tokens["font"]
     sizes = font["sizes"]
 

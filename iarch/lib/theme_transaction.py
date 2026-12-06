@@ -165,7 +165,12 @@ def execute(steps, handlers, *, env=None):
     with session_lock.session_lock(env):
         if getattr(_active, 'path', None) is not None:
             raise TransactionError('nested theme transactions are not supported')
-        directory = _directory(env)
+        # Called for its guard, not its answer: `_directory` creates the transactions
+        # directory and refuses to continue unless it is private and owned by this user,
+        # which has to happen before a journal is written. The journal's own path is
+        # built by `_path` below, so the returned directory is not used here -- and an
+        # assignment nobody reads is what made this look like dead code.
+        _directory(env)
         assert_finished(env)
         entries = []
         for name, payload in steps:
