@@ -77,6 +77,8 @@ SETTINGS_APP_FILES = (
     "iarch/settings-app/iarch_settings/version.py",
     "iarch/settings-app/iarch_settings/widgets/__init__.py",
     "iarch/settings-app/iarch_settings/widgets/app.py",
+    "iarch/settings-app/iarch_settings/widgets/search.py",
+    "iarch/settings-app/iarch_settings/widgets/search_panel.py",
     "iarch/settings-app/iarch_settings/widgets/window.py",
 )
 
@@ -90,6 +92,7 @@ SETTINGS_TEST_FILES = (
     "tests/test_settings_links.py",
     "tests/test_settings_packaging.py",
     "tests/test_settings_pages.py",
+    "tests/test_settings_search.py",
     "tests/test_settings_startup.py",
     "tests/test_settings_surface.py",
     "tests/test_settings_system.py",

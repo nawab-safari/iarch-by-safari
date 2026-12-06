@@ -103,7 +103,8 @@ class Application(_BASE):
     def _add_actions(self) -> None:
         """The three actions that belong here, and the accelerator for one of them."""
         for name, handler in ((ACTION_QUIT, self._on_quit),
-                              (ACTION_ABOUT, self._on_about)):
+                              (ACTION_ABOUT, self._on_about),
+                              (ACTION_FOCUS_SEARCH, self._on_focus_search)):
             action = Gio.SimpleAction.new(name.split(".", 1)[1], None)
             action.connect("activate", handler)
             self.add_action(action)
@@ -114,6 +115,20 @@ class Application(_BASE):
 
     def _on_about(self, _action: Any, _parameter: Any) -> None:
         self.show_about()
+
+    def _on_focus_search(self, _action: Any, _parameter: Any) -> None:
+        """``Control+f``: open the window if it is not open, then put the cursor in it.
+
+        Opening first is the whole point of an accelerator: a person who presses
+        ``Control+f`` on an application with no window up is asking to search, not
+        asking to be told there is nowhere to search. And a window that cannot focus
+        the field is a window that has no field, which is a build this action should
+        not pretend to serve.
+        """
+        self.do_activate()
+        window = getattr(self, "window", None)
+        if window is not None and hasattr(window, "focus_search"):
+            window.focus_search()
 
     def show_about(self) -> Any:
         """The thin dialog: what this is, what version, and where the detail lives."""

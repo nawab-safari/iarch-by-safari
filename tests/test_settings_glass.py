@@ -321,7 +321,7 @@ class TestTheSheetUsesOnlyWhatTheRecordSaysGtkHas(unittest.TestCase):
         self.assertEqual(recorded, used & recorded,
                          "the record lists an iarch class the sheet does not define, or the "
                          "sheet defines one the record does not list")
-        self.assertEqual(7, len(recorded), f"{sorted(recorded)}")
+        self.assertEqual(9, len(recorded), f"{sorted(recorded)}")
 
     def test_every_property_the_sheet_sets_is_one_the_record_says_gtk_has(self):
         allowed = set(ADWAITA["css_properties"]["names"])
