@@ -330,7 +330,7 @@ class TheDocumentedHarnessesStillPass(QmlCase):
     ELSEWHERE = ('AdapterHarness.qml', 'CompletionHarness.qml', 'CoreHarness.qml',
                  'ServiceControlsHarness.qml', 'BarVariantsHarness.qml',
                  'OverviewFakeHarness.qml', 'LauncherHarness.qml', 'MediaHarness.qml',
-                 'OsdHarness.qml')
+                 'OsdHarness.qml', 'PowerHarness.qml')
     #: Not a harness: the gallery is run by the budget test and its own suite.
     NOT_A_HARNESS = ('ComponentGallery.qml', 'ThemeRuntimeHarness.qml')
 
@@ -356,7 +356,8 @@ class TheDocumentedHarnessesStillPass(QmlCase):
                   'OverviewFakeHarness.qml': 'test_shell_overview_surface.py',
                   'LauncherHarness.qml': 'test_shell_launcher_surface.py',
                   'MediaHarness.qml': 'test_shell_media_surface.py',
-                  'OsdHarness.qml': 'test_shell_osd_surface.py'}
+                  'OsdHarness.qml': 'test_shell_osd_surface.py',
+                  'PowerHarness.qml': 'test_shell_power_surface.py'}
         for name in self.ELSEWHERE:
             owner = owners.get(name, 'test_shell_qml_adapters.py')
             self.assertGreaterEqual((ROOT / 'tests' / owner).read_text(encoding='utf-8').count(name), 1,

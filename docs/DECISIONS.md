@@ -521,3 +521,43 @@ one deciding whether a string reaches a dispatcher.
 `LauncherService`. When the helper is not up the view still opens and says "Type
 to search": `classify()` checks for the function before calling it, which a test
 pins because an unguarded call threw from a binding.
+
+## D-T3-05 — The session menu is the confirmation, and no session action sits on a key
+
+Part 3 asks for a power menu wired to `Super+X`, `Super+L` and `Super+Shift+E`
+through shell IPC, with a confirmation in front of the destructive actions. Three
+of those four facts were already true of this repository and one was not.
+
+**Already bound, through shell IPC, before this part:** `Super+Shift+E` opens the
+session panel (`session.exit-menu` → `panel-toggle session`); `Super+L` sends
+`session lock`; `Super+Shift+P` opens the control centre's power context. The
+`data/design/noctalia-ipc.json` `session` verb carries all five actions as its
+`choices`, so nothing needed inventing.
+
+**What was not true:** `Super+X` was free of a session bind, and the obvious reading
+of the task — bind logout, reboot and shutdown to keys — is refused by this
+repository's own checker. `iarch/cli/iarch_keybinds.py`'s `confirmation_rule` treats
+a session-ending action on a key as an error: *"bind the menu instead, which noctalia
+already draws"*. Lock and suspend are the two exceptions it names, because both can
+be undone by logging back in or waking the machine.
+
+**So the key opens the menu, not an action**, and the confirmation lives in the
+menu. `surfaces/power/power_actions.js` cannot return a runnable destructive action
+on the first press — the result of a first press on "Restart" carries `armed` and a
+question and no `run` key at all, and the suite asserts that for every action in the
+closed set. The second press must name the armed action and arrive inside six
+seconds.
+
+**The key itself: `Super+X` was already taken.** `mouse.resize-2` — resize mode — is
+`Super+X` for `mouse:273`, and the compositor resolves key names case-insensitively,
+so a second `Super+X` is two handlers on one combination. Every remaining `Super`
+letter is bound and `Super+Ctrl+B/C/D/K/M/O/R/S` are reserved with reasons. The
+menu is therefore reachable at `Super+Shift+E` and `Super+Shift+P`, which were
+already bound, and **no new letter was taken**. Recording that plainly is better
+than taking a key away from a documented reservation or quietly shipping a conflict
+the checker would refuse.
+
+**Cost.** The menu is not on `Super+X`, which is where a reader of the brief expects
+it. Fixing that means moving resize mode off that combination first, which changes
+how a mouse drag starts for every existing user of this map; that is a decision for
+the part that owns the key map, not a side effect of adding a menu.
