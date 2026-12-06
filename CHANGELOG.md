@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.7.2 — notifications, the control centre, and four fixed defects
+
+- A notification centre and a control centre, both built the way the OSD was: every rule
+  with a wrong answer that looks like nothing on screen lives in a tested `.js` file and
+  the QML draws the answers. 64 tests.
+- `expireTimeout: -1` means never and `0` means the server did not say; collapsing them
+  loses every notification an application deliberately holds open. A hovered card is
+  excluded inside the expiry rule rather than by cancelling a timer.
+- `Unknown` and `Off` never draw the same. A service that cannot report its state — a
+  Wi-Fi card with no driver — is not a service that is switched off.
+- Control-centre tiles carry a verb from a closed list, never an argument list, and a
+  verb outside the adapter's allowlist cannot be pressed.
+- **Fixed:** `install.sh` never installed `wl-clipboard`, so `cliphist` — a watcher, not
+  a clipboard — had nothing to store and the launcher's `;` mode could never work on a
+  fresh install. `libnotify` was missing for the same kind of reason.
+- **Fixed:** two unused imports, and **the qmllint test listed its files by hand**, so
+  every surface added after it was written went unlinted. It now derives its list from
+  the tree; its first run found an unqualified access and a comment QML parsed as a
+  lint directive.
+- The seven inserted installer lines moved 24 citations, each verified to be a pure
+  shift before it was rewritten. Two citation bugs surfaced while proving that: a
+  reversed range, and a record still naming 1411 for lines that had moved to 1418.
+
 ## 0.7.1 — the settings search field
 
 - The settings sidebar gained the search field Part 4 deferred: one index over all

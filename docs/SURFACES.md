@@ -19,9 +19,11 @@ reading it.
 | [Media dock](#media-dock) | `surfaces/media` | 24 | built, UNTESTED-LIVE |
 | [OSD](#osd) | `surfaces/osd` | 30 | built, UNTESTED-LIVE |
 | [Session menu](#session-menu) | `surfaces/power` | 20 | built, UNTESTED-LIVE |
+| [Notification centre](#notification-centre) | `surfaces/notifications` | 38 | built, UNTESTED-LIVE |
+| [Control centre](#control-centre) | `surfaces/control` | 26 | built, UNTESTED-LIVE |
 | [Lock screen](#lock-screen) | `iarch/cli/render_hyprlock.py` | 92 | generated, UNTESTED-LIVE |
 
-169 tests across the six QML surfaces, plus 92 for the lock screen and its identity
+233 tests across the eight QML surfaces, plus 92 for the lock screen and its identity
 handling.
 
 ---
@@ -116,6 +118,41 @@ the second must name the armed action and arrive within six seconds
 
 The menu exists because `iarch/cli/iarch_keybinds.py` refuses to put a session-ending
 action on a key. `Super+Shift+E` and `Super+Shift+P` open it through shell IPC.
+
+## Notification centre
+
+`PureNotificationCentre.qml` draws one list three ways — `toasts`, `history`, `grouped` —
+and every rule behind it lives in `notification_centre.js` so the engine can check it.
+`services/Notifications.qml` owns the server and the clock; `services/SurfaceContent.qml`
+draws the pane through this surface rather than through the inline list it replaced.
+
+Three rules, and the first is the one that loses notifications when it is wrong:
+
+- **`expireTimeout: -1` means never; `0` means the server did not say.** The spec's own
+  values. Collapsing them costs an application every notification it deliberately holds
+  open, and an urgent one (`urgency: 2`) never expires either.
+- **A hovered card is excluded inside `expired()`, not by cancelling a timer.** A timer
+  belongs to the adapter, two cards can expire in one tick, and a rule that runs after
+  the fact cannot put back what a timer already withdrew.
+- **A dismiss reports an id and does nothing else.** `afterDismiss()` answers the
+  survivors *and* the index that went, so the view can animate a move rather than a
+  rebuild — three cards jumping at once is the flicker this file exists to prevent.
+
+## Control centre
+
+`PureControlCentre.qml` draws a grid of service tiles beside the notification list.
+Every decision is in `control_centre.js`: which tiles exist, what each says, what
+pressing one does, and the closed list of verbs.
+
+**A service has three states and the third is the point.** Available, unavailable, and
+*unknown* — available but unable to report. `Unknown` and `Off` are different words
+because they mean opposite things; a Wi-Fi card with no driver is not a card that is
+switched off. This is Part 4's acceptance rule reaching the shell.
+
+**A tile carries a verb, never a command.** `"toggle-wifi"`, not an argument list — the
+launcher's `>` prefix rule again. A verb outside the adapter's allowlist cannot be
+pressed, and no allowlist at all means every tile is drawn disabled rather than as
+buttons that do nothing.
 
 ## Lock screen
 

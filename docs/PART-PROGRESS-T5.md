@@ -13,6 +13,14 @@ real session and is recorded in `docs/UNVERIFIED.md`.
 - [x] **Wiring.** `services/SurfaceContent.qml` now uses the tested notification surface
       instead of the inline `NotificationList`, and `Notifications.qml` gained the id lookup
       the card needs (`dismissById`).
+- [x] **Installer packages.** `install.sh` now installs `wl-clipboard` beside `cliphist`,
+      because `cliphist` is a watcher rather than a clipboard: it stores what `wl-paste
+      --watch` hands it and restores through `wl-copy`, so the `;` mode had a history
+      binary it could never fill. `libnotify` is in for the `notify-send` that
+      `iarch-doctor` and several scripts call. TP-21 records the amendment.
+- [x] **Two dead imports removed** and **the qmllint test's file list derived from the
+      tree** instead of written by hand — the hand-written list is why both of this
+      part's surfaces went unlinted, and its first real run found two more findings.
 - [ ] **In-session overlays** for `iarch-anim` and the rest of `iarch-doctor`.
 - [ ] **Dock and the two sidebars** are still placeholder labels in `SurfaceContent.qml`
       rather than real surfaces, which is the largest remaining gap in the shell.

@@ -267,6 +267,29 @@ allowlisted IPC shortcuts in `scripts/iarch-control-center.sh`. Acceptance will 
 second notification daemon; and DND, replacement and history behaviour either verified on a live session
 or still open in [UNVERIFIED.md](UNVERIFIED.md) as NOT-01 to NOT-05 are today.
 
+**Landed so far.** The notification centre and the control centre, both built the way Part 3 built the
+OSD: every rule with a wrong answer that looks like nothing on screen lives in a tested `.js` file and
+the QML is a drawing of the answers.
+
+| Deliverable | Where | Proof |
+| --- | --- | --- |
+| Card lifetime, ordering, expiry, dismissal, history and grouping, all as testable rules | `iarch/shell/surfaces/notifications/notification_centre.js` | `tests/test_shell_notification_centre.py` |
+| One surface, three modes (`toasts`, `history`, `grouped`), that asks and never withdraws | `iarch/shell/surfaces/notifications/PureNotificationCentre.qml` | `tests/qml/NotificationCentreHarness.qml` offscreen |
+| Tiles, their three-state availability, and a closed verb list the surface cannot widen | `iarch/shell/surfaces/control/control_centre.js`, `PureControlCentre.qml` | `tests/test_shell_control_centre.py`, `ControlCentreHarness.qml` |
+| The pane that used to group notifications inline now uses the tested surface | `iarch/shell/services/SurfaceContent.qml`, `Notifications.qml` | the same harness, plus `test_shell_qml_engine.py` |
+
+Three rules carry this half. **`expireTimeout: -1` means never and `0` means the server did not say** —
+collapsing them loses every notification an application deliberately holds open. **A hovered card is
+excluded inside `expired()`** rather than by cancelling a timer, because a timer belongs to the adapter
+and cannot put back what it already withdrew. **`Unknown` and `Off` never draw the same** — Part 4's
+"unverified, never off" rule reaching the shell, because a Wi-Fi card with no driver is not a card that
+is switched off.
+
+**Still open in this part:** the in-session overlays for `iarch-anim` and the rest of `iarch-doctor`; and
+the largest gap in the shell — `dock`, `sidebar-left` and `sidebar-right` have a README each and no
+surface, while `SurfaceHost.qml` creates all six namespaces and `SurfaceContent.qml` draws them as a
+handful of placeholder labels.
+
 ## Part 6 — Installer safety and release readiness
 
 **Goal:** an installer that is safe to run twice and honest about what it changed.
