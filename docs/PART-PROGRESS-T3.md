@@ -50,7 +50,7 @@ Two scope decisions shape this part, both recorded in `docs/DECISIONS.md`:
       `launcher_math.py`), prefix modes `>` system, `=`/digit calculator, `:` emoji,
       clipboard history through cliphist, web search. Variants `centered` and
       `top-pill`. Keyboard first.
-- [ ] **Task 4 — media dock and media card.**
+- [x] **Task 4 — media dock and media card.**
       `dock:media` variant: cover art with glow, title/artist, transport pill,
       progress with `00:55 / 03:13`, spectrum behind the controls, side chips
       (app icon, ring gauge) for volume. Slides up when music plays. Plus the
