@@ -383,7 +383,11 @@ second run changes nothing on a real machine.
 **Part 6 is complete.** [PART-REPORT-T6.md](PART-REPORT-T6.md) records what landed and what
 no sandbox can prove. Five live-system questions stay open — `INS-03`, `INS-05`, `INS-07`,
 `INS-08` and `TP-19` — and the acceptance criterion nobody here can meet, that a second run
-changes nothing on a real machine, is stated as open rather than argued.
+changes nothing on a real machine, is stated as open rather than argued. The other half of
+that criterion — a failed run reporting exactly what it touched and where the backups are —
+was met after this report was first written, by a change that replaced three patterns with
+the files themselves; [PART-REPORT-T6.md](PART-REPORT-T6.md) records that it was called done
+once before it was.
 
 ## Part 7 — Shortcut system
 

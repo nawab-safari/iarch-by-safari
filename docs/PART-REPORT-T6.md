@@ -16,7 +16,8 @@ from a sandbox.
 | 6. Ownership narrowed, display manager recorded | Built | `test_installer_wizard.py`, `test_greeter.py` |
 | 7. Manifest, uninstall, DDC key | Built | `tests/test_uninstall.py`, `test_toml_set_flag.py` |
 | 8. The preflight gate understands Fedora | Built | `tools/preflight.py --target`, 27 tests |
-| 9. This report and the version | Done | this file, 0.7.5 |
+| 9. A stopped run names what it touched | Built | `failed_run_report`, `tests/test_installer_failed_report.py` |
+| 10. This report and the version | Done | this file, 0.7.5 |
 
 **3,050 tests, OK, 6 skipped.** Part 6 added 36: 22 in `test_fedora_prompts.py` and
 `test_installer_sharing.py` for the prompts, and 14 across the preflight gate and the
@@ -93,6 +94,17 @@ same function.
 Every assertion above is about a script that a test executed with a stubbed `pacman`,
 `yum`, `reboot` or report — not about an install. The acceptance criterion "a second run
 changes nothing" is therefore still open, and `docs/UNVERIFIED.md` says so at `INS-01`.
+
+**The other half of that criterion was met, and it took a correction.** "A failed run
+reports exactly what it touched and where the backups are" was previously satisfied by
+printing three patterns — the manifest's path, a `<name>.bak.<timestamp>` template, and
+`/etc/pacman.conf.bak.<epoch seconds>`. Each was true; none was an answer. Someone reading
+that screen is reading it because they cannot guess, so the report now reads the manifest
+back for a count and names each backup the run's own timestamp made, and a run that stopped
+before deploying says *that* rather than describing a backup it never made. Ten tests run
+the extracted functions against a real temporary tree. It is worth being plain that the
+version of this report written first called this item done on the strength of the patterns;
+it was not done.
 
 **The library's backup and manifest helpers are not adopted by `install.sh` yet.** Only the
 prompt is. `install.sh` writes a manifest format that `uninstall.sh` reads, and moving it is
