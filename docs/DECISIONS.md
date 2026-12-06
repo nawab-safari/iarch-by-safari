@@ -459,3 +459,65 @@ and stops. `lock_identity` never sees a credential.
 hyprlock has no MPRIS or notification widget, and `data/design/hyprlock.json`'s
 `not_in_hyprlock` records that shape of gap. They stay on the bar and the media
 dock, which is where a person looks while the session is unlocked.
+
+## D-T3-01 — The shell surfaces are pure views, the adapters are thin
+
+Every surface in `iarch/shell/surfaces/` is plain QtQuick that takes its data as
+properties and reports intent as signals. It imports no Quickshell module, reads
+no file, starts no process, and contains no colour literal. The Quickshell types
+— `Process`, `WlrLayershell`, `Pipewire`, PAM — live in `iarch/shell/services/`
+and in one adapter per surface.
+
+**Why.** The surfaces are the part with behaviour worth testing, and a file that
+imports `Quickshell.Io` cannot be built by an engine that is not Quickshell's.
+The bar, the overview and the launcher are each exercised offscreen in the real
+QML engine on every run; the layer-shell wiring around them is not, and
+`docs/UNVERIFIED.md` says so. The alternative — one file per surface that does
+everything — would have made the surfaces untestable in exchange for saving a
+call-through.
+
+**Cost.** A call-through per action, and a property per piece of data. Worth it:
+the overview's window actions are asserted as an ordered sequence against a
+recording fake, which is only possible because the surface does not hold the pipe.
+
+## D-T3-02 — Window actions are focus-then-act, because v0.57.2 has no targeted dispatcher
+
+The overview's context menu offers Close, Dump to workspace and Swap with
+workspace on a window that is usually not focused. The obvious spelling is the
+`hyprctl` one: `dispatch closewindow address:0x55d…`. **It is not used here.**
+
+The repository pins Hyprland v0.57.2 with a Lua config, and its dispatcher tree
+(`data/design/keybinds.json`, read from `LuaBindingsDispatchers.cpp`) has no
+address parameter on any window dispatcher: `hl.dsp.window.close`, `.kill`,
+`.move` and `.swap` all act on the *focused* window. The `address:0x…` form in the
+`dispatch` command belongs to a config provider this build does not use, so
+emitting it would have compiled, read correctly, and closed the wrong window.
+
+**So** `surfaces/overview/window_actions.js` returns ordered steps, and closing an
+unfocused window is `["focus", "close"]`. A person right-clicking a tile has
+looked at that tile; a dispatcher acting on whatever was focused before would do
+something else entirely.
+
+**Verified by** `tests/qml/OverviewFakeHarness.qml`, a fake compositor that records
+every call, plus a deliberate break of the order that the suite shows produces
+`close, close` instead of `focus, close`.
+
+## D-T3-03 — The launcher's modes are decided in Python, not in QML
+
+The launcher answers six kinds of question from one text box: applications,
+arithmetic, unit conversion, emoji, clipboard history, web search and `>` system
+verbs. The router that decides which is `iarch/lib/launcher_modes.py`, reached
+through the existing `shell_launcher.py` JSON helper; the QML surface only
+displays `{mode, argument, label}` and asks the helper for the mode's data.
+
+**Why.** Two of the modes are security-relevant. The calculator must never
+evaluate — it goes through `launcher_math`, which parses with `ast` — and the `>`
+prefix must only accept verbs that exist, or it becomes a way to run anything.
+Both are properties a Python test can assert directly. A router in QML would be a
+second implementation, free to disagree with the first, and the view would be the
+one deciding whether a string reaches a dispatcher.
+
+**Cost.** A process round-trip per keystroke, already debounced by
+`LauncherService`. When the helper is not up the view still opens and says "Type
+to search": `classify()` checks for the function before calling it, which a test
+pins because an unguarded call threw from a binding.
