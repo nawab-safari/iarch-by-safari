@@ -169,7 +169,7 @@
       "flag": "enable_nvidia_optional",
       "enabled_by_default": false,
       "why": "NVIDIA needs these four vendor variables to get hardware cursors and VA-API decoding right, and they are wrong on every other GPU: WLR_NO_HARDWARE_CURSORS in particular costs a software cursor path. So they stay behind a flag rather than in the environment of every install.",
-      "installer_flips_the_flag": ["install.sh:1434-1436", "fedora_install.sh:928-930"],
+      "installer_flips_the_flag": ["install.sh:1432-1434", "fedora_install.sh:928-930"],
       "env": [
         {
           "name": "WLR_NO_HARDWARE_CURSORS",

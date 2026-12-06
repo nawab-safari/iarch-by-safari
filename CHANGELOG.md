@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased — a failed install names what it touched
+
+- A run of `install.sh` that stops now reports what it actually created and which backups
+  it actually made, read back from the manifest and from the run's own timestamp. It used
+  to print three patterns — the manifest path, `<name>.bak.<timestamp>`,
+  `/etc/pacman.conf.bak.<epoch seconds>` — and every one of them was true and none was an
+  answer. A run that stopped before deploying says *that*, in words, rather than
+  describing a backup it never made.
+- `PACMAN_CONF_BACKUP` records the pacman.conf backup where it is made, so the report
+  names the file that exists rather than a shape one would have had.
+
 ## 0.7.6 — the shortcut overlay, in glass, and a shortcut you can change
 
 - The Shortcuts page in the settings app can now change a key, move a binding to another

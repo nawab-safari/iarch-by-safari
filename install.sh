@@ -992,10 +992,7 @@ wizard_summary() {
         # A run that stopped is the run whose paperwork matters most, and this is
         # the only place a stopped run can print it: the manifest path at the end
         # of the main flow is never reached when a fatal step exits first.
-        printf '\n  What this run touched, and where what it replaced went:\n' >&2
-        printf '    files it created   %s\n' "$(install_manifest_path)" >&2
-        printf '    backups it made    %s/<name>.bak.<timestamp>\n' "$CONFIG_DIR" >&2
-        printf '    pacman.conf        /etc/pacman.conf.bak.<epoch seconds>\n' >&2
+        failed_run_report
         return 1
     fi
     return 0
@@ -1034,11 +1031,12 @@ reorder_pacman_conf() {
     msg "Ensuring correct repository order in pacman.conf.."
     
     local pacman_conf="/etc/pacman.conf"
-    local pacman_conf_backup
-    pacman_conf_backup="/etc/pacman.conf.bak.$(date +%s)"
+    # Kept in a variable the failed-run report can read, so the report names the file
+    # that exists rather than a pattern that describes where one would be.
+    PACMAN_CONF_BACKUP="/etc/pacman.conf.bak.$(date +%s)"
     
     info "Backup current config"
-    cp "$pacman_conf" "$pacman_conf_backup"
+    cp "$pacman_conf" "$PACMAN_CONF_BACKUP"
     
     # Remove any existing Chaotic-AUR entries
     sed -i '/^\[chaotic-aur\]/,/^$/d' "$pacman_conf"
@@ -1773,6 +1771,58 @@ EOF
 #: run can tell what it already owns.
 install_manifest_path() {
     printf '%s\n' "$ACTUAL_USER_HOME/.local/state/iarch/install-manifest.txt"
+}
+
+#: The manifest, read back. A failed run's report is the one place a person needs the
+#: answer to "what did it touch" *now*, and the manifest is the only record of it: the
+#: step that deploys configuration exits before the end of the main flow, so nothing
+#: downstream of it ever prints a summary. Printing the manifest's *path* -- which is
+#: what this report used to do -- answers a different question ("where would the list
+#: be?") than the one being asked.
+manifest_lines() {
+    local manifest
+    manifest="$(install_manifest_path)"
+    [ -f "$manifest" ] || return 0
+    # `grep -c .` counts a line of spaces as a line; a manifest written by
+    # record_installed_file has one path per line and never a blank one, so a blank
+    # one is damage and must not be counted as a file.
+    grep -c '[^[:space:]]' -- "$manifest" 2>/dev/null || true
+}
+
+failed_run_report() {
+    local manifest count lines created_in_this_run backup
+    local -a backups
+    manifest="$(install_manifest_path)"
+    lines="$(manifest_lines)"
+    created_in_this_run=${lines:-0}
+    backups=()
+    if [ -n "${BACKUP_TIMESTAMP:-}" ] && [ -d "${CONFIG_DIR:-}" ]; then
+        for backup in "$CONFIG_DIR"/*.bak."$BACKUP_TIMESTAMP"; do
+            [ -e "$backup" ] || [ -L "$backup" ] || continue
+            backups+=("$backup")
+        done
+    fi
+    printf '\n  What this run touched, and where what it replaced went:\n' >&2
+    if [ "$created_in_this_run" -gt 0 ]; then
+        printf '    files it created   %d, listed one per line in %s\n' \
+            "$created_in_this_run" "$manifest" >&2
+    else
+        printf '    files it created   none recorded in %s\n' "$manifest" >&2
+    fi
+    count=${#backups[@]}
+    if [ "$count" -gt 0 ]; then
+        printf '    backups it made    %d, named below\n' "$count" >&2
+        printf '                       %s\n' "${backups[@]}" >&2
+    elif [ -n "${BACKUP_TIMESTAMP:-}" ]; then
+        printf '    backups it made    none: nothing existed to move aside\n' >&2
+    else
+        printf '    backups it made    none: the run stopped before configuration was deployed\n' >&2
+    fi
+    # pacman.conf's backup is named with an epoch rather than the run's timestamp, so it
+    # is found through the variable the step wrote rather than by a pattern guessed here.
+    if [ -n "${PACMAN_CONF_BACKUP:-}" ] && [ -e "${PACMAN_CONF_BACKUP}" ]; then
+        printf '    pacman.conf        %s\n' "$PACMAN_CONF_BACKUP" >&2
+    fi
 }
 
 record_installed_file() {

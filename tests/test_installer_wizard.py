@@ -78,8 +78,11 @@ SCAFFOLD = region("\nSTEP_TOTAL=", "check_if_chaotic_repo_was_added() {")
 #: program as the installer.
 COMMON_LIBRARY = (ROOT / "lib" / "iarch-common.sh").read_text(encoding="utf-8")
 #: The summary names the manifest when a run stopped, so the harness needs the
-#: real path function rather than a copy of its answer.
-MANIFEST = function("install_manifest_path")
+#: real path function rather than a copy of its answer -- and the report that
+#: reads it, which is what the summary calls now. Both are extracted from the
+#: installer so this harness and the shipped program are the same program.
+MANIFEST = (function("install_manifest_path") + function("manifest_lines")
+            + function("failed_run_report"))
 #: The two helpers that begin a step and always finish it, and the prompt that
 #: ends the run. They live after the step functions, so a harness that wants them
 #: has to ask for them.
@@ -425,6 +428,14 @@ class ThePaperworkAfterAFailure(unittest.TestCase):
     backups are. The manifest path used to be printed only at the end of the main
     flow, which a fatal step never reaches: it prints the summary and exits, so the
     one run that needed the answer was the one that did not get it.
+
+    This test used to assert three *patterns* -- the manifest's path, a
+    `<name>.bak.<timestamp>` template, and `/etc/pacman.conf.bak.<epoch seconds>` --
+    because those patterns were what the summary printed. Each was true and none was
+    an answer, which is what `tests/test_installer_failed_report.py` was written to
+    change. The expectation moved with the code, and it moved in the direction of
+    demanding more: a run that has deployed nothing must now say *that*, in words,
+    rather than describe where a backup would have gone if there had been one.
     """
 
     def test_a_stopped_run_names_the_manifest_and_the_backups(self):
@@ -436,9 +447,13 @@ class ThePaperworkAfterAFailure(unittest.TestCase):
         self.assertIn("These steps did not finish:", out)
         self.assertIn("/tmp/safari/.local/state/iarch/install-manifest.txt", out,
                       "the run stopped without saying what it touched")
-        self.assertIn("/tmp/safari/.config/<name>.bak.<timestamp>", out,
-                      "the run stopped without saying where the backups are")
-        self.assertIn("/etc/pacman.conf.bak.<epoch seconds>", out)
+        self.assertIn("none recorded", out,
+                      "the run stopped before writing a manifest and did not say so")
+        self.assertIn("stopped before configuration was deployed", out,
+                      "the run stopped before deploying and described a backup it never made")
+        self.assertNotIn("<timestamp>", out,
+                         "the summary is back to printing a name instead of showing one")
+        self.assertNotIn("<epoch seconds>", out)
         self.assertNotIn("unreachable", out, "fatal_step returned instead of exiting")
         self.assertFalse(rebooted)
 
