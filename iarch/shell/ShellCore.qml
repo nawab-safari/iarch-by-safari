@@ -12,6 +12,15 @@ ShellRoot {
     property string repository: String(Quickshell.env("IARCH_SHELL_ROOT") || "")
     property bool preview: false
     property var performance: Services.Performance { }
+    // The in-session diagnostics overlay: `iarch-anim` and `iarch-doctor`, on screen for
+    // the twelve seconds the answer is worth reading. Created on demand through
+    // `iarch.diagnostics` and destroyed when dismissed (D-2026-12-DIAG).
+    property var diagnostics: Services.Diagnostics { id: diagnosticsService }
+    property var diagnosticsWindow: LazyLoader {
+        active: !shell.preview && !!diagnosticsService.report
+        source: "services/DiagnosticsWindow.qml"
+        onLoaded: if (item) item.adapter = diagnosticsService
+    }
     property var surfaceRegistry: Runtime.SurfaceRegistry { id: registryObj }
     property var themeRuntime: Runtime.ThemeRuntime { id: runtimeObj; surfaceRegistry: registryObj }
     property var sounds: Services.Sounds { helper: shell.repository ? shell.repository + "/iarch/cli/shell_sound.py" : ""; themeId: runtimeObj.activeId }

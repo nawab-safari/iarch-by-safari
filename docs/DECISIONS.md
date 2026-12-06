@@ -615,3 +615,23 @@ failing to start.
 **Cost.** A pack that names a surface the shell does not create gets a rule for
 nothing, which is harmless and unnoticed. The opposite case — a surface with no
 rule — is the one that matters, and it is the one `--report` and the suite check.
+
+## D-2026-12-DIAG: the diagnostics overlay is not a registry surface
+
+Context: `iarch/shell/runtime/registry.js` validates exactly six themed surfaces
+(bar, overview, both sidebars, dock, osk), each with the same five keys, and every
+`data/themes/*/layout.json` carries all six. The in-session overlay for `iarch-anim` and
+`iarch-doctor` is not one of those things: no theme configures it, nobody toggles it from
+a bar, and it must not survive as an enabled surface that `iarch.surface toggle` could
+reopen.
+
+Decision: it is a transient window, created by `ShellCore` only while a report is on
+screen and destroyed when it is dismissed, reached through its own IPC target
+`iarch.diagnostics` (`motion`, `shell`, `dismiss`, `status`). The rules
+(`surfaces/diagnostics/diagnostics_report.js`) and the drawing
+(`PureDiagnosticsOverlay.qml`) are pure and tested offscreen; the process
+(`services/Diagnostics.qml`) is a thin adapter; the window is UNTESTED-LIVE like every
+other layer-shell surface.
+
+Consequence: adding a seventh themed surface later still means touching the registry and
+every layout; this overlay does not, and cannot be enabled by accident.

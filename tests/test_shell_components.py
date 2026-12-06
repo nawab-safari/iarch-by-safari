@@ -150,12 +150,18 @@ print(len(obj.findChildren(QObject)))
         # shell.shown()/shell.barNeeds(), so a service cannot start polling just
         # because the object exists.
         # A plain Binding also has an `active:`, so the bindings are removed
-        # before the services are read. The one documented exception is the
-        # notification server, which is opt-in by environment rather than by a
-        # visible surface.
+        # before the services are read. Two documented exceptions:
+        #   * the notification server, opt-in by environment rather than by a
+        #     visible surface;
+        #   * the diagnostics overlay window, which is created when a report
+        #     exists -- and a report only exists because the person ran the
+        #     command. It polls nothing: the adapter below holds one Process
+        #     that is only ever started by `ask()`.
         body = re.sub(r'property var \w+: Binding \{[^}]*\}', '', core)
         actives = re.findall(r'\bactive:\s*([^\n]+)', body)
-        polling = [line for line in actives if 'IARCH_ENABLE_NOTIFICATIONS' not in line]
+        polling = [line for line in actives
+                   if 'IARCH_ENABLE_NOTIFICATIONS' not in line
+                   and 'diagnosticsService.report' not in line]
         self.assertGreaterEqual(len(polling), 15)
         for expression in polling:
             self.assertRegex(expression, r'^shell\.(shown|barNeeds)\("',
@@ -164,6 +170,16 @@ print(len(obj.findChildren(QObject)))
             self.assertTrue(any('shown("%s")' % surface in line for line in polling),
                             'no service is gated on the %s surface' % surface)
         self.assertIn('IARCH_SHELL_SKELETON_NOT_READY', (ROOT / 'iarch/shell/shell.qml').read_text())
+
+    def test_the_diagnostics_adapter_starts_nothing_by_itself(self):
+        """The overlay is asked for, never polled: no `active:`, no running timer at rest."""
+        adapter = (ROOT / 'iarch/shell/services/Diagnostics.qml').read_text(encoding='utf-8')
+        self.assertNotRegex(adapter, r'(?m)^\s*active:')
+        # The one Timer starts in ask() and stops on a reply, a timeout or a dismissal.
+        self.assertEqual(adapter.count('Timer {'), 1)
+        self.assertIn('timeout.start()', adapter)
+        self.assertIn('timeout.stop()', adapter)
+        self.assertIn('target: "iarch.diagnostics"', adapter)
 
     def test_preview_panes_do_not_mutate_the_source(self):
         node = shutil.which('node')
