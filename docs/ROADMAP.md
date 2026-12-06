@@ -436,8 +436,17 @@ full layer with a search box, a scrolled keyboard selection and Escape to close,
 the platform will and will not promise, and the answer was a layer-shell panel that takes the keyboard,
 which is now what the overlay asks for and no more. Its rules are Node-tested against the real 129-row
 payload and the surface is driven offscreen in eleven states; what remains is the same session that
-`UI-02` waits on — that the panel takes focus and gives it back. Still open:
-a Shortcuts page that edits the map rather than reading it, and every claim that needs a
+`UI-02` waits on — that the panel takes focus and gives it back. The Shortcuts page in the settings app now edits the map rather than reading it:
+`services/keybinds.py` changes a key, a modifier layer and a description, turns a binding off
+and drops it back to what ships, by running `iarch-keybinds` rather than by writing the record
+— because the tool validates the whole map after a change and refuses one that would put two
+binds on one key, and a second checker here would disagree with it the day one was fixed. 21
+tests run the real tool against a temporary config home; the refusal says *which* bind already
+has the key, because a summary that only says "1 problem" is true and useless. That edit was
+also where a latent renderer bug surfaced: `_button_row` connected `activated` for exactly one
+hard-coded row, so every other button any page declared was drawn and did nothing. Still open:
+recording a combination by pressing it rather than typing its keysym name (`KB-16`, which needs
+a session), and every claim that needs a
 session — `KB-01`, `KB-03` and `KB-06`, and the five the fourth pass added, `KB-11` to `KB-15`.
 
 Dynamic theme milestone gates are tracked in [THEMES-MILESTONES.md](THEMES-MILESTONES.md); asset policy is in [THEMES-ASSETS.md](THEMES-ASSETS.md).

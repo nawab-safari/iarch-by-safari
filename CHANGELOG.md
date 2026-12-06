@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased — a shortcut you can change
+
+- The Shortcuts page in the settings app can now change a key, move a binding to another
+  modifier layer, rename it, turn it off and drop it back to what ships. Every one of those
+  runs `iarch-keybinds`, which validates the whole map and **refuses** a change that would
+  put two binds on one key; the page never writes the record itself, and the shipped record
+  is never the target of an edit.
+- A refusal is the tool's own sentence, and it names the bind that already has the key. The
+  first version kept only the tool's summary line, which said "1 problem(s)" and nothing
+  useful — the test that wanted the name caught it.
+- **Fixed:** `_button_row` in the settings renderer connected `activated` for exactly one
+  hard-coded row, so any other button row a page declared was drawn, looked pressable and did
+  nothing. Every button is wired now, and a button whose action answers with a sentence has
+  that sentence shown rather than dropped.
+- `services/keybinds.py` resolves `--config-home` to the `.config` directory the tool means;
+  the first version was a level too high and put the override somewhere no session reads.
+- New row `KB-16` in `docs/UNVERIFIED.md`: recording a combination by pressing it needs a
+  live session, so the key is still typed as a keysym name.
+
 ## Unreleased — the shortcut overlay, in glass
 
 - `surfaces/shortcuts` is the glass half of `Super+H`: a panel with a search box that
