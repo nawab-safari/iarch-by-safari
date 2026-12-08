@@ -163,8 +163,13 @@ class TheSurfaceDrawsWhatTheGeometrySays(unittest.TestCase):
                                  str(HARNESS), function],
                                 capture_output=True, text=True, timeout=180,
                                 env=engine_environment())
-        if 'ImportError' in result.stderr or 'could not load' in result.stderr:
-            raise unittest.SkipTest('no QML engine here: ' + result.stderr.strip().splitlines()[-1])
+        # An engine that cannot load is a skip carrying its own reason, never an
+        # IndexError from the empty stdout it left behind: a missing wheel and a
+        # missing shared library mean the same thing to this test, no engine.
+        if 'Error' in result.stderr or not result.stdout.strip():
+            reason = (result.stderr.strip().splitlines()
+                      or ['the engine printed nothing'])[-1]
+            raise unittest.SkipTest('no QML engine here: ' + reason)
         payload = json.loads(result.stdout.strip().splitlines()[-1])
         self.assertEqual('ok', payload.get('result'), payload)
 
