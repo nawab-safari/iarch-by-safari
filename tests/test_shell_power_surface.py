@@ -95,6 +95,37 @@ class NoDestructiveActionIsOnePress(unittest.TestCase):
         self.assertIn('refused', payload['late'])
         self.assertIn('refused', payload['fresh'])
 
+    def test_an_answer_before_the_question_is_refused(self):
+        """The window has two ends, and only the upper one used to be checked.
+
+        `now - armedAt > ARM_WINDOW_MS` is false for a clock that went backwards, so a
+        stalled or re-read clock answering before the question was asked counted as an
+        answer inside the window -- and `confirm` ran the destructive action with no
+        window at all. This is the one state machine in the shell where that powers the
+        machine off, so both ends and a non-finite clock are checked.
+        """
+        script = (f'const a = require({json.dumps(str(ACTIONS))});'
+                  'const armed = {armed: "shutdown", armedAt: 10000, confirmation: "x"};'
+                  'console.log(JSON.stringify({'
+                  ' backwards: a.confirm(armed, "shutdown", 1000),'
+                  ' at_start: a.confirm(armed, "shutdown", 10000),'
+                  ' inside: a.confirm(armed, "shutdown", 12000),'
+                  ' at_end: a.confirm(armed, "shutdown", 10000 + a.ARM_WINDOW_MS),'
+                  ' past_end: a.confirm(armed, "shutdown", 10000 + a.ARM_WINDOW_MS + 1),'
+                  ' nan_arm: a.begin(a.idle(), "shutdown", NaN),'
+                  ' nan_confirm: a.confirm(armed, "shutdown", NaN),'
+                  ' no_start: a.confirm({armed: "shutdown", confirmation: "x"}, "shutdown", 1000)'
+                  ' }));')
+        payload = json.loads(subprocess.run([node(), '-e', script], capture_output=True,
+                                            text=True, timeout=60).stdout)
+        for name in ('backwards', 'past_end', 'nan_arm', 'nan_confirm', 'no_start'):
+            with self.subTest(case=name):
+                self.assertIn('refused', payload[name], name)
+                self.assertNotIn('run', payload[name], name)
+        for name in ('at_start', 'inside', 'at_end'):
+            with self.subTest(case=name):
+                self.assertEqual('shutdown', payload[name].get('run'), name)
+
     def test_the_question_names_the_action_rather_than_saying_are_you_sure(self):
         for identifier, word in (('logout', 'Log out'), ('reboot', 'Restart'),
                                  ('shutdown', 'Shut down')):

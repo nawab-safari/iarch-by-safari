@@ -65,11 +65,11 @@ function begin(state, id, now) {
     var action = find(id)
     if (action === null) return { refused: "that is not a session action" }
     if (!action.destructive) return { run: id }
-    return {
-        armed: id,
-        armedAt: typeof now === "number" ? now : 0,
-        confirmation: question(id)
-    }
+    // A clock that is not a finite number arms nothing: storing 0 for it would make
+    // every later confirmation look like it arrived inside the window, and this is
+    // the one state machine in the shell where a wrong answer powers the machine off.
+    if (typeof now !== "number" || !isFinite(now)) return { refused: "no clock" }
+    return { armed: id, armedAt: now, confirmation: question(id) }
 }
 
 //: Step two: the person answered. Only the armed action can be confirmed, the token
@@ -79,8 +79,15 @@ function confirm(state, id, now) {
         return { refused: "nothing is waiting for a confirmation" }
     if (typeof id !== "string" || id !== state.armed)
         return { refused: "that is not the action being confirmed" }
-    if (typeof now !== "number") return { refused: "no clock" }
-    if (now - state.armedAt > ARM_WINDOW_MS) {
+    if (typeof now !== "number" || !isFinite(now)) return { refused: "no clock" }
+    if (typeof state.armedAt !== "number" || !isFinite(state.armedAt)) {
+        return { refused: "the confirmation has no start time; choose the action again" }
+    }
+    // Both ends are bounded, not just the upper one. `now - armedAt > window` is
+    // false for a clock that went backwards, so a stalled or re-read clock answering
+    // before the question was asked was accepted as an answer -- which ran the
+    // destructive action with no window at all.
+    if (now < state.armedAt || now - state.armedAt > ARM_WINDOW_MS) {
         return { refused: "the confirmation expired; choose the action again" }
     }
     var action = find(state.armed)
