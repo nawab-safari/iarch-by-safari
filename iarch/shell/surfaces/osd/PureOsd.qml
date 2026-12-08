@@ -19,10 +19,14 @@ Item {
     property var osd: null
     property string motionStyle: "fade"
 
-    readonly property var state: osd ? osd.state : null
-    readonly property bool shown: osd ? Osd.visible(state, osd.now) : false
-    readonly property string text: Osd.describe(state)
-    readonly property var gaugeValue: Osd.gauge(state)
+    // Named `osdState`, not `state`: `Item.state` is a real property of the base type
+    // that Qt uses to switch State objects, and a property of the same name is an
+    // override. This surface never uses the base one -- it holds the adapter's state
+    // object -- so the name only made the two indistinguishable in a warning list.
+    readonly property var osdState: osd ? osd.state : null
+    readonly property bool shown: osd ? Osd.visible(osdState, osd.now) : false
+    readonly property string text: Osd.describe(osdState)
+    readonly property var gaugeValue: Osd.gauge(osdState)
     readonly property bool hasGauge: gaugeValue !== null
 
     implicitWidth: 280

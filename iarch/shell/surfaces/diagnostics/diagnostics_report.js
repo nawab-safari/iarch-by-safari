@@ -136,6 +136,10 @@ function motionRows(answer) {
  * has no Lua compiler, and it is `unknown` -- not a pass, and not a failure either.
  */
 function verificationRow(verification) {
+    // The command's answer is a parsed object, but a missing or malformed answer
+    // arrives as null: reading `.verdict` off it threw out of the overlay instead of
+    // drawing the Unknown row this file exists to draw.
+    if (!verification || typeof verification !== "object") verification = {}
     var verdict = text(verification.verdict)
     var luac = verification.luac
     var configErrors = verification.configerrors

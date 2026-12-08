@@ -6,6 +6,15 @@ __pycache__/
 .venv/
 venv/
 
+# Caches the checkers write when they run. They hold copies of source lines, so a
+# `git add -A` after `ruff check` or `pytest` would commit a stale copy of a file that
+# has since changed, and `tools/naming_audit.py --check` would find the old product
+# name inside one of them.
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
+.tox/
+
 # Timestamped backups created by the installers and runtime helpers.
 # They are recovery data on the machine that made them, never repository content.
 *.bak.*

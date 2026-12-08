@@ -409,7 +409,17 @@ selected.activate(); if(n !== 1) throw Error('activation');
             paths.append(path)
         self.assertTrue(paths, 'no lintable QML was found, which would make this vacuous')
         self.assertTrue(adapters, 'every shell file linted, so no adapter was identified')
-        result = qml_engine.qmllint(paths)
+        # The shell's own files are held to every warning. The harnesses are not, for
+        # one rule: they reach their view through Component.createObject, which the
+        # linter types as plain QObject, so every property and signal the harness then
+        # touches reads as missing. That rule is disabled for them and nothing else is,
+        # so a harness that tripped a real rule still fails here.
+        shell = [path for path in paths if 'iarch' in path.parts]
+        harnesses = [path for path in paths if path not in shell]
+        self.assertTrue(shell and harnesses, 'the two halves of the lint set are both non-empty')
+        result = qml_engine.qmllint(shell)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        result = qml_engine.qmllint(['--missing-property', 'disable', *harnesses])
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         # A singleton linted directly does not resolve its own qmldir; ignore
         # only that import warning while keeping all other warnings fatal.

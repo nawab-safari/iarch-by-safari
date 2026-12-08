@@ -1,9 +1,8 @@
 // Copyright (C) 2026 Safari — GPL-3.0-or-later
 // The session menu: lock, suspend, log out, restart, shut down.
 //
-// Inputs: `state` from the adapter (the object `power_actions.js` returns) and, for
-// context,
-// `battery` and `updates` — both optional, both shown only when known.
+// Inputs: `menuState` from the adapter (the object `power_actions.js` returns) and,
+// for context, `battery` and `updates` — both optional, both shown only when known.
 // Output: `actionChosen(id)` and `actionConfirmed(id)`; the adapter sends the IPC.
 //
 // A destructive action takes two presses and the second one names what it will do.
@@ -18,7 +17,9 @@ import "power_actions.js" as Power
 
 Item {
     id: root
-    property var state: Power.idle()
+    // Named `menuState`, not `state`: `Item.state` is the base type's State
+// switch, and the arm/confirm machine is not it. Callers assign this one.
+    property var menuState: Power.idle()
     property var battery: null
     property bool updatesPending: false
     signal actionChosen(string id)
@@ -35,17 +36,23 @@ Item {
     // arms a destructive one, and nothing reaches the adapter until `confirm()`
     // says the answer was the right one, in time.
     function choose(id) {
+        // `var` is function-scoped in QML, so a `var answer` declared inside the
+        // branch below is the same variable as one declared here -- hoisted, and
+        // shadowable by a later `var answer` in a sibling branch without a warning.
+        // Both are declared at the top so the scope says what it means.
+        var answer
+        var step
         if (Power.find(id) === null) return
-        if (Power.awaiting(state, id)) {
-            var answer = Power.confirm(state, id, Date.now())
+        if (Power.awaiting(menuState, id)) {
+            answer = Power.confirm(menuState, id, Date.now())
             if (answer.run) root.actionConfirmed(answer.run)
             return
         }
-        var step = Power.begin(Power.idle(), id, Date.now())
+        step = Power.begin(Power.idle(), id, Date.now())
         if (step.run) {
             root.actionChosen(step.run)
         } else if (step.armed) {
-            root.state = step
+            root.menuState = step
             root.armedChanged(step)
         }
     }
@@ -69,12 +76,12 @@ Item {
             Text {
                 width: parent.width - Runtime.Theme.spacingLarge * 2
                 x: Runtime.Theme.spacingLarge
-                text: root.state && root.state.confirmation ? root.state.confirmation : "Session"
+                text: root.menuState && root.menuState.confirmation ? root.menuState.confirmation : "Session"
                 textFormat: Text.PlainText
                 wrapMode: Text.WordWrap
-                color: root.state && root.state.confirmation ? Runtime.Theme.error : Runtime.Theme.secondary
+                color: root.menuState && root.menuState.confirmation ? Runtime.Theme.error : Runtime.Theme.secondary
                 font.family: Runtime.Theme.fontUi
-                font.bold: !!root.state.confirmation
+                font.bold: !!root.menuState.confirmation
             }
 
             Repeater {
@@ -86,7 +93,7 @@ Item {
                     x: Runtime.Theme.spacingLarge
                     height: 40
                     radius: Runtime.Theme.radiusSmall
-                    readonly property bool armed: Power.awaiting(root.state, row.modelData.id)
+                    readonly property bool armed: Power.awaiting(root.menuState, row.modelData.id)
                     color: row.armed ? Runtime.Theme.error
                                      : (hover.containsMouse ? Runtime.Theme.outline : "transparent")
                     Text {

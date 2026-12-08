@@ -153,12 +153,19 @@ def _level_options(tool: str) -> list:
 
 
 def qmllint(arguments) -> subprocess.CompletedProcess:
-    """Run the linter with the engine environment, every warning at warning level."""
+    """Run the linter with the engine environment, every warning at warning level.
+
+    ``-W 0`` is not optional: a warning set to ``warning`` only raises the exit code
+    when it is one of more than ``--max-warnings`` warnings, and that count defaults
+    to -1, which makes every warning informational for exit purposes. Without it a
+    file qmllint had just complained about came back with status 0, so the caller
+    below asserted against a linter that could not fail.
+    """
     command = qmllint_command()
     if not command:
         raise unittest.SkipTest('qmllint is not installed')
     levels = [option for name in _level_options(command[0]) for option in (f'--{name}', 'warning')]
-    return subprocess.run(command + levels + [str(a) for a in arguments],
+    return subprocess.run(command + levels + ['--max-warnings', '0'] + [str(a) for a in arguments],
                           capture_output=True, text=True, env=engine_environment(), timeout=180)
 
 
@@ -445,8 +452,12 @@ class TheLinterIsWiredUpCorrectly(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             broken = Path(directory) / 'Broken.qml'
             broken.write_text('import QtQuick\nItem { property int x: "not an int" }\n')
+            # Not `property int x`: QQuickItem already has a final `x`, so that
+            # fixture tripped property-override and the "clean" file was rejected
+            # too -- which is how the missing --max-warnings went unnoticed, since
+            # both halves of the assertion agreed the linter was not working.
             good = Path(directory) / 'Good.qml'
-            good.write_text('import QtQuick\nItem { property int x: 1 }\n')
+            good.write_text('import QtQuick\nItem { property int sampleValue: 1 }\n')
             self.assertNotEqual(0, qmllint([broken]).returncode,
                                'the linter accepted QML that cannot compile')
             self.assertEqual(0, qmllint([good]).returncode)

@@ -7,12 +7,11 @@ verified local file changes, or idempotent, guarded recovery of prior bytes.
 import base64
 import contextlib
 import io
-import json
 import os
 import tempfile
 from pathlib import Path
 
-from iarch.cli import session_theme, theme_dynamic_recovery, theme_pack_apply, theme_records
+from iarch.cli import session_theme, theme_dynamic_recovery, theme_records
 from iarch.lib import compositor, configstore, runner, theme_transaction
 
 

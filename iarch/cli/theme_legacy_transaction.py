@@ -11,7 +11,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from iarch.cli import (session_theme, theme, theme_classic_transaction,
+from iarch.cli import (theme, theme_classic_transaction,
                        theme_dynamic_recovery, theme_records)
 from iarch.lib import compositor, configstore, theme_transaction
 

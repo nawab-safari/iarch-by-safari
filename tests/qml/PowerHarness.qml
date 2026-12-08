@@ -11,7 +11,10 @@ Item {
     height: 500
     property var chosen: []
     property var confirmed: []
-    property var state: Actions.idle()
+    // `menuState`, mirroring the view's own name: `Item.state` is the base type's
+    // State switch, and a harness that overrides it cannot tell a real assignment
+    // from the one Qt makes internally.
+    property var menuState: Actions.idle()
     property bool updatesPending: true
     property var battery: ({ percent: 62, charging: false })
 
@@ -19,17 +22,17 @@ Item {
 
     function menu(withState) {
         // The state has to come through the view's own property: assigning the
-        // harness's `root.state` afterwards leaves the view holding the old object,
+        // harness's `root.menuState` afterwards leaves the view holding the old object,
         // which is exactly the kind of stale-state bug this harness exists to catch.
-        root.state = withState || Actions.idle()
+        root.menuState = withState || Actions.idle()
         let view = menuComponent.createObject(root, {
-            width: 300, state: root.state,
+            width: 300, menuState: root.menuState,
             battery: root.battery, updatesPending: root.updatesPending
         })
         if (view === null) { chosen = chosen.concat(["build failed"]); return null }
         view.actionChosen.connect(function(id) { root.chosen = root.chosen.concat([id]) })
         view.actionConfirmed.connect(function(id) { root.confirmed = root.confirmed.concat([id]) })
-        view.armedChanged.connect(function(step) { root.state = step })
+        view.armedChanged.connect(function(step) { root.menuState = step })
         return view
     }
 
@@ -47,7 +50,7 @@ Item {
 
     // 2. A safe action runs on one press.
     function safeActionIsOnePress() {
-        root.chosen = []; root.state = Actions.idle()
+        root.chosen = []; root.menuState = Actions.idle()
         let view = menu()
         view.choose("lock")
         if (root.chosen.length !== 1 || root.chosen[0] !== "lock") return "lock sent " + JSON.stringify(root.chosen)
@@ -59,7 +62,7 @@ Item {
 
     // 3. A destructive action's first press arms it and sends nothing.
     function destructiveNeedsTwoPresses() {
-        root.chosen = []; root.confirmed = []; root.state = Actions.idle()
+        root.chosen = []; root.confirmed = []; root.menuState = Actions.idle()
         let view = menu()
         view.choose("reboot")
         if (root.chosen.length !== 0) return "the first press sent " + JSON.stringify(root.chosen)
@@ -76,7 +79,7 @@ Item {
         // behaviour function 7 asserts; here the point is the routing.
         let state = Actions.begin(Actions.idle(), "shutdown", Date.now())
         let view = menu(state)
-        if (!Actions.awaiting(view.state, "shutdown")) return "the view did not hold the armed state"
+        if (!Actions.awaiting(view.menuState, "shutdown")) return "the view did not hold the armed state"
         view.choose("shutdown")
         if (root.confirmed.length !== 1 || root.confirmed[0] !== "shutdown")
             return "confirm sent " + JSON.stringify(root.confirmed)

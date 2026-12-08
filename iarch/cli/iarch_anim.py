@@ -791,9 +791,9 @@ def cmd_current(args: argparse.Namespace, env: Dict[str, str]) -> int:
     low, high, _default = anim.multiplier_bounds(tokens)
     _say(f"  speed:         {state['speed']} (clamped to {low}..{high}; above 1 is faster)")
     overrides = state["event_overrides"]
-    _say(f"  overrides:     " + (", ".join(f"{k}={'on' if v else 'off'}"
-                                           for k, v in sorted(overrides.items()))
-                                 if overrides else "none"))
+    _say("  overrides:     " + (", ".join(f"{k}={'on' if v else 'off'}"
+                                          for k, v in sorted(overrides.items()))
+                                if overrides else "none"))
     _say(f"  master switch: {'on' if preset.get('master') else 'off'}")
     animating = [entry for entry in plan if entry["enabled"]]
     _say(f"  events:        {len(animating)} of {len(plan)} animating")

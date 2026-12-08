@@ -40,9 +40,8 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
-from .. import APP_ID
 from .. import i18n, paths
 from ..gtkenv import Adw, Gdk, Gio, GLib, Gtk
 from ..pages import DEFAULT_PAGE, PAGES

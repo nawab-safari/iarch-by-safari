@@ -36,7 +36,7 @@ looking for ``Super+H`` and concluding it is broken.
 from __future__ import annotations
 
 import json
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional
 
 from .. import paths
 from ..services import keybinds as keybind_service

@@ -7,15 +7,19 @@ import "../../iarch/shell/runtime" as Runtime
 
 Item {
     id: root
-    // By id, not by bare name: a bare `registry` resolved out of the enclosing Item,
-    // which the linter reports as unqualified access and which makes the harness depend
-    // on QML's scope chain rather than on the object it means.
-    property var runtime: Runtime.ThemeRuntime { id: themeRuntime; surfaceRegistry: surfaceRegistry }
+    // `registry` is declared before the object that reads it, so the reference is this
+    // Item's own property rather than a forward one. The id `surfaceRegistry` is not
+    // used as a name here: it shadowed the `surfaceRegistry` property of ThemeRuntime,
+    // which is the value being set, so the linter could not tell which was meant.
     property var registry: Runtime.SurfaceRegistry { id: surfaceRegistry }
-    property int transitions: 0
+    property var runtime: Runtime.ThemeRuntime { id: themeRuntime; surfaceRegistry: root.registry }
+    // `transitionCount`, not `transitions`: `Item.transitions` is the base type's
+    // list of Transition objects, and a plain `int` of the same name replaces it.
+    // The count is what this harness asserts on, so it says so.
+    property int transitionCount: 0
     Connections {
         target: themeRuntime
-        function onTransitionRequested(style, previousBackground) { root.transitions++ }
+        function onTransitionRequested(style, previousBackground) { root.transitionCount++ }
     }
 
     function exercise(bundleText) {
@@ -68,18 +72,18 @@ Item {
         let swapped = second.theme.palette.accent
         second.theme.palette.accent = second.theme.palette.secondary
         second.theme.palette.secondary = swapped
-        transitions = 0
+        transitionCount = 0
         if (!runtime.acceptBundle(second, false)) return "second pack rejected: " + runtime.error
         if (String(Runtime.Theme.tokens.palette.accent) !== String(second.theme.palette.accent))
             return "hot swap did not change the token"
         if (runtime.activeId !== "second-pack") return "hot swap did not change the id"
-        if (transitions !== 1) return "hot swap did not request exactly one transition"
+        if (transitionCount !== 1) return "hot swap did not request exactly one transition"
         // 8. --no-transition suppresses it, and the token still changes.
         let third = JSON.parse(bundleText)
         third.theme.id = "third-pack"
-        transitions = 0
+        transitionCount = 0
         if (!runtime.acceptBundle(third, true)) return "third pack rejected"
-        if (transitions !== 0) return "no-transition still asked for a transition"
+        if (transitionCount !== 0) return "no-transition still asked for a transition"
         if (Runtime.Theme.tokens.id !== "third-pack") return "no-transition did not apply"
         return "ok"
     }

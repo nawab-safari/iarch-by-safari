@@ -76,7 +76,9 @@ Item {
             width: root.iconSize
             height: root.iconSize
 
-            readonly property var state: Dock.indicator(modelData)
+            // `indicatorState`, not `state`: the delegate is an Item, and Item.state is
+// the base type's, which this never meant to override.
+            readonly property var indicatorState: Dock.indicator(modelData)
 
             Image {
                 id: glyph
@@ -110,9 +112,9 @@ Item {
                 anchors.top: parent.bottom
                 anchors.topMargin: 2
                 spacing: 2
-                visible: slotItem.state.running
+                visible: slotItem.indicatorState.running
                 Repeater {
-                    model: slotItem.state.dots
+                    model: slotItem.indicatorState.dots
                     Rectangle {
                         width: 4
                         height: 4

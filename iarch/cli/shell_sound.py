@@ -16,7 +16,10 @@ EVENTS = frozenset(('notification', 'volume', 'switch'))
 
 
 def play(pack_id, event, *, env=None, run=runner.run, lookup=None):
-    if event not in EVENTS:
+    # `event not in EVENTS` is a set lookup, so a list or a dict argument raises
+    # TypeError out of a function whose whole contract is to raise ValueError for an
+    # event it does not know. The type check makes that contract hold for anything.
+    if not isinstance(event, str) or event not in EVENTS:
         raise ValueError('unknown sound event')
     lookup = lookup or (lambda value: theme_packs.find_dynamic(value, env))
     path = Path(lookup(pack_id))

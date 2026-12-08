@@ -41,7 +41,6 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from collections import OrderedDict
 from pathlib import Path

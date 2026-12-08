@@ -10,7 +10,6 @@ import tempfile
 import time
 from pathlib import Path
 
-from iarch.lib import configstore
 
 MAX_BYTES = 1024 * 1024
 MAX_TODOS = 1000

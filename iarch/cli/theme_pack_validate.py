@@ -64,8 +64,15 @@ def _safe_string(s, name):
 
 
 def _inventory(path):
-    if path.is_symlink() or not path.is_dir():
-        raise PackError('pack root must be a real directory')
+    # `is_dir()` asks the filesystem, so a name longer than the system allows, or a
+    # path a stale mount cannot answer for, raises OSError here rather than returning
+    # False. The question this function asks is "may this be a pack root", and an
+    # unreadable path is a no, not a stack trace out of the command.
+    try:
+        if path.is_symlink() or not path.is_dir():
+            raise PackError('pack root must be a real directory')
+    except OSError as exc:
+        raise PackError(f'pack root could not be read: {exc.strerror or exc}') from exc
     total = 0
     for root, dirs, files in os.walk(path, followlinks=False):
         for name in dirs + files:

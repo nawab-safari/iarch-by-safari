@@ -104,6 +104,18 @@ class PackValidation(unittest.TestCase):
         path.write_text(path.read_text().replace('"schema_version": 1,', '"schema_version": 1, "schema_version": 1,'))
         self.rejected()
 
+    def test_an_unreadable_root_is_a_pack_error_not_an_oserror(self):
+        """A path the filesystem refuses must reach the person as a sentence.
+
+        `Path.is_dir()` asks the filesystem, and an over-long name raises OSError
+        there rather than answering False. That escaped `validate_pack`, so the
+        CLI printed a traceback where it prints 'invalid pack: ...' for every other
+        unusable input.
+        """
+        with self.assertRaises(validator.PackError) as caught:
+            validator.validate_pack(Path('x' * 400))
+        self.assertIn('could not be read', str(caught.exception))
+
 
 if __name__ == '__main__':
     unittest.main()

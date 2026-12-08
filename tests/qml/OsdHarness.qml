@@ -9,7 +9,6 @@ Item {
     id: root
     width: 600
     height: 300
-    property var state: null
     property real now: 0
     property var osdAdapter: ({ state: null, now: 0 })
 

@@ -85,7 +85,6 @@ change was undone, 2 on a usage or data error.
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import sys
 from pathlib import Path

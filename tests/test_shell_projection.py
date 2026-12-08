@@ -140,6 +140,63 @@ b.surfaces.bar.order=['same','same']; if(r.configure(b.surfaces) !== null) proce
         self.assertEqual(bad.stdout, '')
         self.assertFalse((ROOT / 'HARMFUL').exists())
 
+    def test_every_path_theme_qml_reads_off_tokens_exists_in_the_projection(self):
+        """The projection is the only thing Theme.qml's bindings read, and a missing
+        key is undefined rather than an error: `tokens.motion.fast` absent makes every
+        duration NaN, and nothing is raised anywhere. So the two are compared here,
+        by reading the paths out of Theme.qml rather than listing them.
+        """
+        import re
+
+        runtime = shell_runtime.ThemeRuntime(
+            {}, pack_lookup=lambda _: str(ROOT / 'data/themes/dynamic-reference'),
+            reference_preview=True)
+        runtime.load('dynamic-reference')
+        projection = runtime.projection(None, False)
+        paths = sorted(set(re.findall(r'tokens\.([a-zA-Z_][\w.]*)',
+                                      (ROOT / 'iarch/shell/runtime/Theme.qml').read_text())))
+        self.assertGreater(len(paths), 20, 'Theme.qml stopped reading tokens, which is wrong')
+        missing = []
+        for dotted in paths:
+            cursor = projection
+            for part in dotted.split('.'):
+                if isinstance(cursor, dict) and part in cursor:
+                    cursor = cursor[part]
+                else:
+                    missing.append(dotted)
+                    break
+        self.assertEqual([], missing,
+                         'Theme.qml reads a token the projection does not carry; the '
+                         'binding is undefined and nothing raises: ' + ', '.join(missing))
+
+    def test_every_component_radius_name_is_declared_and_resolves(self):
+        """`componentRadius(name)` returns radiusSmall for an undeclared name, quietly.
+
+        So a component that asked for a name the pack does not declare would draw at
+        the wrong corner with no message. Every name asked for in QML is checked
+        against the pack's own declaration, and every tier it points at is checked to
+        be a number.
+        """
+        import re
+
+        runtime = shell_runtime.ThemeRuntime(
+            {}, pack_lookup=lambda _: str(ROOT / 'data/themes/dynamic-reference'),
+            reference_preview=True)
+        runtime.load('dynamic-reference')
+        shape = runtime.projection(None, False)['shape']
+        asked = set()
+        for path in (ROOT / 'iarch/shell').rglob('*.qml'):
+            asked |= set(re.findall(r'componentRadius\(\s*"([a-z-]+)"',
+                                    path.read_text(encoding='utf-8')))
+        self.assertTrue(asked, 'no componentRadius() call was found, so this is vacuous')
+        for name in sorted(asked):
+            with self.subTest(component=name):
+                self.assertIn(name, shape['components'],
+                              f'{name} is asked for but the pack does not declare it')
+                tier = shape['components'][name]
+                self.assertIn(tier, shape['radius'])
+                self.assertIsInstance(shape['radius'][tier], (int, float))
+
 
 if __name__ == '__main__':
     unittest.main()
