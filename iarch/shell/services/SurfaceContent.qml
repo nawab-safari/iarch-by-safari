@@ -6,6 +6,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import "../runtime" as Runtime
+import "../surfaces/notifications" as Notifications
+import "../surfaces/dock" as DockSurface
+import "../surfaces/sidebar" as SidebarSurface
 import "../components" as Components
 
 Item {
@@ -17,6 +20,8 @@ Item {
     property string barVariant: "default"
     property var barOrder: []
     property string overviewVariant: "grid-plain"
+    // The active pack's left sidebar variant ("day", "media" or "assistant").
+    property string leftPanelVariant: "day"
     signal toggleRequested(string name)
     signal closeRequested()
     readonly property var clock: services.clock || null
@@ -87,18 +92,75 @@ Item {
             font.pixelSize: 20
             elide: Text.ElideRight
         }
+        // The dock, from the tested surface rather than from a placeholder label. The
+        // application list is the launcher's own desktop-entry enumeration, which the
+        // adapter owns; this pane only has to draw what it is handed.
+        DockSurface.PureDock {
+            width: parent.width
+            visible: root.surfaceName === "dock"
+            height: visible ? implicitHeight : 0
+            apps: root.services.dockApps || []
+            screenWidth: root.width
+            onActivated: function (id) {
+                if (root.services.launcher) root.services.launcher.launchById(id)
+            }
+        }
         Components.Spectrum {
             width: parent.width
             visible: root.surfaceName === "dock"
             height: visible ? implicitHeight : 0
             samples: root.visualizer ? root.visualizer.samples : []
         }
+        // The two sidebars, from the tested surface. What used to be here was a flat
+        // Repeater of label strings: seven on the right and four on the left, so
+        // "Battery unavailable" sat in the same list as "CPU 12%" with nothing to say
+        // which was which. A row now knows its group and its kind, and a missing
+        // measurement says so instead of drawing a plausible zero.
+        SidebarSurface.PureSidebar {
+            width: parent.width
+            visible: root.surfaceName === "sidebar-left" || root.surfaceName === "sidebar-right"
+            height: visible ? implicitHeight : 0
+            side: root.surfaceName === "sidebar-left" ? "left" : "right"
+            services: root.services
+            // The pack's left variant decides which panel opens. "day" is the rows;
+            // "media" and "assistant" are the two optional panels Part 4 described.
+            leftPanel: root.leftPanelVariant
+        }
+        // The optional left panel, from the tested surface. It draws the media card,
+        // the categorised pictures, the quote and the assistant, and reports presses
+        // to the adapter that owns them; a panel with no data says so.
+        Loader {
+            id: leftPanelLoader
+            width: parent.width
+            visible: root.surfaceName === "sidebar-left" && root.leftPanelVariant !== "day"
+            // A Loader's own implicit height follows the item it loaded, so the
+            // column above sizes this without reaching through `item`.
+            height: visible ? implicitHeight : 0
+            active: root.surfaceName === "sidebar-left" && root.leftPanelVariant !== "day"
+            sourceComponent: SidebarSurface.PureLeftPanel {
+                panel: root.leftPanelVariant
+                media: root.media
+                pictures: root.services.panels ? root.services.panels.pictures : []
+                quotes: root.services.panels ? root.services.panels.quotes : []
+                assistantState: root.services.panels
+                                 ? ({configured: root.services.panels.assistantAvailable,
+                                     provider: root.services.panels.assistantProvider,
+                                     model: root.services.panels.assistantModel,
+                                     sending: root.services.panels.assistantSending,
+                                     history: root.services.panels.history})
+                                 : null
+                onToggleRequested: if (root.media && root.media.toggle) root.media.toggle()
+                onSeekRequested: function (seconds) { if (root.media && root.media.seek) root.media.seek(seconds) }
+                onAssistantSendRequested: function (text) {
+                    if (root.services.panels && root.services.panels.send) root.services.panels.send(text)
+                }
+                onAssistantClearRequested: {
+                    if (root.services.panels && root.services.panels.clearHistory) root.services.panels.clearHistory()
+                }
+            }
+        }
         Repeater {
-            model: root.surfaceName === "sidebar-right" ?
-                   [root.batteryLabel, root.networkLabel, root.audioLabel, root.mediaLabel, root.cpuLabel, root.brightnessLabel, root.bluetoothLabel] :
-                   root.surfaceName === "sidebar-left" ?
-                   [root.clock && root.clock.available ? root.clock.dateText : "Date unavailable", root.todoLabel, root.timerLabel, root.stopwatchLabel] :
-                   root.surfaceName === "overview" ? [root.workspaceLabel] :
+            model: root.surfaceName === "overview" ? [root.workspaceLabel] :
                    root.surfaceName === "dock" ? [root.mediaLabel] : []
             Text {
                 required property string modelData
@@ -170,11 +232,23 @@ Item {
             screenshot: root.services.screenshot || null
             recorder: root.services.recorder || null
         }
-        NotificationList {
+        // The tested surface, not the inline version beside it. NotificationList drew
+        // the same cards with its grouping, slicing and urgency decided in QML, where
+        // none of it could be reached by a test; PureNotificationCentre asks the same
+        // questions of notification_centre.js. The adapter is passed as `centre` with
+        // the service's own record list, so the two cannot disagree about what arrived.
+        Notifications.PureNotificationCentre {
             width: parent.width
             visible: root.surfaceName === "sidebar-right" && !!root.services.notifications
             height: visible ? implicitHeight : 0
-            service: root.services.notifications || null
+            mode: "grouped"
+            centre: root.services.notifications
+                    ? { records: Array.from(root.services.notifications.notifications || []),
+                        now: Date.now(), hoveredId: null, paused: false }
+                    : null
+            onDismissRequested: function (id) {
+                if (root.services.notifications) root.services.notifications.dismissById(id)
+            }
         }
         }
     }

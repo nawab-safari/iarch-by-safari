@@ -247,7 +247,6 @@ def scan(root: Path | None = None) -> List[Finding]:
     root_path = root or repo_root()
     findings: List[Finding] = []
     values = product(root_path)
-    product_name = values["IARCH_PRODUCT_NAME"]
 
     for surface in SURFACES:
         forbidden = LEVELS[surface.level]

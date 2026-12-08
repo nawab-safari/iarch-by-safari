@@ -14,10 +14,8 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
-import time
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
@@ -234,7 +232,10 @@ def _theme_animation_preset(pack: Dict[str, Any], game_mode: bool) -> Dict[str, 
 
 def render_hypr_theme(pack: Dict[str, Any], game_mode: bool = False,
                       focus_mode: bool = False) -> str:
-    meta, hypr = pack["meta"], pack["hypr"]
+    # The pack's `meta` is checked by `load_theme` before this is reached and carries the
+    # id, the label and the dark flag, none of which a Hyprland config draws: a surface
+    # config is colours and numbers.
+    hypr = pack["hypr"]
     blur = hypr["blur"]
     focus_dim, focus_strength = _focus_values()
     dim_inactive = focus_dim if focus_mode else (hypr["dim_strength"] > 0 and not game_mode)
@@ -303,13 +304,46 @@ def render_hypr_theme(pack: Dict[str, Any], game_mode: bool = False,
     return "\n".join(lines) + "\n"
 
 
+#: The light mode's surface and body text. One pair, because the previous version had
+#: the same colour written as a literal in two places in the function below -- once as
+#: `mSurface` and once as `terminal.background` -- and two constants that must agree are
+#: one constant waiting to be changed alone.
+LIGHT_SURFACE = "#F7F4EF"
+LIGHT_TEXT = "#211A18"
+
+
 def _palette_mode(pack: Dict[str, Any], light: bool = False) -> Dict[str, Any]:
+    """One mode of a Noctalia palette, from a theme pack.
+
+    ``mSurface`` is ``pack["noctalia"]["palette"]["surface"]``, which is the mapping
+    ``render_noctalia.py``'s ``PALETTE_MAP`` states and the one ``tests/test_data_files.py``
+    checks against the field list in ``data/design/noctalia.json``. The pack's
+    ``background`` is **not** a palette field: Noctalia has sixteen and none of them is a
+    background, so the pack's darkest colour reaches the session as the terminal's
+    ``background`` and as the Hyprland decoration colour, through other generators.
+
+    This function used to unpack ``background`` in both branches and then never read it,
+    which pyflakes reported and which read like the value had been dropped by accident.
+    It had not -- but a variable that is read nowhere is indistinguishable from a value
+    that was meant to be used, so this now names the palette's own keys and says where
+    the other one goes.
+
+    The light mode was a worse version of the same problem: ``mSurface`` was the literal
+    ``#F7F4EF`` and ``terminal.background`` was the literal ``#F7F4EF``, two constants in
+    one function that must agree. One constant now, so they cannot disagree.
+    """
     p = pack["noctalia"]["palette"]
     t = pack["terminal"]
     if light:
-        surface, surface_variant, text, background = "#F7F4EF", "#EEE7DF", "#211A18", "#F7F4EF"
+        surface = surface_variant = text = LIGHT_SURFACE
+        terminal_background = LIGHT_SURFACE
+        terminal_foreground = LIGHT_TEXT
     else:
-        surface, surface_variant, text, background = p["surface"], p["bar"], p["text"], p["background"]
+        surface = p["surface"]
+        surface_variant = p["bar"]
+        text = p["text"]
+        terminal_background = t["background"]
+        terminal_foreground = t["foreground"]
     return {
         "mPrimary": p["primary"], "mOnPrimary": p["on_primary"],
         "mSecondary": p["secondary"], "mOnSecondary": p["on_secondary"],
@@ -320,8 +354,8 @@ def _palette_mode(pack: Dict[str, Any], light: bool = False) -> Dict[str, Any]:
         "mOutline": p["outline"], "mShadow": pack["hypr"]["shadow_color"],
         "mHover": p["notification"], "mOnHover": text,
         "terminal": {
-            "background": t["background"] if not light else "#F7F4EF",
-            "foreground": t["foreground"] if not light else "#211A18",
+            "background": terminal_background,
+            "foreground": terminal_foreground,
             "cursor": t["cursor"], "cursorText": t["background"],
             "selectionBg": t["selection_background"],
             "selectionFg": t["selection_foreground"],

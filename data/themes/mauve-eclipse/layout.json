@@ -1,0 +1,68 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "schema_version": 1,
+  "id": "mauve-eclipse",
+  "sizes": {
+    "small": 6,
+    "medium": 14,
+    "large": 26
+  },
+  "surfaces": {
+    "bar": {
+      "enabled": true,
+      "variant": "wide-bell",
+      "position": "top",
+      "size": "medium",
+      "order": [
+        "window-title",
+        "media",
+        "workspaces",
+        "clock",
+        "gauges",
+        "capture",
+        "keyboard",
+        "battery",
+        "notifications"
+      ]
+    },
+    "overview": {
+      "enabled": true,
+      "variant": "grid-plain",
+      "position": "center",
+      "size": "large",
+      "order": []
+    },
+    "sidebar-right": {
+      "enabled": false,
+      "variant": "circles",
+      "position": "right",
+      "size": "medium",
+      "order": []
+    },
+    "sidebar-left": {
+      "enabled": true,
+      "variant": "assistant",
+      "position": "left",
+      "size": "large",
+      "order": [
+        "today",
+        "tasks",
+        "timer"
+      ]
+    },
+    "dock": {
+      "enabled": false,
+      "variant": "default",
+      "position": "bottom",
+      "size": "large",
+      "order": []
+    },
+    "osk": {
+      "enabled": false,
+      "variant": "default",
+      "position": "bottom",
+      "size": "medium",
+      "order": []
+    }
+  }
+}

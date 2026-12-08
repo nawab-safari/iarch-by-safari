@@ -22,5 +22,52 @@
   "animations": {
     "enabled": true,
     "preset": "smooth"
-  }
+  },
+  "layer_rules": [
+    {
+      "namespace": "ishell-bar",
+      "effects": {
+        "blur": true,
+        "ignore_alpha": 0.02,
+        "xray": true
+      }
+    },
+    {
+      "namespace": "ishell-dock",
+      "effects": {
+        "blur": true,
+        "ignore_alpha": 0.02,
+        "xray": true
+      }
+    },
+    {
+      "namespace": "ishell-overview",
+      "effects": {
+        "blur": true,
+        "dim_around": true,
+        "ignore_alpha": 0.05
+      }
+    },
+    {
+      "namespace": "ishell-sidebar-left",
+      "effects": {
+        "blur": true,
+        "ignore_alpha": 0.05
+      }
+    },
+    {
+      "namespace": "ishell-sidebar-right",
+      "effects": {
+        "blur": true,
+        "ignore_alpha": 0.05
+      }
+    },
+    {
+      "namespace": "ishell-osk",
+      "effects": {
+        "blur": false,
+        "no_screen_share": true
+      }
+    }
+  ]
 }

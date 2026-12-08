@@ -127,22 +127,19 @@ append_unique_package() {
 # means the same thing everywhere: every prompt takes the default it advertises
 # and the run says which one it took.
 read_answer() {
-    local prompt=$1 default=$2 line
+    # The behaviour lives in lib/iarch-common.sh, which also answers
+    # `fedora_install.sh`. What stays here is this installer's environment
+    # switch: ASSUME_YES is set by the argument parser above, and the helper
+    # reads IARCH_ASSUME_YES, so the two are bridged in one place rather than
+    # at fourteen call sites.
     if [ "${ASSUME_YES-0}" -eq 1 ]; then
-        printf '%s' "$prompt" >&2
-        printf '%s (--yes)\n' "$default" >&2
-        printf '%s\n' "$default"
-        return 0
+        # Read by lib/iarch-common.sh, which is sourced above this line.
+        # shellcheck disable=SC2034
+        IARCH_ASSUME_YES=1
     fi
-    printf '%s' "$prompt" >&2
-    if read -r line; then
-        printf '%s\n' "$line"
-        return 0
-    fi
-    printf '\n' >&2
-    printf 'No answer to read; taking the advertised default (%s).\n' "$default" >&2
-    printf '%s\n' "$default"
-    return 0
+    # This installer has said "(--yes)" since the flag was added, so the helper
+    # is told what to call the switch rather than saying "assumed".
+    iarch::ask_default "$1" "$2" --yes
 }
 
 # Ensure running as root before collecting interactive input.
@@ -190,6 +187,23 @@ if [ ! -f "$REPO_DIR/lib/packages.sh" ]; then
 fi
 # shellcheck source=lib/packages.sh
 . "$REPO_DIR/lib/packages.sh"
+
+# The safety and output helpers every script in this repository shares. It is
+# sourced rather than copied so `install.sh`, `fedora_install.sh` and the
+# runtime scripts cannot drift apart about what a backup, a manifest line or a
+# prompt does (INS-09). `read_answer` and the three message helpers below are
+# this file's own names for `iarch::` helpers, because forty-three call sites
+# already say `msg`, `info` and `error`, and renaming them would have been a
+# large diff that changed no behaviour.
+if [ ! -f "$REPO_DIR/lib/iarch-common.sh" ]; then
+    echo "ERROR: lib/iarch-common.sh is missing; this checkout is incomplete." >&2
+    exit 1
+fi
+# shellcheck source=lib/iarch-common.sh
+if ! . "$REPO_DIR/lib/iarch-common.sh"; then
+    echo "ERROR: lib/iarch-common.sh could not be loaded." >&2
+    exit 1
+fi
 
 #: Where the read-only report goes. It is written once per run, it is the same
 #: file the first step's decision comes from, and it is recorded in the install
@@ -663,6 +677,18 @@ PACKAGES=(
     wireplumber               # PipeWire session manager; provides wpctl
     brightnessctl             # sysfs backlight control for the brightness keys
     playerctl                 # Media player controller
+    # Part 3's two optional tools, from their documented interfaces rather than from a
+    # package database: TP-21 in docs/UNVERIFIED.md records that neither was resolved
+    # per distribution. Both degrade honestly when absent.
+    cliphist                  # Clipboard history for the launcher's ; mode
+    # cliphist is a *watcher*, not a clipboard: it stores what `wl-paste --watch`
+    # hands it and restores through `wl-copy`, so without these two the `;` mode has
+    # a history binary it cannot feed. TP-21 named cliphist alone and missed its one
+    # hard dependency, which is the kind of gap a package list hides until somebody
+    # presses the key.
+    wl-clipboard              # wl-copy / wl-paste: what cliphist stores and restores through
+    hyprpicker                # Colour picker and magnifier lens for the OSD
+    libnotify                 # notify-send, which iarch-doctor's notify test and the scripts use
     wlsunset                  # Nightlight for quickshell
     fish                      # Shell
     fastfetch                 # System Info Display
@@ -847,16 +873,18 @@ print_header() {
     echo ""
 }
 
+# The palette and the rule for when it is used come from lib/iarch-common.sh;
+# these three keep this file's own glyphs and its own names.
 msg() {
-    printf "${GREEN}▶${ALL_OFF}${BOLD} ${1}${ALL_OFF}\n" >&2
+    printf '%s\u25b6%s %s%s%s\n' "$GREEN" "$ALL_OFF" "$BOLD" "$1" "$ALL_OFF" >&2
 }
 
 info() {
-    printf "${YELLOW}  •${ALL_OFF} ${1}${ALL_OFF}\n" >&2
+    printf '%s  \u2022%s %s%s\n' "$YELLOW" "$ALL_OFF" "$1" "$ALL_OFF" >&2
 }
 
 error() {
-    printf "${RED}  ✗${ALL_OFF} ${1}${ALL_OFF}\n" >&2
+    printf '%s  \u2717%s %s%s\n' "$RED" "$ALL_OFF" "$1" "$ALL_OFF" >&2
 }
 
 # --- Wizard scaffolding ---
@@ -879,7 +907,7 @@ error() {
 #
 # STEP_TOTAL is a literal, and tests/test_installer_wizard.py counts the
 # step_begin calls in this file and refuses to let the two disagree.
-STEP_TOTAL=28
+STEP_TOTAL=29
 STEP_NUMBER=0
 STEP_TITLE=''
 STEP_VERDICT='ok'
@@ -964,10 +992,7 @@ wizard_summary() {
         # A run that stopped is the run whose paperwork matters most, and this is
         # the only place a stopped run can print it: the manifest path at the end
         # of the main flow is never reached when a fatal step exits first.
-        printf '\n  What this run touched, and where what it replaced went:\n' >&2
-        printf '    files it created   %s\n' "$(install_manifest_path)" >&2
-        printf '    backups it made    %s/<name>.bak.<timestamp>\n' "$CONFIG_DIR" >&2
-        printf '    pacman.conf        /etc/pacman.conf.bak.<epoch seconds>\n' >&2
+        failed_run_report
         return 1
     fi
     return 0
@@ -1006,11 +1031,12 @@ reorder_pacman_conf() {
     msg "Ensuring correct repository order in pacman.conf.."
     
     local pacman_conf="/etc/pacman.conf"
-    local pacman_conf_backup
-    pacman_conf_backup="/etc/pacman.conf.bak.$(date +%s)"
+    # Kept in a variable the failed-run report can read, so the report names the file
+    # that exists rather than a pattern that describes where one would be.
+    PACMAN_CONF_BACKUP="/etc/pacman.conf.bak.$(date +%s)"
     
     info "Backup current config"
-    cp "$pacman_conf" "$pacman_conf_backup"
+    cp "$pacman_conf" "$PACMAN_CONF_BACKUP"
     
     # Remove any existing Chaotic-AUR entries
     sed -i '/^\[chaotic-aur\]/,/^$/d' "$pacman_conf"
@@ -1747,6 +1773,58 @@ install_manifest_path() {
     printf '%s\n' "$ACTUAL_USER_HOME/.local/state/iarch/install-manifest.txt"
 }
 
+#: The manifest, read back. A failed run's report is the one place a person needs the
+#: answer to "what did it touch" *now*, and the manifest is the only record of it: the
+#: step that deploys configuration exits before the end of the main flow, so nothing
+#: downstream of it ever prints a summary. Printing the manifest's *path* -- which is
+#: what this report used to do -- answers a different question ("where would the list
+#: be?") than the one being asked.
+manifest_lines() {
+    local manifest
+    manifest="$(install_manifest_path)"
+    [ -f "$manifest" ] || return 0
+    # `grep -c .` counts a line of spaces as a line; a manifest written by
+    # record_installed_file has one path per line and never a blank one, so a blank
+    # one is damage and must not be counted as a file.
+    grep -c '[^[:space:]]' -- "$manifest" 2>/dev/null || true
+}
+
+failed_run_report() {
+    local manifest count lines created_in_this_run backup
+    local -a backups
+    manifest="$(install_manifest_path)"
+    lines="$(manifest_lines)"
+    created_in_this_run=${lines:-0}
+    backups=()
+    if [ -n "${BACKUP_TIMESTAMP:-}" ] && [ -d "${CONFIG_DIR:-}" ]; then
+        for backup in "$CONFIG_DIR"/*.bak."$BACKUP_TIMESTAMP"; do
+            [ -e "$backup" ] || [ -L "$backup" ] || continue
+            backups+=("$backup")
+        done
+    fi
+    printf '\n  What this run touched, and where what it replaced went:\n' >&2
+    if [ "$created_in_this_run" -gt 0 ]; then
+        printf '    files it created   %d, listed one per line in %s\n' \
+            "$created_in_this_run" "$manifest" >&2
+    else
+        printf '    files it created   none recorded in %s\n' "$manifest" >&2
+    fi
+    count=${#backups[@]}
+    if [ "$count" -gt 0 ]; then
+        printf '    backups it made    %d, named below\n' "$count" >&2
+        printf '                       %s\n' "${backups[@]}" >&2
+    elif [ -n "${BACKUP_TIMESTAMP:-}" ]; then
+        printf '    backups it made    none: nothing existed to move aside\n' >&2
+    else
+        printf '    backups it made    none: the run stopped before configuration was deployed\n' >&2
+    fi
+    # pacman.conf's backup is named with an epoch rather than the run's timestamp, so it
+    # is found through the variable the step wrote rather than by a pattern guessed here.
+    if [ -n "${PACMAN_CONF_BACKUP:-}" ] && [ -e "${PACMAN_CONF_BACKUP}" ]; then
+        printf '    pacman.conf        %s\n' "$PACMAN_CONF_BACKUP" >&2
+    fi
+}
+
 record_installed_file() {
     local path=$1 manifest
     manifest="$(install_manifest_path)"
@@ -2229,6 +2307,34 @@ install_dynamic_fonts() {
     fi
 }
 
+deploy_dynamic_themes() {
+    # The six Dynamic packs are ordinary files under data/themes/, addressed by an
+    # absolute path from this checkout, so `iarch-theme` reads them where they lie and
+    # there is nothing to copy -- and nothing to go stale when the checkout is pulled.
+    # What a pack cannot do by existing is be checked on the machine it will run on,
+    # so this step validates all six here, reads every sound as a WAV and confirms it
+    # is 48 kHz/16-bit/mono, and prints what it found. It never enables the shell and
+    # never applies a theme: choosing one is the person's, afterwards, in a session.
+    local tool="$REPO_DIR/tools/iarch_check.py" rejected=0
+    if [ ! -f "$tool" ]; then
+        step_fail "tools/iarch_check.py is missing from this checkout"
+        return 1
+    fi
+    if ! sudo -u "$ACTUAL_USER" env HOME="$ACTUAL_USER_HOME" \
+            python3 "$tool" --repo "$REPO_DIR" --quiet; then
+        rejected=1
+    fi
+    if [ "$rejected" -eq 1 ]; then
+        # A failed self-check here is a checkout that cannot run its own themes, which
+        # is worth stopping a person before they log into it, but not worth aborting an
+        # otherwise finished install: Classic still starts the machine.
+        step_fail "the self-check reported a failure; run sudo ./install.sh, then: $REPO_DIR/scripts/iarch-check.sh"
+        return 1
+    fi
+    step_note "six packs present and valid; sounds 48 kHz/16-bit/mono"
+    step_note "choose one in a session with: iarch-theme list, then iarch-theme apply <id>"
+}
+
 # --- Main Installation Flow ---
 #
 # One numbered pass, in the order the machine needs it: repositories before
@@ -2276,11 +2382,14 @@ run_step   "Session commands on PATH"    install_repo_commands
 run_step   "Session PATH"                install_session_path
 run_step   "Menu entry"                  install_menu_entry
 run_step   "Wallpapers"                  deploy_wallpapers
+run_step   "Dynamic theme packs"         deploy_dynamic_themes
 fatal_step "Login manager"               install_greeter
 
 echo ""
 echo "--------------------------------------------------------"
 printf '%sAll %d steps have run.%s\n' "$BOLD" "$STEP_NUMBER" "$ALL_OFF"
+printf 'Check this machine at any time, as yourself, with:\n'
+printf '  %s/scripts/iarch-check.sh%s\n' "$REPO_DIR" "$ALL_OFF"
 echo "The manifest of files this installer created is at:"
 echo "  $(install_manifest_path)"
 echo "--------------------------------------------------------"

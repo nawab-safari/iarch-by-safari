@@ -6,7 +6,6 @@ prior theme, or a guarded restoration of the Dynamic theme being rolled back.
 """
 import base64
 import hashlib
-from pathlib import Path
 
 from iarch.cli import theme_dynamic_recovery, theme_pack_apply
 from iarch.lib import compositor, configstore

@@ -56,48 +56,48 @@
       "name": "Ember",
       "group": "dynamic",
       "engine": "ishell",
-      "status": "planned",
-      "source_screenshot": "Theme 1 — user-provided reference, not included"
+      "status": "partial",
+      "source_screenshot": "PDF Part 5 description (screenshot not supplied)"
     },
     {
       "id": "gold-noir",
       "name": "Gold Noir",
       "group": "dynamic",
       "engine": "ishell",
-      "status": "planned",
-      "source_screenshot": "Theme 2 — user-provided reference, not included"
+      "status": "partial",
+      "source_screenshot": "PDF Part 5 description (screenshot not supplied)"
     },
     {
       "id": "violet-dusk",
       "name": "Violet Dusk",
       "group": "dynamic",
       "engine": "ishell",
-      "status": "planned",
-      "source_screenshot": "Theme 3 — user-provided reference, not included"
+      "status": "partial",
+      "source_screenshot": "PDF Part 5 description (screenshot not supplied)"
     },
     {
       "id": "forest-mist",
       "name": "Forest Mist",
       "group": "dynamic",
       "engine": "ishell",
-      "status": "planned",
-      "source_screenshot": "Theme 4 — user-provided reference, not included"
+      "status": "partial",
+      "source_screenshot": "PDF Part 5 description (screenshot not supplied)"
     },
     {
       "id": "mauve-eclipse",
       "name": "Mauve Eclipse",
       "group": "dynamic",
       "engine": "ishell",
-      "status": "planned",
-      "source_screenshot": "Theme 5 — user-provided reference, not included"
+      "status": "partial",
+      "source_screenshot": "PDF Part 5 description (screenshot not supplied)"
     },
     {
       "id": "crimson-flow",
       "name": "Crimson Flow",
       "group": "dynamic",
       "engine": "ishell",
-      "status": "planned",
-      "source_screenshot": "Theme 6 — user-provided reference, not included"
+      "status": "partial",
+      "source_screenshot": "PDF Part 5 description (screenshot not supplied)"
     },
     {
       "id": "dynamic-reference",

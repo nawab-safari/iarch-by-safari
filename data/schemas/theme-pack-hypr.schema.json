@@ -172,6 +172,69 @@
           ]
         }
       }
+    },
+    "layer_rules": {
+      "type": "array",
+      "description": "One entry per shell surface, matched on its Wayland namespace. The shell's own namespaces are ishell-*, so a pack names those; an entry for a namespace nothing creates is harmless and an entry missing is what leaves a bar unfrosted.",
+      "maxItems": 40,
+      "items": {
+        "type": "object",
+        "required": [
+          "namespace",
+          "effects"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "namespace": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Matched against the surface's namespace. The shell uses ishell-bar, ishell-dock, ishell-osd and so on."
+          },
+          "effects": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": false,
+            "properties": {
+              "blur": {
+                "type": "boolean"
+              },
+              "blur_popups": {
+                "type": "boolean"
+              },
+              "dim_around": {
+                "type": "boolean"
+              },
+              "above_lock": {
+                "type": "boolean"
+              },
+              "no_screen_share": {
+                "type": "boolean"
+              },
+              "no_anim": {
+                "type": "boolean"
+              },
+              "xray": {
+                "type": "boolean"
+              },
+              "ignore_alpha": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "animation": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "order": {
+                "type": "integer"
+              }
+            },
+            "description": "Only the effects recorded in data/design/tokens.json's hyprland.layer_rule_effects are accepted: blur, blur_popups, ignore_alpha, no_anim, dim_around, xray, animation, order, above_lock, no_screen_share."
+          }
+        }
+      }
     }
   }
 }

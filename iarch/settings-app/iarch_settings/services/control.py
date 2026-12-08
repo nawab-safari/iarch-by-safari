@@ -46,7 +46,7 @@ from __future__ import annotations
 import os
 import re
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from .. import paths
 from . import (apply, autostart, config_store, gtk_settings, hypr, noctalia, runner,
@@ -744,7 +744,6 @@ def _monitor_list(document: Mapping[str, Any], dotted: str, value: Any) -> List[
 
 def _monitor_problems(entries: Sequence[Any], root: Optional[Path] = None) -> List[str]:
     """Every way a monitor list is unusable, checked against the compositor's record."""
-    import json  # noqa: PLC0415
 
     problems: List[str] = []
     if len(entries) > 16:

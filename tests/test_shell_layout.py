@@ -12,7 +12,8 @@ class ShellLayout(unittest.TestCase):
     def test_folders_and_readmes(self):
         for name in ('', 'runtime', 'services', 'components', 'surfaces',
                      'surfaces/bar', 'surfaces/overview', 'surfaces/sidebar-right',
-                     'surfaces/sidebar-left', 'surfaces/dock', 'surfaces/osk', 'tests'):
+                     'surfaces/sidebar-left', 'surfaces/dock', 'surfaces/diagnostics',
+                     'surfaces/osk', 'tests'):
             with self.subTest(name=name):
                 text = (SHELL / name / 'README.md').read_text()
                 self.assertGreaterEqual(len(text.splitlines()), 10)

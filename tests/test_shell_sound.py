@@ -20,6 +20,18 @@ class SoundTests(unittest.TestCase):
                 shell_sound.play('test', 'bogus', lookup=lambda _: Path('/test'))
         self.assertEqual(calls, [])
 
+    def test_an_event_that_is_not_a_string_is_a_value_error(self):
+        """The membership test is a set lookup, so it must not raise TypeError.
+
+        `event not in EVENTS` on a list or a dict raises `unhashable type`, which
+        escaped a function whose contract is ValueError for an unknown event. The
+        CLI never passes one, but `play` is a library function too.
+        """
+        for event in (['volume'], {'event': 'volume'}, None, 1, b'volume'):
+            with self.subTest(event=event):
+                with self.assertRaises(ValueError):
+                    shell_sound.play('test', event, lookup=lambda _: Path('/test'))
+
     def test_player_fallback_override_and_failure(self):
         doc = {'sounds': {'events': {'volume': {'enabled': True, 'file': 'sounds/a.ogg', 'volume': 0.4}}},
                'user_overrides': {'sounds_enabled': None, 'volume': 0.25}}

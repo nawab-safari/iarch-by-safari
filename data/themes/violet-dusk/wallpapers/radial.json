@@ -1,0 +1,16 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "schema_version": 1,
+  "id": "violet-dusk",
+  "kind": "radial",
+  "style": "radial",
+  "seed": 20261214,
+  "colors": [
+    "background",
+    "surface",
+    "surface-high"
+  ],
+  "size": "large",
+  "grain": 0.28,
+  "vignette": 0.5
+}

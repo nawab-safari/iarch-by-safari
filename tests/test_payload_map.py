@@ -46,6 +46,7 @@ EXPECTED_PAYLOAD = {
     'hypr/generated/animations.lua',
     'hypr/generated/glass.lua',
     'hypr/generated/keybinds.lua',
+    'hypr/generated/layer_rules.lua',
     # hyprlock and hypridle are not Hyprland: each is its own binary that searches
     # for a fixed filename under $XDG_CONFIG_HOME/hypr/. They live beside the Lua
     # payload because that is the only place those two daemons look, not because

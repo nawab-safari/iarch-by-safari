@@ -1,0 +1,22 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "schema_version": 1,
+  "id": "mauve-eclipse",
+  "mode": "dark",
+  "colors": {
+    "background": "#0A0B0E",
+    "surface": "#19131C",
+    "surface-high": "#332B37",
+    "outline": "#847686",
+    "text": "#EFE6F1",
+    "text-muted": "#B8AABE",
+    "accent": "#F0B8E8",
+    "accent-2": "#55495A",
+    "secondary": "#B79BC0",
+    "success": "#9FD3A8",
+    "warning": "#EFC98C",
+    "urgent": "#E77F96",
+    "error": "#EE8C8C",
+    "on-accent": "#241326"
+  }
+}

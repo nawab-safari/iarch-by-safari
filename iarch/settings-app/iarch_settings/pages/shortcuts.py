@@ -10,14 +10,18 @@ renders ``.config/hypr/generated/keybinds.lua`` from it. ``tools/render_shortcut
 renders the same JSON into ``docs/SHORTCUTS.md``. One source, two renderings, and the
 Lua is now downstream of the data rather than upstream of it.
 
-So this page is a third rendering of the same data and it is **read-only**, for a
-reason worth stating on the page rather than only here: the binds reach the compositor
-as a generated Lua file, and the thing a person edits is the JSON record -- not the
-file the session reads. Editing a keybind also means choosing a key that is not already
-taken, which is the collision check ``iarch-keybinds`` already makes, and the recorder
-and action picker that would put that check in front of a person on this page are the
-Part 6 settings work. Until then this page shows what is bound and does not offer to
-change it.
+It was read-only for a reason: the binds reach the compositor as a generated Lua file,
+so the thing a person edits is the record -- not the file the session reads -- and
+choosing a key also means choosing one that is not already taken. That second half is
+the collision check ``iarch-keybinds`` already makes, and the honest way to get it onto
+this page is to call the tool rather than to write a second checker here. So the page
+edits through ``services/keybinds.py``: a key, a modifier layer, a description, on or
+off, back to what ships -- and every refusal is the tool's own sentence, because it
+validated the map and this page never did.
+
+The one thing the page still cannot do is press a key and watch what it caught. A
+recorder -- press the combination, read it off the compositor -- needs a live session
+and is recorded as the open half of this row in ``docs/UNVERIFIED.md`` (``KB-16``).
 
 Nothing is parsed out of the Lua file at draw time. The page reads the JSON record,
 which is the same file the generated Lua and the documentation are rendered from, so a
@@ -32,9 +36,10 @@ looking for ``Super+H`` and concluding it is broken.
 from __future__ import annotations
 
 import json
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional
 
 from .. import paths
+from ..services import keybinds as keybind_service
 from . import page as registry_page
 from .plan import Banner, Context, Group, PagePlan, Row
 
@@ -314,6 +319,103 @@ def stale_text() -> Optional[str]:
             "python3 tools/render_shortcuts.py --write")
 
 
+# ------------------------------------------------------------ changing a bind
+
+
+def can_edit() -> bool:
+    """Whether the tool this page edits through is here, in words a person can act on."""
+    if keybind_service.tool().is_file():
+        return True
+    return False
+
+
+def editing_text() -> str:
+    """The sentence the banner carries: what an edit goes through, and what it refuses."""
+    if not can_edit():
+        return ("Editing is unavailable: iarch-keybinds is not in this checkout, so this "
+                "page can show the map and cannot change it")
+    return keybind_service.REASON
+
+
+def changed_text() -> str:
+    """How many bindings differ from the shipped map, and which."""
+    return keybind_service.changed_text()
+
+
+def backups_text() -> str:
+    """Where the previous version of anything changed here was put."""
+    return (f"the previous version of every file an edit overwrote is kept in "
+            f"{keybind_service.backups()}")
+
+
+def keyboard_keys_text() -> str:
+    """The key field's help, in the words of the tool's own vocabulary."""
+    return "a keysym: RETURN, E, F5, Insert, Page_Up -- the names xkbcommon uses"
+
+
+def modifier_keys_text() -> str:
+    """The modifier field's help, listing exactly the layers this shell has."""
+    return "one or more of " + ", ".join(keybind_service.MODIFIERS) + ", comma separated"
+
+
+def _edit_rows() -> List[Row]:
+    """The four things a person can do without a recorder, each a whole request.
+
+    Every one of them is a button rather than a form: the plan has no way to pass two
+    values to one action, and that is a good limit here -- a rebind that needs a key and
+    an id at once is a request the page cannot make, so it is where a terminal is the
+    right answer rather than a page that pretended.
+    """
+    rows: List[Row] = [
+        Row("button", "Change a key",
+            subtitle="pick a binding, then type the key it should listen for",
+            icon="input-keyboard-symbolic",
+            action="shortcuts.change_key",
+            keywords=("rebind", "change", "key", "shortcut")),
+        Row("button", "Change the modifier layer",
+            subtitle="move a binding between " + ", ".join(keybind_service.MODIFIERS),
+            icon="preferences-desktop-keyboard-shortcuts-symbolic",
+            action="shortcuts.change_mods",
+            keywords=("modifier", "layer", "super", "shift", "ctrl", "alt")),
+        Row("button", "Turn a binding off",
+            subtitle="without deleting it: the difference that turned it off is what "
+                     "turns it back on",
+            icon="view-conceal-symbolic",
+            action="shortcuts.turn_off",
+            keywords=("disable", "off", "unbind")),
+        Row("button", "Back to what ships",
+            subtitle="drop one binding's difference; the shipped map is never edited",
+            icon="edit-clear-symbolic",
+            action="shortcuts.restore",
+            keywords=("reset", "undo", "restore", "shipped")),
+    ]
+    return rows
+
+
+def change_key(binding_id: str = "applications.terminal", key: str = "INSERT") -> str:
+    """Move one binding onto ``key``, and say what the tool said.
+
+    The arguments exist so this is callable and testable; the GTK dialog is what collects
+    them from a person, and it passes both.
+    """
+    return keybind_service.set_key(binding_id, key).sentence
+
+
+def change_mods(binding_id: str = "applications.terminal", mods: str = "SUPER") -> str:
+    """Move one binding onto another layer."""
+    return keybind_service.set_mods(binding_id, mods).sentence
+
+
+def turn_off(binding_id: str = "media.play-pause") -> str:
+    """Turn one binding off, keeping the difference that remembers it."""
+    return keybind_service.disable(binding_id).sentence
+
+
+def restore(binding_id: str = "applications.terminal") -> str:
+    """Drop one binding's difference."""
+    return keybind_service.reset(binding_id).sentence
+
+
 # ------------------------------------------------------------------ the plan
 
 
@@ -367,10 +469,39 @@ def build(context: Context) -> PagePlan:
             source="shortcuts.stale_text",
             subtitle="Asked of the generator, not of a timestamp",
             keywords=("stale", "check", "generate", "current")),
-        description="This page is read-only, and the reason is on the page: the record "
-                    "is the source and the session reads a Lua file generated from it, "
-                    "and choosing a key that is not already taken is the collision check "
-                    "iarch-keybinds already makes.",
+        description="The record is the source and the session reads a Lua file generated "
+                    "from it, which is why an edit here goes through the generator.",
+    ))
+    groups.append(Group(
+        "Change a shortcut",
+        Row("expander", "What this page can change", rows=tuple(_edit_rows()),
+            icon="preferences-desktop-keyboard-shortcuts-symbolic",
+            subtitle=editing_text(),
+            keywords=("edit", "rebind", "change", "disable", "reset")),
+        Row("state", "Changed on this machine", icon="object-select-symbolic",
+            source="shortcuts.changed_text",
+            subtitle="The shipped map in this repository is never the target of an "
+                     "edit; a change is a difference kept beside it",
+            keywords=("changed", "override", "difference", "rebind")),
+        Row("state", "Where the old one went", icon="document-save-symbolic",
+            source="shortcuts.backups_text",
+            subtitle="Backed up by the same rule every generator in this product "
+                     "keeps: the last five, in one directory",
+            keywords=("backup", "previous", "restore", "undo")),
+        Row("state", "The key field", icon="input-keyboard-symbolic",
+            source="shortcuts.keyboard_keys_text",
+            subtitle="A name it does not recognise is refused before anything is "
+                     "written, and the refusal is the tool's own sentence",
+            keywords=("keysym", "return", "e", "f5", "insert", "name")),
+        Row("state", "The modifier field", icon="preferences-desktop-keyboard-shortcuts-symbolic",
+            source="shortcuts.modifier_keys_text",
+            subtitle="Anything else is not a layer this shell has, and passing it "
+                     "through would produce a map the compositor reads differently "
+                     "from the one the cheatsheet lists",
+            keywords=("modifier", "super", "shift", "ctrl", "alt", "layer")),
+        description="A refusal here is the tool refusing: it validates the whole map "
+                    "after the change and writes nothing if the result would have a "
+                    "problem, which is what stops two binds sharing a key.",
     ))
 
     return PagePlan(
@@ -378,8 +509,9 @@ def build(context: Context) -> PagePlan:
         description=spec.description, icon=spec.icon, keywords=spec.keywords,
         styles=("iarch-glass-card",),
         banners=(
-            Banner("Nothing on this page can be changed here: it is the table the "
-                   "shortcut overlay will be drawn from, and the overlay is Part 7.",
+            Banner("A shortcut is changed by iarch-keybinds, which refuses a change "
+                   "that would put two binds on one key. The table above is the merged "
+                   "map; what you change is kept as a difference beside it.",
                    kind="info", icon="dialog-information-symbolic"),
         ),
         header_actions=(

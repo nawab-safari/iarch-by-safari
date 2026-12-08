@@ -151,6 +151,77 @@ iarch::confirm() {
     esac
 }
 
+# iarch::ask_default PROMPT DEFAULT [FLAG_WORD]  ->  prints the answer, never fails.
+#
+# The prompt is printed to stderr, because the answer is printed to stdout and a
+# caller reading `$( )` must only ever get the answer. DEFAULT is what the prompt
+# itself advertises, and it is taken in every case where nobody typed anything:
+# an end of input, an empty line, and --assume-yes. That is the whole point --
+# a prompt on a closed stdin used to loop forever printing "please answer", and
+# the fix is not to insist but to take the default the question already showed.
+#
+# The caller validates the answer. This helper does not know what y/n means for
+# a question, and guessing on its behalf is how "--yes" would end up answering
+# yes to the prompt that removes packages.
+#
+# FLAG_WORD is what the log calls the flag that took the default -- "(assumed)"
+# when nobody names it, "(--yes)" for the installers, whose own flag that is.
+# It is a word rather than a second message because the log is what a person
+# reads afterwards, and "(assumed)" there would name a behaviour instead of the
+# switch they typed.
+iarch::ask_default() {
+    local prompt=$1 default=$2 line flag_word=${3:-assumed}
+    printf '%s' "$prompt" >&2
+    if [[ ${IARCH_ASSUME_YES:-0} == 1 ]]; then
+        printf '%s (%s)\n' "$default" "$flag_word" >&2
+        printf '%s\n' "$default"
+        return 0
+    fi
+    if ! IFS= read -r line; then
+        printf '\n' >&2
+        printf 'No answer to read; taking the advertised default (%s).\n' "$default" >&2
+        printf '%s\n' "$default"
+        return 0
+    fi
+    if [[ -z $line ]]; then
+        line=$default
+    fi
+    printf '%s\n' "$line"
+    return 0
+}
+
+# iarch::ask_choice PROMPT DEFAULT VALID...  ->  prints one of VALID.
+#
+# Asks until the answer is one of the values the caller names, and takes DEFAULT
+# when there is nothing left to read -- including on the end of input, which
+# ends the loop instead of repeating the question into a closed pipe. The values
+# are compared literally, so a question about a number and a question about y/n
+# are the same helper.
+iarch::ask_choice() {
+    local prompt=$1 default=$2 answer attempt=0
+    shift 2
+    local ask=$prompt
+    while :; do
+        answer=$(iarch::ask_default "$ask" "$default")
+        local candidate
+        for candidate in "$@"; do
+            if [[ $answer == "$candidate" ]]; then
+                printf '%s\n' "$answer"
+                return 0
+            fi
+        done
+        attempt=$((attempt + 1))
+        # After a default has been taken there is no point asking again: nothing
+        # is being read, so a second question would get the same answer.
+        if [[ $attempt -ge 3 ]]; then
+            printf '%s\n' "$default"
+            return 0
+        fi
+        printf 'Please choose one of: %s\n' "$*" >&2
+        ask=$prompt
+    done
+}
+
 # --- timestamps, backups and safe installation ----------------------------
 
 iarch::stamp() { date +%Y%m%d-%H%M%S; }

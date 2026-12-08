@@ -45,10 +45,10 @@ Appearance, because the clipboard and telemetry are features and corner radii ar
 from __future__ import annotations
 
 import json
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 from .. import paths
-from ..services import noctalia, runner, themes
+from ..services import noctalia, themes
 from . import page as registry_page
 from . import shellkeys
 from .plan import Banner, Context, Group, PagePlan, Row

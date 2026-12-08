@@ -37,10 +37,10 @@ re-apply the theme. That is what the row says.
 """
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, List, Optional, Tuple
 
 from .. import paths
-from ..services import apply, config_store, runner
+from ..services import apply, config_store
 from . import page as registry_page
 from .plan import Banner, Context, Group, PagePlan, Row
 

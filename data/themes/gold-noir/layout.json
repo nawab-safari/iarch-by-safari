@@ -1,0 +1,62 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "schema_version": 1,
+  "id": "gold-noir",
+  "sizes": {
+    "small": 6,
+    "medium": 12,
+    "large": 24
+  },
+  "surfaces": {
+    "bar": {
+      "enabled": true,
+      "variant": "pills",
+      "position": "top",
+      "size": "medium",
+      "order": [
+        "media",
+        "workspaces",
+        "clock"
+      ]
+    },
+    "overview": {
+      "enabled": true,
+      "variant": "grid-plain",
+      "position": "center",
+      "size": "large",
+      "order": []
+    },
+    "sidebar-right": {
+      "enabled": false,
+      "variant": "tiles",
+      "position": "right",
+      "size": "medium",
+      "order": []
+    },
+    "sidebar-left": {
+      "enabled": true,
+      "variant": "media",
+      "position": "left",
+      "size": "large",
+      "order": [
+        "media",
+        "today",
+        "timer"
+      ]
+    },
+    "dock": {
+      "enabled": false,
+      "variant": "default",
+      "position": "bottom",
+      "size": "large",
+      "order": []
+    },
+    "osk": {
+      "enabled": false,
+      "variant": "default",
+      "position": "bottom",
+      "size": "medium",
+      "order": []
+    }
+  }
+}

@@ -6,10 +6,25 @@ __pycache__/
 .venv/
 venv/
 
+# Caches the checkers write when they run. They hold copies of source lines, so a
+# `git add -A` after `ruff check` or `pytest` would commit a stale copy of a file that
+# has since changed, and `tools/naming_audit.py --check` would find the old product
+# name inside one of them.
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
+.tox/
+
 # Timestamped backups created by the installers and runtime helpers.
 # They are recovery data on the machine that made them, never repository content.
 *.bak.*
 *.backup.*
+
+# The session theme and its layer rules are written by `iarch-theme apply` into the
+# user's own config tree. generated/theme.lua was never tracked for that reason; the
+# layer rules are the same kind of file, and a tracked copy would be a second answer
+# to what the active pack says.
+.config/hypr/generated/theme.lua
 
 # Session and installer logs written under $XDG_STATE_HOME on target machines,
 # kept out of the repository if someone runs a script from inside a checkout.

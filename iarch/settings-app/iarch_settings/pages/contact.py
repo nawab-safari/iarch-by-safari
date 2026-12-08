@@ -26,7 +26,7 @@ merge rule the settings file uses, from :mod:`iarch.lib.configstore`.
 """
 from __future__ import annotations
 
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional
 
 from ..services import contacts, links
 from . import page as registry_page

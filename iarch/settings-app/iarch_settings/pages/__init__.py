@@ -201,7 +201,7 @@ def build(page_id: str, context: Any = None) -> Any:
     """
     import importlib  # noqa: PLC0415
 
-    from .plan import Context, default_context  # noqa: PLC0415
+    from .plan import default_context  # noqa: PLC0415
 
     spec = page(page_id)
     module = importlib.import_module(f"{__name__}.{spec.module}")

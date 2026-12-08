@@ -43,7 +43,7 @@ that has decided what a reader should believe.
 """
 from __future__ import annotations
 
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional
 
 from .. import APP_ID, gtkenv, i18n, paths, version
 from ..services import config_store, licenses

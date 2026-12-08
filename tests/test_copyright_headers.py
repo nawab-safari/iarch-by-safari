@@ -69,6 +69,7 @@ SETTINGS_APP_FILES = (
     "iarch/settings-app/iarch_settings/services/gtk_settings.py",
     "iarch/settings-app/iarch_settings/services/hypr.py",
     "iarch/settings-app/iarch_settings/services/licenses.py",
+    "iarch/settings-app/iarch_settings/services/keybinds.py",
     "iarch/settings-app/iarch_settings/services/links.py",
     "iarch/settings-app/iarch_settings/services/noctalia.py",
     "iarch/settings-app/iarch_settings/services/runner.py",
@@ -77,6 +78,8 @@ SETTINGS_APP_FILES = (
     "iarch/settings-app/iarch_settings/version.py",
     "iarch/settings-app/iarch_settings/widgets/__init__.py",
     "iarch/settings-app/iarch_settings/widgets/app.py",
+    "iarch/settings-app/iarch_settings/widgets/search.py",
+    "iarch/settings-app/iarch_settings/widgets/search_panel.py",
     "iarch/settings-app/iarch_settings/widgets/window.py",
 )
 
@@ -87,9 +90,12 @@ SETTINGS_TEST_FILES = (
     "tests/test_settings_glass.py",
     "tests/test_settings_gtk_keys.py",
     "tests/test_settings_ipc.py",
+    "tests/test_settings_keybinds.py",
     "tests/test_settings_links.py",
     "tests/test_settings_packaging.py",
     "tests/test_settings_pages.py",
+    "tests/test_settings_search.py",
+    "tests/test_settings_shortcut_buttons.py",
     "tests/test_settings_startup.py",
     "tests/test_settings_surface.py",
     "tests/test_settings_system.py",
@@ -139,8 +145,16 @@ THEME_PACK_FILES = ("iarch/cli/theme_pack_validate.py", "tests/test_theme_pack_s
                     "tests/test_shell_store.py", "tools/lint_no_hex_qml.py",
                     "tests/test_shell_qml_lint.py", "tests/test_shell_components.py")
 
+#: The test-support package: helpers that are not tests themselves and are imported by
+#: several modules. Listed so they carry the same header as everything else.
+TEST_SUPPORT_FILES = ("tests/support/dbus_bus.py",
+                      "tests/test_dbus_probe_against_a_bus.py",
+                      "tests/test_engine_exit_verbs.py",
+                      "tests/test_shell_rule_modules_are_total.py")
+
 NEW_SOURCE_FILES = (PART_ONE_TO_THREE_FILES + SETTINGS_APP_FILES + SETTINGS_TEST_FILES
-                    + THEMES_ENGINE_FILES + THEMES_ENGINE_TEST_FILES + THEME_PACK_FILES)
+                    + THEMES_ENGINE_FILES + THEMES_ENGINE_TEST_FILES + THEME_PACK_FILES
+                    + TEST_SUPPORT_FILES)
 
 #: Not in the list above, and deliberately: a stylesheet has no ``#`` comment, so the
 #: header it carries is the same sentence inside ``/* */``. It gets its own test rather

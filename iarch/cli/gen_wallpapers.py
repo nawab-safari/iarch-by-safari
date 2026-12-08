@@ -57,8 +57,20 @@ LOW_RES = (960, 540)
 TARGET = (3840, 2160)
 SIZE_BUDGET_BYTES = 600 * 1024
 DEFAULT_QUALITY = 86
+#: Bytes held back from the size budget so the committed file still fits it when a
+#: different libwebp encodes the same pixels. Twenty kilobytes is about three
+#: percent of a 600 KB budget and much less than one quality step.
+ENCODE_HEADROOM = 20 * 1024
 
 STYLES = ("mesh", "aurora", "radial", "diagonal", "plasma")
+
+#: Where a dynamic theme pack's rendered wallpaper ships. Pack recipes are data
+#: inside the pack (``data/themes/<id>/wallpapers/*.json``) and name palette
+#: **roles**, never colour values; the rendered art is an asset of the pack, so it
+#: lives beside the other generated art rather than inside ``data/``.
+PACK_DIR = ROOT / "assets" / "wallpapers" / "themes"
+#: The six packs, in the catalogue's own order.
+PACK_IDS = ("ember", "gold-noir", "violet-dusk", "forest-mist", "mauve-eclipse", "crimson-flow")
 
 #: "Dark" is a measurement here, not an adjective. The mean of Pillow's
 #: grayscale conversion (ITU-R 601-2 luma, which is what ``convert("L")``
@@ -414,7 +426,11 @@ def render_preset(preset: Dict[str, object], destination: Path, budget: int,
     base = apply_vignette(base, vignette)
     image = base.resize(TARGET, Image.Resampling.BICUBIC)
     image = apply_grain(image, grain, seed)
-    size, used_quality = encode_webp(image, destination, budget, quality)
+    # Encode against a little less than the caller's budget. WebP output depends on
+    # the Pillow and libwebp versions, so a file written exactly at the ceiling on
+    # this machine lands a few kilobytes over it on another; the shipped art then
+    # fails the check that exists to keep it small.
+    size, used_quality = encode_webp(image, destination, budget - ENCODE_HEADROOM, quality)
     return {
         "preset": preset.get("id"),
         "path": destination,
@@ -449,6 +465,48 @@ def as_preset(entry: Dict[str, object]) -> Dict[str, object]:
             },
         },
     }
+
+
+def pack_wallpaper_recipes(pack_id: Optional[str] = None) -> List[Dict[str, object]]:
+    """Every wallpaper recipe the six Dynamic packs carry, as render presets.
+
+    A pack recipe names palette **roles** (``background``, ``accent``) rather than
+    colour values, so a wallpaper cannot drift out of its palette when the palette
+    changes. This resolves the roles against that pack's ``palette.json`` and
+    returns the same preset shape ``render_preset`` already reads, which is what
+    keeps one art pipeline in this repository rather than two.
+    """
+    recipes: List[Dict[str, object]] = []
+    for theme_id in PACK_IDS:
+        if pack_id and theme_id != pack_id:
+            continue
+        palette_path = ROOT / "data" / "themes" / theme_id / "palette.json"
+        if not palette_path.is_file():
+            continue
+        colors = json.loads(palette_path.read_text(encoding="utf-8"))["colors"]
+        for recipe_path in sorted((ROOT / "data" / "themes" / theme_id / "wallpapers").glob("*.json")):
+            recipe = json.loads(recipe_path.read_text(encoding="utf-8"))
+            missing = [role for role in recipe["colors"] if role not in colors]
+            if missing:
+                raise WallpaperError(f"{theme_id}: wallpaper names unknown palette role(s) "
+                                     f"{', '.join(missing)}")
+            recipes.append({
+                "id": theme_id,
+                "shape": recipe,
+                "wallpaper": {"kind": "generated", "generate": {
+                    "style": recipe.get("style", recipe["kind"]),
+                    "stops": [colors[role] for role in recipe["colors"]],
+                    "seed": recipe["seed"],
+                    "grain": recipe.get("grain", 0.0),
+                    "vignette": recipe.get("vignette", 0.0),
+                }},
+            })
+    return recipes
+
+
+def pack_path(pack_id: str) -> Path:
+    """Where one pack's rendered wallpaper lives, from its own id."""
+    return PACK_DIR / f"{pack_id}.webp"
 
 
 def mean_luminance(path: Path) -> float:
@@ -583,6 +641,45 @@ def check(budget: int) -> List[str]:
                 label = (path.relative_to(ROOT).as_posix()
                          if path.is_relative_to(ROOT) else str(path))
                 problems.append(f"orphan: {label} is described by no DESKTOP_WALLPAPERS entry")
+
+    # The six Dynamic packs: each recipe is a data document, so it is checked even
+    # on a machine with no Pillow, and the art it names is checked when it is there.
+    # A pack whose wallpaper is missing still applies; what it loses is its own
+    # backdrop, and that is a finding rather than a crash.
+    pack_expected: set[Path] = set()
+    for entry in pack_wallpaper_recipes():
+        path = pack_path(str(entry["id"]))
+        pack_expected.add(path)
+        relative = (path.relative_to(ROOT).as_posix()
+                    if path.is_relative_to(ROOT) else str(path))
+        if not path.is_file():
+            problems.append(f"{entry['id']}: {relative} does not exist")
+            continue
+        size = path.stat().st_size
+        if size > budget:
+            problems.append(f"{entry['id']}: {relative} is {size / 1024:.0f} KB, "
+                            f"budget is {budget / 1024:.0f} KB")
+        try:
+            with Image.open(path) as image:
+                if image.size != TARGET:
+                    problems.append(f"{entry['id']}: {relative} is {image.size[0]}x{image.size[1]}, "
+                                    f"expected {TARGET[0]}x{TARGET[1]}")
+                if image.format != "WEBP":
+                    problems.append(f"{entry['id']}: {relative} is {image.format}, expected WEBP")
+        except OSError as exc:
+            problems.append(f"{entry['id']}: {relative} cannot be opened: {exc}")
+            continue
+        luminance = mean_luminance(path)
+        if luminance > MAX_MEAN_LUMINANCE:
+            problems.append(f"{entry['id']}: mean luminance {luminance:.3f} is above the "
+                            f"{MAX_MEAN_LUMINANCE} ceiling; a theme backdrop is a dark one")
+
+    if PACK_DIR.is_dir():
+        for path in sorted(PACK_DIR.glob("*")):
+            if path.is_file() and path not in pack_expected:
+                label = (path.relative_to(ROOT).as_posix()
+                         if path.is_relative_to(ROOT) else str(path))
+                problems.append(f"orphan: {label} is rendered by no theme pack")
     return problems
 
 
@@ -648,6 +745,22 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                       f"seed {entry['seed']})")
                 continue
             result = render_preset(as_preset(entry), destination, budget, args.quality)
+            luminance = mean_luminance(destination)
+            rendered += 1
+            print(f"{entry['id']}: {destination.relative_to(ROOT)} "
+                  f"{result['size'] / 1024:.0f} KB at q{result['quality']} "
+                  f"({result['style']}, {TARGET[0]}x{TARGET[1]}, "
+                  f"luminance {luminance:.3f})")
+        for entry in [x for x in pack_wallpaper_recipes()
+                      if not args.preset or x["id"] == args.preset]:
+            destination = pack_path(str(entry["id"]))
+            shape = entry["shape"]
+            if args.dry_run:
+                print(f"{entry['id']}: would render "
+                      f"{destination.relative_to(ROOT)} ({shape.get('style', shape['kind'])}, "
+                      f"seed {shape['seed']})")
+                continue
+            result = render_preset(entry, destination, budget, args.quality)
             luminance = mean_luminance(destination)
             rendered += 1
             print(f"{entry['id']}: {destination.relative_to(ROOT)} "

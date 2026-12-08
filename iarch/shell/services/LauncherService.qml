@@ -17,6 +17,13 @@ QtObject {
     property bool refreshPending: false
     property int requestId: 0
     signal launched(string id)
+    // Routing, emoji and URL building all go through the same helper, so there is
+    // one protocol and one timeout rather than three ways to run a child process.
+    signal routed(var result)
+    signal emojiFound(var result)
+    signal urlBuilt(var result)
+    signal clipboardFound(var result)
+    property var pendingRoute: null
     function search(value) {
         if (!active || typeof value !== "string" || value.length > 128) return false
         query = value
@@ -39,6 +46,27 @@ QtObject {
         worker.stdinEnabled = true
         worker.running = true
         return true
+    }
+    // Classify a query. `commands` is the closed list of `>` verbs, so a word this
+    // build does not have cannot reach a dispatcher.
+    function route(value, commands, engine) {
+        if (!active || typeof value !== "string" || value.length > 256) return false
+        pendingRoute = { query: value, commands: Array.isArray(commands) ? commands.slice(0, 32) : [],
+                         engine: typeof engine === "string" ? engine : "" }
+        return request({ action: "route", query: pendingRoute.query,
+                         commands: pendingRoute.commands, engine: pendingRoute.engine })
+    }
+    function emoji(value) {
+        if (!active || typeof value !== "string" || value.length > 32) return false
+        return request({ action: "emoji", query: value, limit: 24 })
+    }
+    function clipboard(query) {
+        if (typeof query !== "string" || query.length > 120) return false
+        return request({ action: "clipboard-list", query: query })
+    }
+    function buildUrl(template, value) {
+        if (typeof template !== "string" || typeof value !== "string" || value.length > 256) return false
+        return request({ action: "web-url", template: template, query: value })
     }
     function launch(id) {
         if (typeof id !== "string" || !results.some(function(item) { return item.id === id })) return false
@@ -95,6 +123,26 @@ QtObject {
                 } else if (root.pending.action === "desktop-launch") {
                     if (!data || data.requested !== true || data.id !== root.pending.id) throw new Error("invalid activation")
                     root.error = ""; root.launched(data.id)
+                } else if (root.pending.action === "route") {
+                    if (!data || typeof data.mode !== "string" || typeof data.argument !== "string" ||
+                        typeof data.label !== "string") throw new Error("invalid route")
+                    root.error = ""; root.routed(data)
+                } else if (root.pending.action === "emoji") {
+                    if (!data || !Array.isArray(data.results) || data.results.length > 50 ||
+                        !data.results.every(function(item) { return item && typeof item.char === "string" &&
+                            typeof item.name === "string" && item.char.length <= 8 })) throw new Error("invalid emoji")
+                    root.error = ""; root.emojiFound(data.results)
+                } else if (root.pending.action === "clipboard-list") {
+                    if (!data || typeof data.available !== "boolean" || !Array.isArray(data.entries) ||
+                        data.entries.length > 200 || !data.entries.every(function(entry) {
+                            return entry && typeof entry.id === "string" && entry.id.length <= 30 &&
+                                   typeof entry.preview === "string" && entry.preview.length <= 120 }))
+                        throw new Error("invalid clipboard listing")
+                    root.error = ""; root.clipboardFound(data)
+                } else if (root.pending.action === "web-url") {
+                    if (!data || typeof data.url !== "string" || data.url.length > 2048 ||
+                        data.url.indexOf("https://") !== 0) throw new Error("invalid url")
+                    root.error = ""; root.urlBuilt(data.url)
                 }
             } catch (e) { root.available = false; root.error = "Invalid launcher response" }
             root.resume()

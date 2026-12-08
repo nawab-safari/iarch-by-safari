@@ -70,6 +70,11 @@
       "namespace": "Gio",
       "version": "2.0",
       "evidence": "GNOME/glib: the gio gir has been versioned 2.0 since GLib 2, which is why g_app_info_launch_default_for_uri needs no newer binding than the one that ships with it"
+    },
+    {
+      "namespace": "Pango",
+      "version": "1.0",
+      "evidence": "GNOME/pango@1.50.0:pango/pango-utils.h (Pango.EllipsizeMode is the only name this package uses, for gtk_label_set_ellipsize; its members are PANGO_ELLIPSIZE_NONE..PANGO_ELLIPSIZE_END)"
     }
   ],
   "widgets": [
@@ -350,6 +355,25 @@
       "since": "3.14",
       "used_for": "the Contact page's long-press-to-copy",
       "evidence": "GNOME/gtk@4.10.0:gtk/gtkgesturelongpress.h"
+    },
+    {
+      "name": "Gtk.SearchEntry",
+      "since": "3.6",
+      "used_for": "the sidebar's search field: the one widget that answers every page at once instead of the page that is showing",
+      "evidence": "GNOME/gtk@4.10.0:gtk/gtksearchentry.h (gtk_search_entry_new is GDK_AVAILABLE_IN_ALL at this ref; the subclass is of GtkWidget and implements GtkEditable)",
+      "note": "The field connects to two signals and calls no signal method: GtkEditable::changed for a new query (gtksearchentry.h declares no signal of its own; the interface is gtkeditable.h) and GtkSearchEntry::stop-search for Escape, which clears the field rather than closing the window. gtk_search_entry_set_search_delay is the widget's own debounce, so no GLib.timeout of ours has to be cancelled."
+    },
+    {
+      "name": "Gtk.ListBox",
+      "since": "3.10",
+      "used_for": "the list of search destinations; its rows are added and removed as a person types",
+      "evidence": "GNOME/gtk@4.10.0:gtk/gtklistbox.h (GtkListBox, gtk_list_box_new, gtk_list_box_append and gtk_list_box_set_selection_mode are all at this ref)"
+    },
+    {
+      "name": "Gtk.Align",
+      "since": "3.0",
+      "used_for": "gtk_widget_set_halign, to make a search result fill the width of its list",
+      "evidence": "GNOME/gtk@4.10.0:gtk/gtkenums.h:1257 (GTK_ALIGN_FILL: \"stretch to fill all space if possible, center if\")"
     }
   ],
   "api": [
@@ -672,6 +696,51 @@
       "python": "Gio.AppInfo.launch_default_for_uri(uri, context=None)",
       "note": "The only call this project uses to open anything. No link is ever passed to a shell, a browser binary or subprocess: the desktop's own handler resolution decides what opens it.",
       "evidence": "GNOME/glib@main:gio/gappinfo.h:279"
+    },
+    {
+      "call": "gtk_search_entry_new",
+      "python": "Gtk.SearchEntry()",
+      "evidence": "GNOME/gtk@4.10.0:gtk/gtksearchentry.h:51 (GtkWidget *gtk_search_entry_new (void), GDK_AVAILABLE_IN_ALL)"
+    },
+    {
+      "call": "gtk_search_entry_set_placeholder_text",
+      "python": "Gtk.SearchEntry.set_placeholder_text(text)",
+      "evidence": "GNOME/gtk@4.10.0:gtk/gtksearchentry.h:59 (void gtk_search_entry_set_placeholder_text, GDK_AVAILABLE_IN_ALL)"
+    },
+    {
+      "call": "gtk_search_entry_set_search_delay",
+      "python": "Gtk.SearchEntry.set_search_delay(milliseconds)",
+      "evidence": "GNOME/gtk@4.10.0:gtk/gtksearchentry.h:55 (void gtk_search_entry_set_search_delay (GtkSearchEntry *, guint), GDK_AVAILABLE_IN_ALL; the debounce is the widget's, not a timer of ours)"
+    },
+    {
+      "call": "gtk_editable_set_text",
+      "python": "Gtk.SearchEntry.set_text(text)",
+      "evidence": "GNOME/gtk@4.10.0:gtk/gtkeditable.h:108 (void gtk_editable_set_text (GtkEditable *, const char *), inherited by Gtk.SearchEntry)"
+    },
+    {
+      "call": "gtk_editable_get_text",
+      "python": "Gtk.SearchEntry.get_text()",
+      "evidence": "GNOME/gtk@4.10.0:gtk/gtkeditable.h:111 (const char * gtk_editable_get_text (GtkEditable *), inherited by Gtk.SearchEntry)"
+    },
+    {
+      "call": "gtk_list_box_new",
+      "python": "Gtk.ListBox()",
+      "evidence": "GNOME/gtk@4.10.0:gtk/gtklistbox.h"
+    },
+    {
+      "call": "gtk_list_box_append",
+      "python": "Gtk.ListBox.append(child)",
+      "evidence": "GNOME/gtk@4.10.0:gtk/gtklistbox.h"
+    },
+    {
+      "call": "gtk_list_box_set_selection_mode",
+      "python": "Gtk.ListBox.set_selection_mode(mode)",
+      "evidence": "GNOME/gtk@4.10.0:gtk/gtklistbox.h"
+    },
+    {
+      "call": "gtk_widget_set_halign",
+      "python": "Gtk.Widget.set_halign(align)",
+      "evidence": "GNOME/gtk@4.10.0:gtk/gtkwidget.h"
     }
   ],
   "style_classes": {
@@ -727,7 +796,9 @@
       "iarch-glass-tile",
       "iarch-glass-preview",
       "iarch-highlight",
-      "iarch-reduce-motion"
+      "iarch-reduce-motion",
+      "iarch-search",
+      "iarch-search-result"
     ],
     "_note": "Every name up to 'indicator' is libadwaita's own. The seven iarch-* classes at the end are defined by iarch/settings-app/iarch_settings/style/glass.css and by nothing else; they are listed here so that tests/test_settings_surface.py can prove a class the stylesheet defines is a class the code uses and the other way round."
   },
@@ -900,9 +971,24 @@
     "unknown": "Gtk.License.UNKNOWN",
     "composite_rule": "An identifier that is not a key of `names` and not in `custom_for` is a sentence rather than a license -- a pair of licenses separated by a semicolon, a parenthetical note, `Varies per package`, `Service terms of the operator`, `TODO(verify)`, or the statement that no license file was published. Each of those is shown as CUSTOM with the identifier quoted verbatim in the section's text, because paraphrasing one would replace a statement about somebody else's terms with a guess. `TODO(verify)` additionally carries the open item into the section, so a license nobody has confirmed says so on screen instead of looking settled.",
     "members": [
-      "UNKNOWN", "CUSTOM", "GPL_2_0", "GPL_3_0", "LGPL_2_1", "LGPL_3_0", "BSD",
-      "MIT_X11", "ARTISTIC", "GPL_2_0_ONLY", "GPL_3_0_ONLY", "LGPL_2_1_ONLY",
-      "LGPL_3_0_ONLY", "AGPL_3_0", "AGPL_3_0_ONLY", "BSD_3", "APACHE_2_0", "MPL_2_0"
+      "UNKNOWN",
+      "CUSTOM",
+      "GPL_2_0",
+      "GPL_3_0",
+      "LGPL_2_1",
+      "LGPL_3_0",
+      "BSD",
+      "MIT_X11",
+      "ARTISTIC",
+      "GPL_2_0_ONLY",
+      "GPL_3_0_ONLY",
+      "LGPL_2_1_ONLY",
+      "LGPL_3_0_ONLY",
+      "AGPL_3_0",
+      "AGPL_3_0_ONLY",
+      "BSD_3",
+      "APACHE_2_0",
+      "MPL_2_0"
     ]
   },
   "portability": [

@@ -1,0 +1,70 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "schema_version": 1,
+  "id": "forest-mist",
+  "name": "Forest Mist",
+  "description": "Misty pine forest: mint green on charcoal, a wide statistics bar, plain grid overview and quiet, short motion.",
+  "engine": "ishell",
+  "mode": "dark",
+  "fonts": {
+    "ui": "Inter",
+    "display": "Inter Display",
+    "mono": "DejaVu Sans"
+  },
+  "shape": {
+    "radius": {
+      "none": 0,
+      "xs": 4,
+      "sm": 8,
+      "md": 12,
+      "lg": 16,
+      "xl": 20,
+      "pill": 999
+    },
+    "components": {
+      "window": "md",
+      "panel": "lg",
+      "card": "md",
+      "button": "sm",
+      "input": "sm",
+      "tooltip": "xs",
+      "chip": "pill",
+      "osk-key": "sm"
+    },
+    "chamfer": 0,
+    "border_width": 1,
+    "border_style": "solid"
+  },
+  "surfaceStyle": "solid",
+  "accentStrategy": "fixed",
+  "visualizer": {
+    "bar_count": 24,
+    "spacing": "medium"
+  },
+  "variants": [
+    "bar:wide-stats",
+    "overview:grid-plain",
+    "sidebar-right:circles",
+    "sidebar-left:day",
+    "dock:default",
+    "osk:default"
+  ],
+  "capabilities": {
+    "packages": [
+      "quickshell"
+    ],
+    "hyprland": [
+      "animations"
+    ]
+  },
+  "credits": [
+    "adw-gtk3",
+    "bibata-cursor",
+    "dejavu-fonts",
+    "font-display",
+    "font-ui",
+    "kitty",
+    "papirus-icon-theme",
+    "starship"
+  ]
+}

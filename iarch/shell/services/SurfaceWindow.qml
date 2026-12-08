@@ -58,6 +58,7 @@ PanelWindow {
             barVariant: root.configuration.variant || "default"
             barOrder: root.configuration.order || []
             overviewVariant: root.configuration.variant || "grid-plain"
+            leftPanelVariant: registry ? (registry.surfaces["sidebar-left"] || {}).variant || "day" : "day"
             services: root.services
             surfaces: root.registry ? root.registry.surfaces : ({})
             onToggleRequested: function(name) { if (root.registry) root.registry.change(name, "toggle") }

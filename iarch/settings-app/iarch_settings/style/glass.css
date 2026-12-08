@@ -158,6 +158,24 @@
   border-radius: 12px;
 }
 
+/* ---- search ----------------------------------------------------------------
+   The field sits above the fifteen page buttons, so the results list has to read
+   as part of the sidebar rather than as a dialog over it: no frame of its own, and
+   a result row that fills the width and aligns its text at the start. Both classes
+   are declared here and listed in data/design/adwaita.json:style_classes.names --
+   test_settings_surface.py fails if either side disagrees, because a class the
+   sheet styles and nobody adds is dead, and a class added and not styled is a
+   widget somebody meant to make glassy. */
+
+.iarch-search .iarch-search-result {
+  background-image: none;
+  border-radius: 12px;
+}
+
+.iarch-search-result {
+  padding: 6px 8px;
+}
+
 /* ---- reduce motion ---------------------------------------------------------
    This is a class, not an @media query, and the reason is a version number.
    GTK's own property document puts CSS Media Queries at "Since GTK 4.20", while

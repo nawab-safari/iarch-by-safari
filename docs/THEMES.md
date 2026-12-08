@@ -4,6 +4,37 @@ These six packs are the **Classic** engine's themes. The second engine, and the 
 format the dynamic themes are written in, are documented in
 [THEMES-ARCHITECTURE.md](THEMES-ARCHITECTURE.md); nothing below changes for it.
 
+There are also six **Dynamic** themes -- Ember, Gold Noir, Violet Dusk, Forest Mist,
+Mauve Eclipse and Crimson Flow -- each a directory pack under `data/themes/<id>/` with
+its own parity checklist in `docs/themes/<id>.md`. They are built, validate, render
+and apply; what none of them has had is somebody looking at one on a running session,
+which is why `data/design/themes.json` records each of them as `partial` rather than
+`shipped`. The packs and their checklists are generated from one table by
+`iarch/cli/dynamic_packs.py`, so a hand edit to a single JSON file fails a gate rather
+than surviving.
+
+Each of the six also carries its own three sounds — `notification`, `volume` and `switch` —
+synthesized by `iarch/cli/gen_sounds.py` from one voice per theme (a fundamental, a
+waveform, a decay and a brightness), 48 kHz/16-bit/mono, enabled at volume 0.32. The output
+is byte-stable, so `gen_sounds.py --check` compares exactly and runs in CI.
+
+Two of the six name a left sidebar panel rather than a row list: Gold Noir opens the
+**media** panel (a media card with a seek bar, a categorised picture picker over
+`~/Pictures`, a rotating quote card) and Mauve Eclipse opens the **assistant** (a local
+model on `127.0.0.1` only, or a sentence saying none is configured). The rules behind both
+are in `iarch/shell/surfaces/sidebar/left_panels.js` and the data comes from
+`iarch/cli/shell_local_panels.py`; see [LIVE-TEST.md](LIVE-TEST.md#7-close-one-partial--the-one-test-only-you-can-do).
+
+Checking and applying a Dynamic pack, and closing its `partial` status:
+
+```bash
+./scripts/iarch-check.sh              # every pack, every sound, every command
+iarch-theme list                      # six partial + the reference
+iarch-theme apply gold-noir           # applies, verifies, plays the switch sound
+iarch-theme rollback                  # byte-for-byte undo
+less docs/themes/gold-noir.md         # the 25 rows that make it `shipped`
+```
+
 iArch's six session themes are complete data packs. The data pack is the only
 place a per-theme value is defined; the files under `~/.config` are projections
 written by the theme renderer.
@@ -164,7 +195,17 @@ notification audio is played by `iarch-theme apply`.
 For asset licensing and production rules see [THEMES-ASSETS.md](THEMES-ASSETS.md);
 for milestone gates see [THEMES-MILESTONES.md](THEMES-MILESTONES.md).
 
-Dynamic directories use the versioned pack schemas; `iarch-theme list --json`
+The Dynamic format is **not** documented on this page. A Dynamic pack is a directory
+of seven manifests under a schema of its own, not a single `theme.json` like the packs
+above; its format, engine, apply pipeline, records and assets policy are in
+[THEMES-ARCHITECTURE.md](THEMES-ARCHITECTURE.md),
+[THEMES-ASSETS.md](THEMES-ASSETS.md), [THEMES-MILESTONES.md](THEMES-MILESTONES.md)
+and the decision records `D-T1-01`…`D-T1-12` in [DECISIONS.md](DECISIONS.md). This
+page's own schema (`data/themes/schema.json`) and step list above apply to Classic
+only — in particular the "edit the data pack, then re-render" rule, which is how a
+Classic preset works and is not how a Dynamic pack is applied.
+
+What is shared: one command. `iarch-theme list --json`
 reports Classic and Dynamic groups. `validate`, `import`, `export`, and `preview`
 operate on packs, while `apply` snapshots its output, asks the shell and
 compositor to reload, and rolls back if either refuses. `rollback` restores the

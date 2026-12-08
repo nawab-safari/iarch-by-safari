@@ -1,0 +1,22 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "schema_version": 1,
+  "id": "crimson-flow",
+  "mode": "dark",
+  "colors": {
+    "background": "#1E100E",
+    "surface": "#2B1A18",
+    "surface-high": "#3B2623",
+    "outline": "#8F716D",
+    "text": "#F4E6E2",
+    "text-muted": "#C6AFA9",
+    "accent": "#F28B82",
+    "accent-2": "#E9A23B",
+    "secondary": "#D8B49F",
+    "success": "#9CC98C",
+    "warning": "#E9A23B",
+    "urgent": "#E9A23B",
+    "error": "#E2604F",
+    "on-accent": "#2A0F0B"
+  }
+}

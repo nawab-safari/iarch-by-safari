@@ -1,0 +1,38 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "schema_version": 1,
+  "id": "gold-noir",
+  "durations": {
+    "fast": 160,
+    "normal": 280,
+    "slow": 480
+  },
+  "transition": "fade",
+  "easing": "OutCubic",
+  "surfaces": {
+    "bar": {
+      "duration": "normal",
+      "style": "fade"
+    },
+    "overview": {
+      "duration": "normal",
+      "style": "scale"
+    },
+    "sidebar-right": {
+      "duration": "normal",
+      "style": "slide"
+    },
+    "sidebar-left": {
+      "duration": "normal",
+      "style": "slide"
+    },
+    "dock": {
+      "duration": "normal",
+      "style": "fade"
+    },
+    "osk": {
+      "duration": "normal",
+      "style": "fade"
+    }
+  }
+}

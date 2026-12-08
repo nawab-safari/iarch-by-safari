@@ -1320,7 +1320,9 @@ def cmd_reset(args: argparse.Namespace) -> int:
     """
     env = environment(args)
     override_path = configstore.user_path("keybinds", env)
-    overrides = user_overrides(env)
+    # The saved differences are read once, below, by `commit_change`: reading them here
+    # as well was a second copy that nothing used, and a second read of a file is a
+    # second chance to disagree with the first.
     defaults = default_record(ROOT)
     known = {b["id"] for b in defaults["bindings"]}
 

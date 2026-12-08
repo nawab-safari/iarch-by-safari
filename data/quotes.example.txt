@@ -1,0 +1,10 @@
+# Your quotes for the left sidebar.
+# One per line, either "text -- source" or just the text. Lines starting with #
+# are ignored. Copy this file to ~/.config/iarch/quotes.txt and write your own;
+# `iarch-panels quote` prints what the panel will read.
+#
+# The three below are public domain, so a fresh install has something to draw
+# instead of an empty card.
+The unexamined life is not worth living. -- Socrates
+We are what we repeatedly do. -- Will Durant
+Nothing in life is to be feared, it is only to be understood. -- Marie Curie

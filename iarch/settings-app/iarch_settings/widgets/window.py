@@ -27,19 +27,21 @@ measurement and inventing one here would put a design number in the one file tha
 checked against a token. The gap between a sidebar row's icon and its label *is* a token:
 ``spacing.sm``, read out of ``tokens.json`` at build time.
 
-What is not here yet, deliberately: the search field. :meth:`PagePlan.search_entries`
-already answers the index for all fifteen pages, and ``adwaita.json:api`` records the
-``app.focus-search`` accelerator, but the field itself needs a widget the record does not
-carry yet, and adding a widget to the record is a claim about an upstream header that has
-to be checked rather than assumed.
+**The search field is the sidebar's, not a page's.** It sits above the fifteen buttons
+and answers for all of them at once, because a search that only looked at the page you are
+already on would be a filter rather than a search. ``adwaita.json`` now records
+``Gtk.SearchEntry`` and the four calls the field makes, read out of ``gtksearchentry.h``
+and ``gtkeditable.h`` at the same 4.10.0 ref the rest of that file cites. The ranking is
+in :mod:`iarch_settings.widgets.search` and the widgets are in
+:mod:`iarch_settings.widgets.search_panel`, so this module only has to place one box and
+answer what choosing a result means.
 """
 from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
-from .. import APP_ID
 from .. import i18n, paths
 from ..gtkenv import Adw, Gdk, Gio, GLib, Gtk
 from ..pages import DEFAULT_PAGE, PAGES
@@ -47,6 +49,8 @@ from ..pages import build as build_page
 from ..pages.plan import RESPONSE_CANCEL, RESPONSE_CONFIRM, Context
 from ..services import config_store, gtk_settings, themes
 from . import Renderer
+from .search import highlight_for as _highlight_for, search_entries as _index
+from .search_panel import SearchPanel
 
 __all__ = ("Window", "WINDOW_WIDTH", "WINDOW_HEIGHT", "MINIMUM_WIDTH", "MINIMUM_HEIGHT",
            "STYLE_PROVIDER_PRIORITY", "REDUCE_MOTION_CLASS", "SIDEBAR_CLASS",
@@ -212,6 +216,12 @@ class Window:
         spacing = sidebar_spacing(self.root)
         column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=spacing)
         self.renderer.add_class(column, SIDEBAR_CLASS)
+        # Above the buttons rather than in the header bar: the header bar belongs to
+        # the visible page, and a field there would look like it searched that page.
+        self.search = SearchPanel(on_chosen=self._on_search_chosen,
+                                  rank=self._rank_search,
+                                  highlight=self._highlight_search)
+        column.append(self.search)
         first: Any = None
         for spec in PAGES:
             button = self._sidebar_button(spec, spacing, first)
@@ -337,6 +347,53 @@ class Window:
         if not button.get_active():
             return
         self.show_page(page_id)
+
+    # --------------------------------------------------------------------- the search
+
+    def search_index(self) -> List[Dict[str, Any]]:
+        """Every row of every page, built once and kept.
+
+        Built lazily and cached: the index is 555 entries against fifteen page plans
+        that are already in memory, but rebuilding it on every keystroke would make the
+        field's cost grow with typing speed rather than with the settings file.
+        """
+        if getattr(self, "_search_index", None) is None:
+            self._search_index = _index(build_page(spec.id, self.context)
+                                        for spec in PAGES)
+        return self._search_index
+
+    def _rank_search(self, query: str) -> List[Dict[str, Any]]:
+        from .search import rank  # noqa: PLC0415 - one call, and the module is small
+        return rank(query, self.search_index())
+
+    def _highlight_search(self, query: str) -> Optional[str]:
+        return _highlight_for(query, self.search_index())
+
+    def _on_search_chosen(self, entry: Dict[str, Any]) -> None:
+        """Go to the page a result names, then say which row was meant.
+
+        The page is shown first and the row is pointed at second, because pointing at a
+        row on a page that is not visible is nothing. A page that refuses the move --
+        an id that is no longer one of ours -- leaves the highlight unsaid rather than
+        marking a row on the page that stayed.
+        """
+        page_id = str(entry.get("page", ""))
+        if not self.show_page(page_id):
+            return
+        button = self.buttons.get(page_id)
+        if button is not None:
+            button.set_active(True)
+        row = str(entry.get("row", "")).strip()
+        if row:
+            self.renderer.say(i18n._("Showing {} on {}").format(row, page_id))
+
+    def focus_search(self) -> bool:
+        """Put the cursor in the field, which is what ``app.focus-search`` means."""
+        search_panel = getattr(self, "search", None)
+        if search_panel is None:
+            return False
+        search_panel.focus_entry()
+        return True
 
     # ------------------------------------------------------- sentences and questions
 

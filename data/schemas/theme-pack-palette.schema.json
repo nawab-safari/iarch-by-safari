@@ -42,7 +42,13 @@
         "on-accent",
         "secondary",
         "error",
-        "outline"
+        "outline",
+        "surface-high",
+        "text-muted",
+        "accent-2",
+        "success",
+        "warning",
+        "urgent"
       ],
       "additionalProperties": false,
       "properties": {
@@ -77,8 +83,39 @@
         "outline": {
           "type": "string",
           "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$"
+        },
+        "surface-high": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "description": "The raised surface above `surface`: a card on a panel, a hovered row."
+        },
+        "text-muted": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "description": "Secondary text on a surface, held to the same 4.5:1 minimum as `text` but allowed to read quieter."
+        },
+        "accent-2": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "description": "The second accent a theme uses for gradients and spectrum bars."
+        },
+        "success": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "description": "A confirmation tone: a saved setting, a finished transfer."
+        },
+        "warning": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "description": "A caution that is not an error."
+        },
+        "urgent": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$",
+          "description": "The tint and icon an urgent notification takes. Distinct from `error`, which is a failure the person caused; urgency is a message that wants attention now."
         }
-      }
+      },
+      "description": "The fourteen colour roles a pack may carry. Eight are the ones the shell's own QML projection reads (background, surface, text, accent, on-accent, secondary, error, outline); the other six reach the compositor borders, the terminal, the app styling, the watermark and the wallpaper recipes. The shell ignores a role it does not draw, so adding one here cannot change what an older reader renders."
     }
   }
 }

@@ -23,7 +23,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
-from ..services import config_store, control, hypr, noctalia, runner, system, themes
+from ..services import config_store, hypr, noctalia, runner, system, themes
 from . import page as registry_page
 from .plan import Banner, Context, Group, PagePlan, Row
 

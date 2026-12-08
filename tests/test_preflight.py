@@ -59,10 +59,77 @@ def report(**over):
         'nvidia_module_loaded': False, 'nvidia_packages': [],
         'display_session': 'tty', 'desktop': '', 'hyprland_command': '/usr/bin/Hyprland',
         'pacman': 'Local package database readable', 'pacman_lock': False,
+        'os_id': 'arch', 'distro_like': '', 'official_fedora': False, 'dnf': 'Not found',
         'sudo': 'Available', 'network': 'GitHub reachable',
     }
     base.update(over)
     return base
+
+
+class TheSecondFamilyIsAWholeAnswerAndNotASubtraction(unittest.TestCase):
+    """Fedora is a supported machine, not an Arch check that failed.
+
+    The report is about a machine, so the gate is per family: a Fedora machine
+    must not be stopped by a pacman fact, and an Arch derivative must not be
+    excused because it has an `ID_LIKE` of its own.
+    """
+
+    def fedora(self, **over):
+        return report(os='Fedora Linux 41', os_id='fedora', distro_like='fedora',
+                      official_arch=False, official_fedora=True, dnf='Available',
+                      pacman='Missing or local database query failed', **over)
+
+    def test_a_fedora_machine_is_not_blocked_by_the_arch_gate(self):
+        self.assertEqual([], preflight.findings(self.fedora(), 'fedora'))
+
+    def test_a_fedora_machine_asked_on_behalf_of_the_arch_installer_is_told_which(self):
+        """Not "not Arch": the useful answer is the name of the installer that applies."""
+        found = preflight.findings(self.fedora(), 'arch')
+        self.assertIn('BLOCKER', [kind for kind, _ in found])
+        self.assertTrue(any('fedora_install.sh' in text for _, text in found), found)
+
+    def test_an_arch_machine_asked_on_behalf_of_the_fedora_installer_is_told_which(self):
+        found = preflight.findings(report(), 'fedora')
+        self.assertIn('BLOCKER', [kind for kind, _ in found])
+        self.assertTrue(any('install.sh' in text for _, text in found), found)
+
+    def test_fedora_without_dnf_is_a_blocker_that_names_dnf(self):
+        fedora = self.fedora()
+        fedora['dnf'] = 'Not found'
+        found = preflight.findings(fedora, 'fedora')
+        self.assertIn('BLOCKER', [kind for kind, _ in found])
+        self.assertTrue(any('dnf' in text for _, text in found))
+
+    def test_the_family_comes_from_id_then_id_like(self):
+        cases = [
+            ('arch', dict(os_id='arch', distro_like='')),
+            ('arch', dict(os_id='endeavouros', distro_like='arch')),
+            ('fedora', dict(os_id='fedora', distro_like='')),
+            ('fedora', dict(os_id='nobara', distro_like='fedora')),
+            ('other', dict(os_id='ubuntu', distro_like='debian')),
+        ]
+        for expected, fields in cases:
+            with self.subTest(expected=expected, **fields):
+                self.assertEqual(expected, preflight.family(report(**fields)))
+
+    def test_an_end_of_input_and_a_missing_target_do_not_crash(self):
+        """findings() is called by both installers and by a script nobody wrote yet."""
+        self.assertIsInstance(preflight.findings(report()), list)
+        self.assertIsInstance(preflight.findings(report(), 'fedora'), list)
+
+    def test_a_derivative_of_arch_is_still_held_to_the_arch_gate(self):
+        kinds = [kind for kind, _ in preflight.findings(
+            report(os='EndeavourOS', os_id='endeavouros', distro_like='arch', official_arch=False))]
+        self.assertIn('BLOCKER', kinds)
+
+    def test_a_machine_that_is_neither_is_a_blocker_for_both_installers(self):
+        """There is no installer here for Debian, and saying so is the whole answer."""
+        debian = report(os='Debian', os_id='debian', distro_like='', official_arch=False,
+                        pacman='Missing or local database query failed', dnf='Not found')
+        for target in ('arch', 'fedora'):
+            with self.subTest(target=target):
+                kinds = [kind for kind, _ in preflight.findings(debian, target)]
+                self.assertIn('BLOCKER', kinds)
 
 
 class FindingsTest(unittest.TestCase):

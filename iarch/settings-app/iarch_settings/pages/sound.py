@@ -33,7 +33,7 @@ panel that does not open.
 """
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import List, Optional
 
 from ..services import noctalia, runner
 from . import page as registry_page

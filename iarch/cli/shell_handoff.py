@@ -9,7 +9,7 @@ import time
 from dataclasses import dataclass
 
 from iarch.cli import engine_state, engine_steps, theme_engine
-from iarch.lib import dbus_probe, processes, session_lock
+from iarch.lib import dbus_probe, session_lock
 
 RELEASE_SECONDS = 5.0
 CLAIM_SECONDS = 10.0

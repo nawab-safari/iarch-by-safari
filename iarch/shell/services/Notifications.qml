@@ -48,6 +48,18 @@ QtObject {
         notification.dismiss()
         return true
     }
+    // The surface names an id, because the card is drawn from a plain record and a
+    // record is not a live notification object. Looked up here, where the live list is:
+    // an id that no longer exists is a card that was already dealt with, and the honest
+    // answer is `false` rather than a dismiss of somebody else's notification.
+    function dismissById(identifier) {
+        if (identifier === null || identifier === undefined) return false
+        let wanted = String(identifier)
+        let found = Array.from(notifications).find(function(item) {
+            return item && String(item.id) === wanted
+        })
+        return found ? dismiss(found) : false
+    }
     function refreshOwner() {
         if (!helper || ownerBusy || ownerReader.running) return false
         ownerRequest += 1

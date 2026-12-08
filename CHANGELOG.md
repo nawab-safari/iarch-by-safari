@@ -1,5 +1,271 @@
 # Changelog
 
+## 0.7.7 — the six Dynamic themes
+
+- Six directory packs: **Ember**, **Gold Noir**, **Violet Dusk**, **Forest Mist**,
+  **Mauve Eclipse** and **Crimson Flow**. Each is seven validated documents plus one
+  wallpaper recipe under `data/themes/<id>/`, with a 25-item parity checklist and a
+  rendered 4K wallpaper. `iarch-theme list` shows them; `iarch-theme apply <id>` renders
+  the same set of files for every one of them.
+- They are recorded as **`partial`**, not `shipped`. A pack is partial when it is built,
+  validates and renders but nobody has compared it against a running session; the status
+  enum gained the word for exactly this, and `docs/themes/STATUS.md` now explains it.
+- `iarch/cli/dynamic_packs.py` generates all six packs and their checklists from one
+  table, and `--check` fails when a committed file drifts from it. Hand-writing 42 JSON
+  documents would have made six slightly different contracts out of one.
+- The palette carries **fourteen** roles instead of eight: `surface-high`, `text-muted`,
+  `accent-2`, `success`, `warning` and `urgent` join the eight the shell's QML projection
+  reads. The shell still receives eight — the projection's shape is validated exactly, and
+  a test asserts the extra six never reach it.
+- **Every theme's `outline` was too dim to be a boundary.** The contrast test failed on
+  its first run at 1.5–2.9:1, below the 3:1 WCAG floor for a component boundary; the
+  colours were wrong, not the test. All six packs, and the format example
+  `dynamic-reference`, now clear 3.1:1 on all three surfaces.
+- Wallpapers: one procedural recipe per theme naming palette **roles**, never
+  colours, rendered by the existing `gen_wallpapers.py` pipeline into
+  `assets/wallpapers/themes/` — 3840×2160 WebP, 558–578 KB, mean luminance 0.058–0.121.
+  The encoder now holds back 20 KB of its budget, because WebP output depends on the
+  libwebp version and a file written at the ceiling lands over it elsewhere.
+- The CI workflow runs `dynamic_packs.py --check` beside the other generators.
+
+### 0.7.7 continued — sounds, panels, a self-check and an install path
+
+- **Per-theme sounds.** `iarch/cli/gen_sounds.py` synthesizes `notification`,
+  `volume` and `switch` for each of the six packs from one voice per theme — a
+  fundamental, a waveform, a decay and a brightness — into 48 kHz/16-bit/mono
+  WAVs (11–57 KB each). All six `sounds.json` documents now enable the three
+  events at volume 0.32 instead of shipping them disabled. The output is
+  byte-stable, so `gen_sounds.py --check` compares exactly and runs in CI; it has
+  never been played on a speaker (`THEM-06`).
+- **The left sidebar's optional panels.** `surfaces/sidebar/left_panels.js`
+  decides the text for a media card with a seek bar, a categorised picture
+  picker, a rotating quote card and an assistant; `PureLeftPanel.qml` draws it.
+  `services/LeftPanel.qml` runs `iarch/cli/shell_local_panels.py`, which scans one
+  folder read-only (four image types, 60 pictures, two levels, symlinks and FIFOs
+  refused and counted), reads `~/.config/iarch/quotes.txt`, and sends one prompt
+  to a **loopback-only** model. A non-loopback host is refused before a socket
+  opens, and a dry run prints the endpoint without the prompt. Gold Noir opens
+  the media panel, Mauve Eclipse the assistant; `day` remains the default.
+- **`iarch-check`.** `tools/iarch_check.py` and `scripts/iarch-check.sh` answer
+  "is this checkout installed and working on this machine" in one read-only,
+  rootless command, with `ok`/`warn`/`fail` per finding and the command that fixes
+  each warning. `--json` prints the same findings for a bug report. 18 tests run
+  it against an intact checkout, a missing document, an invalid document, a
+  44.1 kHz sound, a missing sound, a corrupt theme record and an uninstalled pack.
+- **`install.sh` step 29.** "Dynamic theme packs" validates all six packs on the
+  machine, reads every sound with `wave` to confirm 48 kHz/16-bit/mono, and
+  prints the two commands that pick a theme. The wizard now runs 29 steps, and
+  `STEP_TOTAL` follows it rather than being recounted in prose.
+- **`docs/LIVE-TEST.md`.** A followable path from a bare Arch install to a
+  verified session: what each step should print, how to close one theme's
+  `partial` status with its 25-row checklist, and what to attach to a bug report.
+
+## Unreleased — ENG-05 tested against a bus instead of a document
+
+- `iarch/lib/dbus_probe.py` asks the session bus who owns `org.freedesktop.Notifications`
+  and which process that is. Its reply parsing had never been called, because this
+  sandbox has no `dbus-daemon` and no `dbus-send`. That was too pessimistic: the daemon
+  is missing, the wire is not. `tests/support/dbus_bus.py` now answers those two calls
+  over a real UNIX socket with real D-Bus encoding, through `dbus-next`'s marshaller, and
+  ten tests assert both the documented shapes — `GetNameOwner(s) -> s`,
+  `GetConnectionUnixProcessID(s) -> u` — and that the parsers read the unique name and
+  pid that bus actually produced.
+- `dbus-next` is a CI test dependency and nothing shipped imports it; the new tests skip
+  themselves when it is absent, the way the `jsonschema` ones do.
+
+## Unreleased — a failed install names what it touched
+
+- A run of `install.sh` that stops now reports what it actually created and which backups
+  it actually made, read back from the manifest and from the run's own timestamp. It used
+  to print three patterns — the manifest path, `<name>.bak.<timestamp>`,
+  `/etc/pacman.conf.bak.<epoch seconds>` — and every one of them was true and none was an
+  answer. A run that stopped before deploying says *that*, in words, rather than
+  describing a backup it never made.
+- `PACMAN_CONF_BACKUP` records the pacman.conf backup where it is made, so the report
+  names the file that exists rather than a shape one would have had.
+
+## 0.7.6 — the shortcut overlay, in glass, and a shortcut you can change
+
+- The Shortcuts page in the settings app can now change a key, move a binding to another
+  modifier layer, rename it, turn it off and drop it back to what ships. Every one of those
+  runs `iarch-keybinds`, which validates the whole map and **refuses** a change that would
+  put two binds on one key; the page never writes the record itself, and the shipped record
+  is never the target of an edit.
+- A refusal is the tool's own sentence, and it names the bind that already has the key. The
+  first version kept only the tool's summary line, which said "1 problem(s)" and nothing
+  useful — the test that wanted the name caught it.
+- **Fixed:** `_button_row` in the settings renderer connected `activated` for exactly one
+  hard-coded row, so any other button row a page declared was drawn, looked pressable and did
+  nothing. Every button is wired now, and a button whose action answers with a sentence has
+  that sentence shown rather than dropped.
+- `services/keybinds.py` resolves `--config-home` to the `.config` directory the tool means;
+  the first version was a level too high and put the override somewhere no session reads.
+- New row `KB-16` in `docs/UNVERIFIED.md`: recording a combination by pressing it needs a
+  live session, so the key is still typed as a keysym name.
+- `surfaces/shortcuts` is the glass half of `Super+H`: a panel with a search box that
+  draws the same map `iarch-cheatsheet` prints, grouped by category, with the held rows
+  last and Escape to close. It reads the terminal overlay's own `--json` answer rather
+  than the keybind record again, so the two cannot disagree.
+- **Fixed by construction:** a lone character is a key, not a search word. `t` matches
+  the three binds that use the T key rather than every description containing a `t`.
+- New transient window (`D-T7-01`), adapter `services/Shortcuts.qml`, IPC
+  `iarch.shortcuts` (`show`, `hide`, `toggle`, `reload`, `status`). A failed read and an
+  empty cheatsheet are drawn differently worded, because they mean opposite things.
+
+## 0.7.5 — installer prompts, and a gate that knows both families
+
+- `fedora_install.sh` had nine bare `read -r -p` prompts, each in a `while true` loop that
+  asked again forever on a closed stdin and never took the default its own text
+  advertised. All nine now go through `lib/iarch-common.sh`, and the installer gained
+  `--yes`, `--help`, a refusal of unknown arguments and a refusal to start without a
+  terminal. Six prompts advertise `no`, and `--yes` takes those rather than answering yes.
+- `install.sh` sources the same library instead of keeping its own copy of the prompt, and
+  prints its three message helpers without a variable in the format string — a package name
+  with a percent sign in it was a formatting error, not text.
+- `tools/preflight.py` gained `--target arch|fedora` and `distro_family`, so a Fedora
+  machine is told to run `fedora_install.sh` rather than that it is not Arch.
+  `fedora_install.sh` runs the same read-only report as its first step and takes
+  `--preflight-only`.
+- **Fixed:** `iarch::ask_choice` re-asked its question as `$1` after shifting its
+  arguments, so a rejected answer got a bare "Please choose one of"; and the `(assumed)`
+  notice went to stderr while the answer it glossed went to stdout, so any wrapper piping
+  stdout lost it. The helper takes the flag word now, and the log says `--yes`.
+- Every line citation into both installers was remapped by diffing two revisions and
+  reading the line each one landed on. Two of them were wrong before the move.
+
+## 0.7.4 — the diagnostics overlay
+
+- The last Part 5 surface: an in-session overlay for `iarch-anim` and `iarch-doctor`. Both
+  answer questions that only mean something next to a live session — did the preset reach
+  the disk, did the compositor accept it, is a second engine running, who holds the
+  notification bus — and both answer to a terminal. 60 tests over two offscreen harnesses.
+- The rule it is built on: a check that did not run is not a check that passed.
+  `iarch-anim` answers `verdict: not-run` when there is no `luac`; `iarch-doctor` answers
+  `searched: false` with a reason when `dbus-send` is absent. Both are drawn as `unknown`
+  with the tool's own words, never as a pass, and `unknown` outranks `ok` in the summary.
+- A non-zero exit is a finding, not a crash. `iarch-doctor shell --json` exits 1 when it
+  has something to report, so the adapter parses stdout whenever it holds JSON and uses
+  the exit code only for the wording.
+- The overlay is not a seventh themed surface. It is a transient window over its own IPC
+  target, `iarch.diagnostics` (`motion`, `shell`, `dismiss`, `status`), so a registry slot
+  left enabled cannot be reopened by `iarch.surface toggle` long after its answer was
+  stale (D-2026-12-DIAG).
+- **Fixed while building it:** a preset that switches some events off was drawn as a
+  warning, which would have made every calm preset look broken — only an all-off list
+  warns now. The dismissal handler never fired, because a signal handler on a derived
+  property is not re-evaluated; it is a timer plus a one-shot guard, so the overlay asks
+  to be dismissed exactly once whichever path arrives.
+- Part 5 is complete: `docs/PART-REPORT-T5.md` records what landed and what is still
+  unproven. `NOT-01` to `NOT-05` stay open as live-session claims.
+
+## 0.7.3 — the dock and both sidebars
+
+- The dock, which `SurfaceHost.qml` has been creating a namespace for since Part 3 while
+  the directory held a README and nothing else. Sized before it is laid out — a `Row`
+  measures after it lays out, so a dock built from one runs off the edge of a narrow
+  display. A narrow screen gets fewer icons rather than smaller ones, a press in the gap
+  between icons is a press on nothing, and a running application with no window count
+  still draws one dot. 26 tests.
+- Both sidebars as grouped rows instead of seven flat label strings on the right and four
+  on the left. One surface serves both, because they differ only in which rows they show.
+  `Unknown`, `Off` and `Unavailable` are three different words, and a muted output says
+  `Muted` rather than `0%`. 27 tests.
+- All six shell namespaces now have a surface with its rules in a tested file.
+
+## 0.7.2 — notifications, the control centre, and four fixed defects
+
+- A notification centre and a control centre, both built the way the OSD was: every rule
+  with a wrong answer that looks like nothing on screen lives in a tested `.js` file and
+  the QML draws the answers. 64 tests.
+- `expireTimeout: -1` means never and `0` means the server did not say; collapsing them
+  loses every notification an application deliberately holds open. A hovered card is
+  excluded inside the expiry rule rather than by cancelling a timer.
+- `Unknown` and `Off` never draw the same. A service that cannot report its state — a
+  Wi-Fi card with no driver — is not a service that is switched off.
+- Control-centre tiles carry a verb from a closed list, never an argument list, and a
+  verb outside the adapter's allowlist cannot be pressed.
+- **Fixed:** `install.sh` never installed `wl-clipboard`, so `cliphist` — a watcher, not
+  a clipboard — had nothing to store and the launcher's `;` mode could never work on a
+  fresh install. `libnotify` was missing for the same kind of reason.
+- **Fixed:** two unused imports, and **the qmllint test listed its files by hand**, so
+  every surface added after it was written went unlinted. It now derives its list from
+  the tree; its first run found an unqualified access and a comment QML parsed as a
+  lint directive.
+- The seven inserted installer lines moved 24 citations, each verified to be a pure
+  shift before it was rewritten. Two citation bugs surfaced while proving that: a
+  reversed range, and a record still naming 1411 for lines that had moved to 1418.
+
+## 0.7.1 — the settings search field
+
+- The settings sidebar gained the search field Part 4 deferred: one index over all
+  fifteen pages (555 rows), ranked by the launcher's own matcher rather than a second
+  one, with a word match outranking a scattered one — `bar` finds the bar now, where a
+  plain subsequence score put a keybinding list first.
+- `Gtk.SearchEntry`, `Gtk.ListBox` and `Gtk.Align` entered `data/design/adwaita.json`
+  with the header each was read from, and Pango got its own introspection entry because
+  it is a separate typelib and not part of Gtk. The record test named all three the
+  moment the code used them.
+- Choosing a result shows the page and presses its sidebar button, so the sidebar's
+  state and the visible page still cannot disagree. Escape clears the field instead of
+  closing the window.
+- 31 tests.
+
+## 0.7.0 — the shared surfaces
+
+- Five bar variants from one implementation of the blocks (`hex`, `pills`, `center`,
+  `wide-stats`, `wide-bell`), with the floating rules, width cap and margins as
+  tested arithmetic in `geometry.js`.
+- A workspace overview: ten tiles, uniformly scaled window rectangles, a search pill,
+  keyboard selection, drag to move a window between workspaces, middle-click to close,
+  and a context menu with a dump/swap workspace chooser. Closing a window that is not
+  focused is **focus, then close** — this Hyprland build has no address-targeted
+  window dispatcher — and the order is asserted through a fake compositor that
+  records every call.
+- A launcher with seven modes behind one router: application search with frequency
+  ranking, a calculator that parses rather than evaluates, unit conversion, a local
+  emoji table, clipboard history through cliphist, web search, and a `>` prefix that
+  only accepts verbs the build actually has.
+- A media dock with the pack's `00:55 / 03:13` readout, the spectrum full width behind
+  the controls, and visibility driven by a rule rather than a timer.
+- One OSD surface for volume, microphone, brightness, caps lock, keyboard layout, the
+  colour picker's result and the screenshot confirmation.
+- The lock screen generated from the active pack: date (the one `cmd[]`, because
+  hyprlock has no `$DATE`), and an avatar or initials validated against the home
+  directory and hyprlock's own record. Authentication stays PAM; nothing here stores
+  a password.
+- A session menu whose destructive actions take two presses, with the confirmation as
+  a state machine that cannot return a runnable destructive action on the first one.
+- Layer rules for every shell surface generated from the pack, with the namespace
+  names read out of `SurfaceHost.qml` so a new surface fails the suite rather than
+  shipping unfrosted.
+- `cliphist` and `hyprpicker` added to the installer from their documented
+  interfaces; `docs/UNVERIFIED.md` TP-21 records that neither was resolved through a
+  package database.
+- 169 new tests across the six surfaces plus 92 for the lock screen; 17 for the
+  layer rules: **2,811 tests, OK, 7 skipped**.
+
+## 0.6.0 — the dynamic shell runs, offscreen
+
+- The shell is now exercised in a real QML engine, headless, as a permanent test
+  layer: all 32 components and 11 motion helpers (56 instances across the states
+  that change a code path), the theme runtime applying a bundle produced by the
+  real CLI helper, and every harness in `tests/qml/`. `pyside6-qmllint` is
+  warning-free across all 46 pure-QtQuick files.
+- Fixed four defects that only a real engine could find: a read-only
+  `implicitWidth` assignment that stopped two dialogs from constructing, a
+  `TodoList` harness calling members its delegate never had, a projection bundle
+  refused because a JSON `[]` crosses into QML as a non-array, and an `Icon`
+  component reading outer ids from inside a `Component`.
+- Added `iarch-shell perf --library`, which measures the component library's load
+  cost (56 instances, ~61 ms, 77 MB) against a budget, and states plainly that the
+  session budget of 3 percent idle CPU and 250 MB is measured against a running
+  shell and remains unverified.
+- Rewrote the Part 2 progress file and report against the tree, replacing an
+  "INCOMPLETE" inventory and 40 appended bullets with one task list and a report
+  that separates what was run from what needs a session. The session guard stays:
+  `WlrLayershell` attached properties cannot be supplied by a pure-QML double, so
+  the shell window is still the one piece that cannot be built without a compositor.
+
 ## 0.5.0 — dynamic theme foundations
 
 - Added a two-engine catalogue, one-shell doctor and rollback-capable shell
@@ -231,7 +497,7 @@ manifest nothing consumed.
   `yay -S`: it lives in `lib/packages.sh:231` and is called from the greeter and icon-theme steps.
   The row now names the four transactions `install.sh` really runs, by line.
 - **A shorthand citation in the greeter record named the wrong line in the wrong file.** The record
-  cites `fedora_install.sh:558-607` for that script's copy of `setup_noctalia_greeter` and then
+  cites `fedora_install.sh:628-677` for that script's copy of `setup_noctalia_greeter` and then
   says, in shorthand, that it is called at `:1037` — which is the line that reports a failed
   core-package transaction. The call is at `:1050`. A bare `:NNNN` is the one citation form
   `tests/test_citations.py` cannot attribute to a file, so both shorthands in that record, this one
@@ -241,7 +507,7 @@ manifest nothing consumed.
   file indexes every finding this repository silences by the line the silence is on, and both of its
   installer numbers were already stale before this pass: the `SC2034` entry named a comment about
   the cursor-theme package in `install.sh` and a closing brace in `fedora_install.sh`, where the two
-  silences really sit at `install.sh:832` and `fedora_install.sh:471`. The reason nothing caught it
+  silences really sit at `install.sh:858` and `fedora_install.sh:541`. The reason nothing caught it
   is the part worth keeping: the file has no suffix in `SCANNED_SUFFIXES` and sits in no directory
   in `SCANNED_ROOTS`, so `tests/test_citations.py` never read it, and a faithful remap then carried
   a wrong number to a new wrong line. It is scanned now, both numbers have an expectation, and

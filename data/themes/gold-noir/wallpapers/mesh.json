@@ -1,0 +1,16 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "schema_version": 1,
+  "id": "gold-noir",
+  "kind": "mesh",
+  "style": "mesh",
+  "seed": 20261213,
+  "colors": [
+    "background",
+    "surface",
+    "surface-high"
+  ],
+  "size": "large",
+  "grain": 0.28,
+  "vignette": 0.5
+}

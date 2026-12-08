@@ -2,13 +2,18 @@
 """Static and optional offscreen validation of the pure QtQuick components."""
 import json
 import os
+import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from tests import test_shell_qml_engine as qml_engine  # noqa: E402  (shared Qt probe)
 COMPONENTS = ROOT / 'iarch/shell/components'
 EXPECTED = {'Avatar', 'CalendarMonth', 'Card', 'Chip', 'ContextMenu', 'CoverArt',
             'Dialog', 'Icon', 'IconButton', 'KeyboardKey', 'Keycap',
@@ -33,6 +38,40 @@ class ComponentTests(unittest.TestCase):
             self.assertIn('C.' + name + ' {', gallery)
         self.assertIn('signal themeRequested(string themeId)', gallery)
         self.assertNotIn('import Quickshell', gallery)
+
+    def test_the_real_gallery_window_builds_and_shows_every_component(self):
+        """The gallery a person opens, not the offscreen one built for tests.
+
+        ``ComponentGallery.qml`` proves the component library builds. It does not
+        prove ``Gallery.qml`` — the window ``iarch-shell gallery`` launches — does,
+        and that file had only ever been read as text. Building it here means a
+        stage that references a type wrongly is caught without a compositor.
+        """
+        if qml_engine.ENGINE_UNAVAILABLE:
+            self.skipTest(qml_engine.ENGINE_UNAVAILABLE)
+        script = """
+import sys
+from PySide6.QtCore import QObject, QUrl
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtQml import QQmlEngine, QQmlComponent
+app = QGuiApplication([])
+engine = QQmlEngine(); engine.addImportPath(sys.argv[1])
+component = QQmlComponent(engine, QUrl.fromLocalFile(sys.argv[2]))
+obj = component.create()
+if obj is None:
+    print(*[e.toString() for e in component.errors()][:6], file=sys.stderr); sys.exit(1)
+print(len(obj.findChildren(QObject)))
+"""
+        result = subprocess.run([sys.executable, '-c', script, str(ROOT / 'tests/qml/stubs'),
+                                 str(ROOT / 'iarch/shell/Gallery.qml')],
+                                capture_output=True, text=True, env=qml_engine.engine_environment(), timeout=120)
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        # Every C.<Name> in Gallery.qml instantiates at least one object, so a
+        # window holding a few hundred is one that built its stages rather than
+        # a title bar and nothing else. The exact number is not asserted: a layout
+        # change is not a regression.
+        objects = int(result.stdout.strip().splitlines()[-1])
+        self.assertGreater(objects, 32 * 4, f'only {objects} objects: the gallery stages did not build')
 
     def test_gallery_includes_accessible_control_states(self):
         gallery = (ROOT / 'iarch/shell/Gallery.qml').read_text()
@@ -76,9 +115,23 @@ class ComponentTests(unittest.TestCase):
 
     def test_surface_host_has_six_lazy_loaders_and_stays_guarded(self):
         host = (ROOT / 'iarch/shell/services/SurfaceHost.qml').read_text()
-        for name in ('bar', 'overview', 'sidebar-right', 'sidebar-left', 'dock', 'osk'):
-            self.assertIn('root.shown("' + name + '")', host)
-        self.assertEqual(host.count('activeAsync:'), 6)
+        # Every one of the six surfaces has a loader, and every loader is gated
+        # by the same visibility predicate. The property asserted here is that
+        # the six names are present and no surface is left without a loader --
+        # not the spelling of one call, which moved into syncAll()/loaded() when
+        # the destroy-on-close path was fixed.
+        loaders = re.findall(r'LazyLoader \{\s*SurfaceWindow \{ surfaceName: "([a-z-]+)"', host)
+        self.assertEqual(sorted(loaders), ['bar', 'dock', 'osk', 'overview',
+                                           'sidebar-left', 'sidebar-right'])
+        for name in loaders:
+            self.assertIn('syncLoader(' + name.replace('-', '_') + 'Loader', host)
+        self.assertIn('registry.surfaces[name] && registry.surfaces[name].available', host)
+        # Six loaders, each switched asynchronously. `activeAsync` is a
+        # LazyLoader property, so it appears in each loader's body rather
+        # than once per syncLoader call.
+        self.assertEqual(host.count('LazyLoader {'), 6)
+        self.assertEqual(host.count('activeAsync:'), 0)
+        self.assertIn('if (shown(name)) loader.activeAsync = true', host)
         shell = (ROOT / 'iarch/shell/shell.qml').read_text()
         core = (ROOT / 'iarch/shell/ShellCore.qml').read_text()
         self.assertIn('IARCH_SHELL_SKELETON_NOT_READY', shell)
@@ -92,11 +145,51 @@ class ComponentTests(unittest.TestCase):
                       'No media player', 'CPU unavailable', 'Tasks unavailable'):
             self.assertIn(label, view)
         core = (ROOT / 'iarch/shell/ShellCore.qml').read_text()
-        for snippet in ('active: shell.shown("sidebar-right")',
-                        'active: shell.shown("bar") || shell.shown("sidebar-right")',
-                        'active: shell.shown("sidebar-left")'):
-            self.assertIn(snippet, core)
+        # Visibility-gated demand, asserted by behaviour rather than by the text
+        # of one line: every `active:` expression in ShellCore must be a call to
+        # shell.shown()/shell.barNeeds(), so a service cannot start polling just
+        # because the object exists.
+        # A plain Binding also has an `active:`, so the bindings are removed
+        # before the services are read. Two documented exceptions:
+        #   * the notification server, opt-in by environment rather than by a
+        #     visible surface;
+        #   * the two on-demand overlays, created while they are showing -- the
+        #     diagnostics report and the Super+H shortcut map. Neither polls:
+        #     each adapter holds one Process, started only by an IPC call or a
+        #     key, and the overlay's own state is what makes the window exist.
+        body = re.sub(r'property var \w+: Binding \{[^}]*\}', '', core)
+        actives = re.findall(r'\bactive:\s*([^\n]+)', body)
+        polling = [line for line in actives
+                   if 'IARCH_ENABLE_NOTIFICATIONS' not in line
+                   and 'diagnosticsService.report' not in line
+                   and 'shortcutsService.open' not in line]
+        self.assertGreaterEqual(len(polling), 15)
+        for expression in polling:
+            self.assertRegex(expression, r'^shell\.(shown|barNeeds)\("',
+                             'a service is active without a visible consumer: ' + expression)
+        for surface in ('sidebar-right', 'sidebar-left', 'dock', 'overview'):
+            self.assertTrue(any('shown("%s")' % surface in line for line in polling),
+                            'no service is gated on the %s surface' % surface)
         self.assertIn('IARCH_SHELL_SKELETON_NOT_READY', (ROOT / 'iarch/shell/shell.qml').read_text())
+
+    def test_the_shortcut_adapter_is_never_polled_either(self):
+        """The map is read when Super+H is pressed, not on a timer."""
+        adapter = (ROOT / 'iarch/shell/services/Shortcuts.qml').read_text(encoding='utf-8')
+        self.assertNotRegex(adapter, r'(?m)^\s*active:')
+        self.assertEqual(1, adapter.count('Timer {'))
+        self.assertEqual(1, adapter.count('Process {'))
+        self.assertIn('target: "iarch.shortcuts"', adapter)
+        self.assertIn('iarch-cheatsheet', adapter)
+
+    def test_the_diagnostics_adapter_starts_nothing_by_itself(self):
+        """The overlay is asked for, never polled: no `active:`, no running timer at rest."""
+        adapter = (ROOT / 'iarch/shell/services/Diagnostics.qml').read_text(encoding='utf-8')
+        self.assertNotRegex(adapter, r'(?m)^\s*active:')
+        # The one Timer starts in ask() and stops on a reply, a timeout or a dismissal.
+        self.assertEqual(adapter.count('Timer {'), 1)
+        self.assertIn('timeout.start()', adapter)
+        self.assertIn('timeout.stop()', adapter)
+        self.assertIn('target: "iarch.diagnostics"', adapter)
 
     def test_preview_panes_do_not_mutate_the_source(self):
         node = shutil.which('node')
@@ -139,7 +232,14 @@ if (withPreviewPanes(null) !== null) throw Error('invalid input');
         self.assertIn('Number.isInteger(id)', requests)
         self.assertIn('Array.from(workspaces).find(', requests)
         self.assertIn('workspace.activate()', service)
-        self.assertNotIn('Hyprland.dispatch', service)
+        # No user-supplied text reaches a dispatcher, and the two fixed
+        # grammar strings are the only ones sent. A tracked workspace and a
+        # tracked toplevel are activated through their own model handles. (This
+        # used to assert no Hyprland.dispatch at all, which the fixed requests
+        # below legitimately use.)
+        self.assertEqual(re.findall(r'Hyprland\.dispatch\((.*?)\)$', service, re.M),
+                         ['"workspace " + String(id)', '"togglespecialworkspace"'])
+        self.assertIn('window.wayland.activate()', service)
         self.assertIn('OverviewContent {', (ROOT / 'iarch/shell/services/SurfaceContent.qml').read_text())
 
     def test_workspace_request_only_resolves_current_tracked_objects(self):
@@ -192,8 +292,16 @@ selected.activate(); if(n !== 1) throw Error('activation');
                         'id: bluetooth; active: shell.shown("sidebar-right")',
                         'id: compositor; active: shell.shown("overview")'):
             self.assertIn(snippet, core)
-        for snippet in ('Components.Spectrum {', 'root.brightnessLabel', 'root.bluetoothLabel', 'root.workspaceLabel'):
+        # The pane used to draw these as flat label strings; it now hands the services
+        # to the tested surfaces, so what must hold is that the pane still consumes them
+        # and that the placeholder Repeater is left with only the two rows that have no
+        # surface of their own yet.
+        for snippet in ('Components.Spectrum {', 'root.workspaceLabel',
+                        'SidebarSurface.PureSidebar {', 'DockSurface.PureDock {',
+                        'Notifications.PureNotificationCentre {'):
             self.assertIn(snippet, view)
+        self.assertNotIn('root.brightnessLabel', view.split('Repeater {')[-1],
+                         'a label string reached the placeholder Repeater')
 
     def test_asynchronous_helpers_have_bounded_requests_and_deferred_failure(self):
         services = ROOT / 'iarch/shell/services'
@@ -203,8 +311,16 @@ selected.activate(); if(n !== 1) throw Error('activation');
             self.assertIn('Qt.callLater', text)
             self.assertIn('onExited:', text)
             if name != 'ThemeBridge.qml':
+                # One request at a time, and a stopped reader is reported as an
+                # unavailable value rather than as silence. The second half was
+                # asserted as one adjacent statement; the reader grew a draining
+                # flag since (to stop a restart racing a shutdown), so the
+                # contract is checked as the two facts it is made of: the entry
+                # guard, and a failure path that clears availability.
                 self.assertIn('!inFlight && !reader.running', text)
-                self.assertIn('reader.running = false; available = false;', text)
+                self.assertIn('function refresh()', text)
+                self.assertRegex(text, r'(available = false[^\n]*error =|error = [^\n]*Unable to start)',
+                                 name + ' lost its deferred failure path')
         for name in ('Sounds.qml', 'Notifications.qml'):
             self.assertIn('Qt.callLater', (services / name).read_text())
         notifications = (services / 'Notifications.qml').read_text()
@@ -220,7 +336,12 @@ selected.activate(); if(n !== 1) throw Error('activation');
         self.assertIn('generation !== root.readGeneration', brightness)
         self.assertIn('generation !== root.writeGeneration', brightness)
         bridge = (services / 'ThemeBridge.qml').read_text()
-        self.assertIn('state === "pending" || worker.running', bridge)
+        # Refusing a second request while one is in flight. The guard has
+        # grown a draining flag and a theme-id shape check since it was
+        # written; asserted as the two conditions it still requires.
+        self.assertIn('state === "pending"', bridge)
+        self.assertIn('worker.running', bridge)
+        self.assertRegex(bridge, r'state === "pending"[^\n]*draining[^\n]*worker\.running')
         self.assertIn('output.text.length > 1048576', bridge)
         self.assertIn('root.runtime.ready && root.helper', bridge)
 
@@ -233,7 +354,11 @@ selected.activate(); if(n !== 1) throw Error('activation');
                         'root.style !== "slide"', 'root.progress = 1'):
             self.assertIn(snippet, entrance)
         self.assertIn('SurfaceEntrance {', window)
-        self.assertIn('edge: root.configuration.position', window)
+        # The entrance takes the *resolved* edge. A pack may name position
+        # "center" (valid for a floating window, not for a layer edge), so
+        # SurfaceWindow maps it before handing the edge to the motion.
+        self.assertIn('edge: root.edge', window)
+        self.assertIn("configuration.position === \"center\" ? \"top\"", window)
 
     def test_motion_inventory_and_clock(self):
         names = {p.stem for p in (COMPONENTS / 'motion').glob('*.qml')}
@@ -249,26 +374,64 @@ selected.activate(); if(n !== 1) throw Error('activation');
             self.assertIn('easing.type: Runtime.Theme.easing', (COMPONENTS / 'motion' / (name + '.qml')).read_text())
 
     def test_qmllint_when_available(self):
-        tool = shutil.which('pyside6-qmllint') or shutil.which('qmllint')
-        if tool is None:
-            self.skipTest('qmllint is not installed')
-        paths = sorted(COMPONENTS.rglob('*.qml')) + [ROOT / 'iarch/shell/services/Clock.qml',
-                ROOT / 'iarch/shell/services/SurfaceContent.qml', ROOT / 'iarch/shell/services/ServiceControls.qml',
-                ROOT / 'iarch/shell/runtime/ThemeRuntime.qml', ROOT / 'iarch/shell/runtime/SurfaceRegistry.qml',
-                ROOT / 'iarch/shell/Gallery.qml']
-        result = subprocess.run([tool, '-W', '0', *map(str, paths)], capture_output=True, text=True, timeout=30)
+        """Every pure-QtQuick file lints clean under a real Qt linter.
+
+        The linter is invoked through ``qml_engine.qmllint``, which supplies the
+        interpreter that can import PySide6 and turns each warning level on by
+        name. The previous form passed ``-W 0``, a switch Qt 6.5 removed, so the
+        test could only ever pass by finding no linter at all.
+        """
+        # Every file that can be linted, found rather than listed. The previous form
+        # named the files by hand, which meant a surface added later was never linted:
+        # the notification and control centres both had findings the suite did not see.
+        # An adapter is skipped for the one reason that is real -- it imports a
+        # Quickshell module, which does not resolve without a compositor -- and the
+        # reason is checked in the file rather than trusted by its name.
+        adapters = []
+        paths = []
+        for path in sorted(ROOT.glob('iarch/shell/**/*.qml')):
+            text = path.read_text(encoding='utf-8')
+            # Two reasons a file cannot be linted without a compositor, both checked
+            # in the file rather than assumed from its name. An adapter imports a
+            # Quickshell module; a session entry point instantiates ShellCore, whose
+            # root is a WlrLayershell and resolves only with Quickshell loaded.
+            if 'import Quickshell' in text or 'ShellCore' in text or 'ShellRoot' in text:
+                adapters.append(path)
+                continue
+            paths.append(path)
+        # The harnesses are pure QML too, and two of them carried findings the suite
+        # never looked at. Same rule: a harness that instantiates ShellCore is skipped.
+        for path in sorted((ROOT / 'tests' / 'qml').glob('*.qml')):
+            text = path.read_text(encoding='utf-8')
+            if 'import Quickshell' in text or 'ShellCore' in text or 'ShellRoot' in text:
+                adapters.append(path)
+                continue
+            paths.append(path)
+        self.assertTrue(paths, 'no lintable QML was found, which would make this vacuous')
+        self.assertTrue(adapters, 'every shell file linted, so no adapter was identified')
+        # The shell's own files are held to every warning. The harnesses are not, for
+        # one rule: they reach their view through Component.createObject, which the
+        # linter types as plain QObject, so every property and signal the harness then
+        # touches reads as missing. That rule is disabled for them and nothing else is,
+        # so a harness that tripped a real rule still fails here.
+        shell = [path for path in paths if 'iarch' in path.parts]
+        harnesses = [path for path in paths if path not in shell]
+        self.assertTrue(shell and harnesses, 'the two halves of the lint set are both non-empty')
+        result = qml_engine.qmllint(shell)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        # Singleton files linted directly do not resolve their own qmldir; ignore
+        result = qml_engine.qmllint(['--missing-property', 'disable', *harnesses])
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        # A singleton linted directly does not resolve its own qmldir; ignore
         # only that import warning while keeping all other warnings fatal.
-        result = subprocess.run([tool, '-W', '0', '--import', 'disable',
-                                 str(ROOT / 'iarch/shell/runtime/Theme.qml')],
-                                capture_output=True, text=True, timeout=30)
+        result = qml_engine.qmllint(['--import', 'disable', ROOT / 'iarch/shell/runtime/Theme.qml'])
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_offscreen_load_when_qt_runtime_available(self):
-        env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QSG_RHI_BACKEND='software')
-        probe = subprocess.run(['python3', '-c', 'from PySide6.QtGui import QGuiApplication'],
-                               capture_output=True, text=True, env=env, timeout=20)
+        env = qml_engine.engine_environment()
+        if qml_engine.ENGINE_UNAVAILABLE:
+            self.skipTest(qml_engine.ENGINE_UNAVAILABLE)
+        probe = subprocess.run([sys.executable, '-c', 'from PySide6.QtGui import QGuiApplication'],
+                               capture_output=True, text=True, env=env, timeout=60)
         if probe.returncode:
             self.skipTest('PySide6 or native Qt runtime libraries unavailable')
         script = '''
@@ -287,7 +450,7 @@ for p in sorted(Path(sys.argv[1]).rglob("*.qml")) + [Path(p) for p in sys.argv[2
         sys.exit(1)
     obj.deleteLater()
 '''
-        result = subprocess.run(['python3', '-c', script, str(COMPONENTS), str(ROOT / 'iarch/shell/Gallery.qml'),
+        result = subprocess.run([sys.executable, '-c', script, str(COMPONENTS), str(ROOT / 'iarch/shell/Gallery.qml'),
                                  str(ROOT / 'iarch/shell/services/SurfaceContent.qml'),
                                  str(ROOT / 'iarch/shell/services/ServiceControls.qml'),
                                  str(ROOT / 'iarch/shell/services/SurfaceEntrance.qml')], capture_output=True,
@@ -295,14 +458,12 @@ for p in sorted(Path(sys.argv[1]).rglob("*.qml")) + [Path(p) for p in sys.argv[2
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_offscreen_theme_runtime_atomic_swap_when_qt_available(self):
-        env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QSG_RHI_BACKEND='software')
-        probe = subprocess.run(['python3', '-c', 'from PySide6.QtGui import QGuiApplication'],
-                               capture_output=True, text=True, env=env, timeout=20)
-        if probe.returncode:
-            self.skipTest('PySide6 or native Qt runtime libraries unavailable')
+        env = qml_engine.engine_environment()
+        if qml_engine.ENGINE_UNAVAILABLE:
+            self.skipTest(qml_engine.ENGINE_UNAVAILABLE)
         with tempfile.TemporaryDirectory() as temporary:
             env.update(HOME=temporary, IARCH_CONFIG_DIR=str(Path(temporary) / 'config'))
-            projection = subprocess.run(['python3', str(ROOT / 'iarch/cli/shell_projection.py'), '--reference-preview'],
+            projection = subprocess.run([sys.executable, str(ROOT / 'iarch/cli/shell_projection.py'), '--reference-preview'],
                                         capture_output=True, text=True, env=env, timeout=30)
             self.assertEqual(projection.returncode, 0, projection.stderr)
             qml = '''import QtQuick
@@ -349,7 +510,7 @@ bundle['surfaces']['bar']['enabled'] = False
 assert not obj.apply(json.dumps(bundle))
 assert obj.property('background').name() == '#456789' and obj.barVisible()
 '''
-            result = subprocess.run(['python3', '-c', script, qml, projection.stdout],
+            result = subprocess.run([sys.executable, '-c', script, qml, projection.stdout],
                                     capture_output=True, text=True, env=env, timeout=60)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 

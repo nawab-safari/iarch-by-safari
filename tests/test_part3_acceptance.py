@@ -73,6 +73,7 @@ PAYLOAD_RECORDS = {
     ".config/hypr/startup.lua": "data/design/startup.json",
     ".config/hypr/monitors.lua": "data/design/monitors.json",
     ".config/hypr/hyprlock.conf": "data/design/hyprlock.json",
+    ".config/hypr/generated/layer_rules.lua": "data/themes/dynamic-reference/hypr.json",
     ".config/hypr/hypridle.conf": "data/design/hyprlock.json",
     ".config/noctalia/config.toml": "data/design/noctalia.json",
     ".config/Kvantum/kvantum.kvconfig": "data/design/kvantum.json",

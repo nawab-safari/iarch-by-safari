@@ -3,7 +3,6 @@
 // the helper revalidates the entry before starting it. UNTESTED-LIVE.
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Controls
 import "../components" as C
 import "../runtime" as Runtime
 

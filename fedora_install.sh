@@ -15,6 +15,70 @@ fi
 IARCH_PRODUCT_NAME=${IARCH_PRODUCT_NAME:-iArch by Safari}
 IARCH_PRODUCT_TAGLINE=${IARCH_PRODUCT_TAGLINE:-Glass Hyprland desktop session for Arch Linux and Fedora}
 
+# --- Arguments ---
+#
+# The same two switches `install.sh` takes, because a second installer with a
+# different vocabulary is a second installer nobody remembers. `--yes` takes the
+# default each prompt advertises -- not "yes to everything" -- and `--help` is
+# here so an unknown argument has something to point at.
+ASSUME_YES=0
+PREFLIGHT_ONLY=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --yes|-y) ASSUME_YES=1; shift ;;
+        --preflight-only) PREFLIGHT_ONLY=1; shift ;;
+        --help|-h)
+            cat <<USAGE
+Usage: sudo ./fedora_install.sh [--yes] [--preflight-only] [--help]
+
+  --yes             Take the default each prompt advertises and ask nothing.
+  --preflight-only  Print the read-only hardware and environment report from
+                    tools/preflight.py and exit. Needs no root, changes nothing.
+  --help            This text.
+
+Without --yes this installer needs a terminal to ask its questions on. It
+refuses to start without one rather than reading answers from a pipe.
+USAGE
+            exit 0
+            ;;
+        *)
+            echo "ERROR: unknown argument '$1'." >&2
+            echo "Usage: sudo ./fedora_install.sh [--yes] [--help]" >&2
+            exit 2
+            ;;
+    esac
+done
+
+# The one place this installer's helpers live. It is sourced rather than copied
+# so the prompt behaviour below is the same code `install.sh` runs, not a
+# second implementation that drifts from it (INS-09).
+if [ ! -f "$SCRIPT_DIR/lib/iarch-common.sh" ]; then
+    echo "ERROR: lib/iarch-common.sh is missing; this checkout is incomplete." >&2
+    exit 1
+fi
+# shellcheck source=lib/iarch-common.sh
+if ! . "$SCRIPT_DIR/lib/iarch-common.sh"; then
+    echo "ERROR: lib/iarch-common.sh could not be loaded." >&2
+    exit 1
+fi
+if [[ ${ASSUME_YES:-0} == 1 ]]; then
+    # Read by lib/iarch-common.sh, which is sourced above this line.
+    # shellcheck disable=SC2034
+    IARCH_ASSUME_YES=1
+fi
+
+# One question, one answer, always. `y`, `Y`, `yes` and `YES` are yes and
+# everything else -- including an empty line -- is the default the prompt
+# advertises, so the answer a person typed is the only thing that changes it.
+ask_yes_no() {
+    local prompt=$1 default=$2 answer
+    answer=$(iarch::ask_default "$prompt" "$default" --yes)
+    case "$answer" in
+        y|Y|yes|YES) printf 'yes\n' ;;
+        *) printf 'no\n' ;;
+    esac
+}
+
 print_product_banner() {
     echo ""
     echo "  ${IARCH_PRODUCT_NAME}"
@@ -36,6 +100,61 @@ append_unique_package() {
     package_list+=("$package")
 }
 
+# The read-only report, before the root check and before the first prompt. It is
+# the same tool the Arch installer runs: it answers "is this a Fedora machine"
+# from ID and ID_LIKE rather than from the name, and its findings name only the
+# package manager that applies here.
+if [ "$PREFLIGHT_ONLY" -eq 1 ]; then
+    if ! command -v python3 >/dev/null 2>&1; then
+        echo "ERROR: python3 is not installed and the report needs it." >&2
+        exit 127
+    fi
+    if [ ! -f "$SCRIPT_DIR/tools/preflight.py" ]; then
+        echo "ERROR: tools/preflight.py is missing; this checkout is incomplete." >&2
+        exit 2
+    fi
+    python3 "$SCRIPT_DIR/tools/preflight.py" --target fedora
+    exit $?
+fi
+
+# The report as a step a person watches: one verdict, and a failure that stops
+# the run here rather than after eight package transactions. It runs as root
+# because the report it reads is written under the session user's home and the
+# Arch installer records it in its manifest; running the tool itself needs
+# nothing, which is why --preflight-only exists above.
+FEDORA_PREFLIGHT_REPORT="$HOME/.iarch-fedora-preflight.json"
+run_preflight_report() {
+    if ! command -v python3 >/dev/null 2>&1; then
+        echo "Warning: python3 is not installed, so the read-only report was skipped."
+        return 0
+    fi
+    if [ ! -f "$SCRIPT_DIR/tools/preflight.py" ]; then
+        echo "Warning: tools/preflight.py is missing from this checkout; the report was skipped."
+        return 0
+    fi
+    echo ""
+    echo "--- Preflight report ---"
+    python3 "$SCRIPT_DIR/tools/preflight.py" --json --target fedora > "$FEDORA_PREFLIGHT_REPORT"
+    local findings
+    findings="$(python3 "$SCRIPT_DIR/tools/preflight.py" --blockers --target fedora \
+                --from-report "$FEDORA_PREFLIGHT_REPORT")"
+    local status=$?
+    if [ -n "$findings" ]; then
+        printf '%s\n' "$findings" | while IFS= read -r line; do
+            case "$line" in
+                'BLOCKER: '*) echo "  Failed: ${line#BLOCKER: }" ;;
+                'WARN: '*)    echo "  Warning: ${line#WARN: }" ;;
+                *)            echo "  $line" ;;
+            esac
+        done
+    fi
+    if [ "$status" -ne 0 ]; then
+        echo "ERROR: this machine cannot run the steps that follow, and the lines above say why."
+        echo "       The report is at $FEDORA_PREFLIGHT_REPORT"
+        exit 1
+    fi
+}
+
 # Ensure running as root before collecting interactive input.
 if [[ $EUID -ne 0 ]]; then
     echo "This script must be run as root." >&2
@@ -47,46 +166,42 @@ if ! command -v dnf >/dev/null 2>&1; then
     exit 1
 fi
 
+# The report says whether this is Fedora at all, before anything is fetched.
+run_preflight_report
+
+# A run whose stdin is not a terminal has nobody to answer its questions, so it
+# is refused before the first prompt rather than taking every default silently.
+# --yes is the way to say that is what you want, which is why the refusal names
+# it. `install.sh` has refused this way since the installer-safety pass; this is
+# the same rule on the second installer (INS-09).
+if [[ ! -t 0 && ${ASSUME_YES:-0} != 1 ]]; then
+    echo "ERROR: no terminal to ask questions on." >&2
+    echo "Re-run with --yes to take the default each prompt advertises, or from a terminal." >&2
+    exit 1
+fi
+
 # --- Pre-flight confirmation ---
 print_product_banner
 echo "This script installs the ${IARCH_PRODUCT_NAME} dotfiles for Hyprland on Fedora. Use at your own risk."
-while true; do
-    read -r -p "Would you like to proceed? (y/n): " proceed
-    case "$proceed" in
-        y|Y|yes|YES)
-            echo "Great! Proceeding with installation..."
-            break
-            ;;
-        n|N|no|NO)
-            echo "Fair enough, Have a nice day."
-            exit 0
-            ;;
-        *)
-            echo "Please answer 'y' or 'n'."
-            ;;
-    esac
-done
+# The default is no: this prompt precedes every privileged step, and reading
+# nothing must not mean "go ahead". That is also what `--yes` takes here, which
+# is why the flag is documented as *the advertised default* rather than as yes.
+if [[ $(ask_yes_no "Would you like to proceed? (y/n): " n) == yes ]]; then
+    echo "Great! Proceeding with installation..."
+else
+    echo "Fair enough, Have a nice day."
+    exit 0
+fi
 
 INSTALL_NVIDIA_OPTIONAL=0
-while true; do
-    echo ""
-    read -r -p "Are you using an Nvidia GPU? (y/n): " nvidia_choice
-    case "$nvidia_choice" in
-        y|Y|yes|YES)
-            INSTALL_NVIDIA_OPTIONAL=1
-            echo "Nvidia-specific Hyprland options will be enabled."
-            break
-            ;;
-        n|N|no|NO)
-            INSTALL_NVIDIA_OPTIONAL=0
-            echo "Skipping Nvidia-specific Hyprland options."
-            break
-            ;;
-        *)
-            echo "Please answer 'y' or 'n'."
-            ;;
-    esac
-done
+echo ""
+if [[ $(ask_yes_no "Are you using an Nvidia GPU? (y/n): " n) == yes ]]; then
+    INSTALL_NVIDIA_OPTIONAL=1
+    echo "Nvidia-specific Hyprland options will be enabled."
+else
+    INSTALL_NVIDIA_OPTIONAL=0
+    echo "Skipping Nvidia-specific Hyprland options."
+fi
 
 echo "Enabling COPR repository: lionheartp/Hyprland..."
 if ! dnf -y copr enable lionheartp/Hyprland; then
@@ -138,66 +253,48 @@ FLATPAK_OPTIONAL_PACKAGES=(
 )
 
 INSTALL_FLATPAK_OPTIONAL_PACKAGES=0
-while true; do
-    echo ""
-    echo "Optional Flatpak packages:"
-    for flatpak_package in "${FLATPAK_OPTIONAL_PACKAGES[@]}"; do
-        echo "  - $flatpak_package"
-    done
-    read -r -p "Do you want to install optional Flatpak packages? (y/n): " flatpak_choice
-    case "$flatpak_choice" in
-        y|Y|yes|YES)
-            INSTALL_FLATPAK_OPTIONAL_PACKAGES=1
-            echo "Optional Flatpak packages will be installed."
-            break
-            ;;
-        n|N|no|NO)
-            INSTALL_FLATPAK_OPTIONAL_PACKAGES=0
-            echo "Skipping optional Flatpak packages."
-            break
-            ;;
-        *)
-            echo "Please answer 'y' or 'n'."
-            ;;
-    esac
+echo ""
+echo "Optional Flatpak packages:"
+for flatpak_package in "${FLATPAK_OPTIONAL_PACKAGES[@]}"; do
+    echo "  - $flatpak_package"
 done
+if [[ $(ask_yes_no "Do you want to install optional Flatpak packages? (y/n): " n) == yes ]]; then
+    INSTALL_FLATPAK_OPTIONAL_PACKAGES=1
+    echo "Optional Flatpak packages will be installed."
+else
+    INSTALL_FLATPAK_OPTIONAL_PACKAGES=0
+    echo "Skipping optional Flatpak packages."
+fi
 
 # --- Browser selection ---
 BROWSER_CHOICE="none"
-while true; do
-    echo ""
-    echo "Browser setup option:"
-    echo "  0. Skip browser installation"
-    echo "  1. Firefox"
-    echo "  2. Brave"
-    echo "  3. Vivaldi"
-    read -r -p "Choose browser option (0-3): " browser_choice
-    case "$browser_choice" in
-        0|"")
-            BROWSER_CHOICE="none"
-            echo "Skipping browser installation."
-            break
-            ;;
-        1)
-            BROWSER_CHOICE="firefox"
-            echo "Firefox will be installed."
-            break
-            ;;
-        2)
-            BROWSER_CHOICE="brave"
-            echo "Brave will be installed."
-            break
-            ;;
-        3)
-            BROWSER_CHOICE="vivaldi"
-            echo "Vivaldi will be installed."
-            break
-            ;;
-        *)
-            echo "Please enter 0, 1, 2 or 3."
-            ;;
-    esac
-done
+echo ""
+echo "Browser setup option:"
+echo "  0. Skip browser installation"
+echo "  1. Firefox"
+echo "  2. Brave"
+echo "  3. Vivaldi"
+# The default is 0, and `ask_choice` refuses anything outside the list, so an
+# answer nobody meant cannot install a browser and an empty line skips one.
+browser_choice=$(iarch::ask_choice "Choose browser option (0-3): " 0 0 1 2 3)
+case "$browser_choice" in
+    0)
+        BROWSER_CHOICE="none"
+        echo "Skipping browser installation."
+        ;;
+    1)
+        BROWSER_CHOICE="firefox"
+        echo "Firefox will be installed."
+        ;;
+    2)
+        BROWSER_CHOICE="brave"
+        echo "Brave will be installed."
+        ;;
+    3)
+        BROWSER_CHOICE="vivaldi"
+        echo "Vivaldi will be installed."
+        ;;
+esac
 
 echo "Installing Noctalia Hyprland meta package..."
 if ! dnf in noctalia-hyprland-meta -y; then
@@ -241,78 +338,51 @@ fi
 
 # --- Gaming package selection ---
 INSTALL_GAMING_PACKAGES=0
-while true; do
-    echo ""
-    read -r -p "Do you want to install gaming packages (steam, mangohud, wine, winetricks)? (y/n): " gaming_choice
-    case "$gaming_choice" in
-        y|Y|yes|YES)
-            INSTALL_GAMING_PACKAGES=1
-            echo "Gaming packages will be installed."
-            break
-            ;;
-        n|N|no|NO)
-            INSTALL_GAMING_PACKAGES=0
-            echo "Skipping gaming package installation."
-            break
-            ;;
-        *)
-            echo "Please answer 'y' or 'n'."
-            ;;
-    esac
-done
+echo ""
+if [[ $(ask_yes_no "Do you want to install gaming packages (steam, mangohud, wine, winetricks)? (y/n): " n) == yes ]]; then
+    INSTALL_GAMING_PACKAGES=1
+    echo "Gaming packages will be installed."
+else
+    INSTALL_GAMING_PACKAGES=0
+    echo "Skipping gaming package installation."
+fi
 
 # --- Bluetooth package selection ---
 INSTALL_BLUETOOTH_PACKAGES=0
-while true; do
-    echo ""
-    read -r -p "Do you want to install Bluetooth packages and enable the Bluetooth service? (y/n): " bluetooth_choice
-    case "$bluetooth_choice" in
-        y|Y|yes|YES)
-            INSTALL_BLUETOOTH_PACKAGES=1
-            echo "Bluetooth packages will be installed and service will be enabled."
-            break
-            ;;
-        n|N|no|NO)
-            INSTALL_BLUETOOTH_PACKAGES=0
-            echo "Skipping Bluetooth package installation and service."
-            break
-            ;;
-        *)
-            echo "Please answer 'y' or 'n'."
-            ;;
-    esac
-done
+echo ""
+# Enabling a system service is a change with a life of its own, so the default
+# is no: an installer that starts Bluetooth because nobody was reading has made
+# a decision that outlasts the install.
+if [[ $(ask_yes_no "Do you want to install Bluetooth packages and enable the Bluetooth service? (y/n): " n) == yes ]]; then
+    INSTALL_BLUETOOTH_PACKAGES=1
+    echo "Bluetooth packages will be installed and service will be enabled."
+else
+    INSTALL_BLUETOOTH_PACKAGES=0
+    echo "Skipping Bluetooth package installation and service."
+fi
 
 # --- Audio mode selection ---
 AUDIO_MODE="easyeffects"
-while true; do
-    echo ""
-    echo "Audio setup option:"
-    echo "  0. Skip EasyEffects and Dolby setup"
-    echo "  1. EasyEffects (default)"
-    echo "  2. Dolby Atmos support"
-    read -r -p "Choose audio option (0-2): " audio_choice
-    case "$audio_choice" in
-        0)
-            AUDIO_MODE="none"
-            echo "Skipping EasyEffects and Dolby setup."
-            break
-            ;;
-        1|"")
-            AUDIO_MODE="easyeffects"
-            echo "Using EasyEffects setup."
-            break
-            ;;
-        2)
-            AUDIO_MODE="dolby"
-            echo "Dolby Atmos profile will be applied after installation."
-            break
-            ;;
-        *)
-            echo "Please enter 0, 1 or 2."
-            ;;
-    esac
-done
+echo ""
+echo "Audio setup option:"
+echo "  0. Skip EasyEffects and Dolby setup"
+echo "  1. EasyEffects (default)"
+echo "  2. Dolby Atmos support"
+audio_choice=$(iarch::ask_choice "Choose audio option (0-2): " 1 0 1 2)
+case "$audio_choice" in
+    0)
+        AUDIO_MODE="none"
+        echo "Skipping EasyEffects and Dolby setup."
+        ;;
+    1)
+        AUDIO_MODE="easyeffects"
+        echo "Using EasyEffects setup."
+        ;;
+    2)
+        AUDIO_MODE="dolby"
+        echo "Dolby Atmos profile will be applied after installation."
+        ;;
+esac
 
 # Define the list of core packages to install using dnf.
 # Some packages are provided by COPR or third-party repositories.
@@ -1014,9 +1084,13 @@ copy_backup_configs() {
     fi
     
     echo "Found backup configs at: $config_source"
-    read -r -p "Do you want to restore config files from backup? (y/N): " backup_response
-    
-    if [[ "$backup_response" =~ ^([yY][eE][sS]|[yY])$ ]]; then
+    # The default is no, and it is the default `--yes` takes too: restoring a
+    # backup writes over a configuration tree, which is not something to do
+    # because nobody was at the keyboard.
+    local backup_response
+    backup_response=$(ask_yes_no "Do you want to restore config files from backup? (y/N): " n)
+
+    if [[ "$backup_response" == yes ]]; then
         echo "Copying config files from backup to $CONFIG_DIR..."
         cp -rf "$config_source"/* "$CONFIG_DIR"/
         
@@ -1189,24 +1263,19 @@ post_install_hyprland_checks
 sudo -u "$ACTUAL_USER" xdg-mime default thunar.desktop inode/directory
 sudo -u "$ACTUAL_USER" xdg-mime default thunar.desktop application/x-gnome-saved-search
 
-# Reboot confirmation
+# Reboot confirmation.
+#
+# It used to be a `while true` loop that asked again after a `no` and forever
+# after an answer it did not recognise -- and on a closed stdin `read` returns
+# at once with an empty answer, so an unattended run spun here until somebody
+# killed it. One question now, one default, and `no` ends the run with the
+# instruction printed instead of asking the same thing again.
 echo ""
 echo "Installation complete! Time to reboot."
-while true; do
-    read -r -p "Would you like to reboot now? (y/n): " reboot_choice
-    case "$reboot_choice" in
-        y|Y|yes|YES)
-            echo "Rebooting now..."
-            sudo reboot now
-            break
-            ;;
-        n|N|no|NO)
-            echo ""
-            echo "Installation complete! Time to reboot."
-            ;;
-        *)
-            echo "Please answer 'y' or 'n'."
-            ;;
-    esac
-done
+if [[ $(ask_yes_no "Would you like to reboot now? (y/n): " n) == yes ]]; then
+    echo "Rebooting now..."
+    sudo reboot now
+else
+    echo "Not rebooting. Run 'sudo reboot' when you are ready."
+fi
 

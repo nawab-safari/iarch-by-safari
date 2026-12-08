@@ -273,6 +273,45 @@ class ThemeRenderers(unittest.TestCase):
             self.assertEqual(8, len(mode["terminal"]["bright"]))
             self.assertRegex(mode["mSurface"], r"^#[0-9A-Fa-f]{6}$")
 
+    def test_the_light_mode_s_surface_and_terminal_agree_in_every_pack(self):
+        """A surface and a terminal background that disagree is a terminal not on it.
+
+        The generator had this rule in two places -- the literal `#F7F4EF` twice, once
+        as `mSurface` and once as `terminal.background` -- which is the shape where one
+        gets edited and the other does not. Checked for every pack rather than one,
+        because a pack that is fine today is not the pack that gets edited next.
+        """
+        for theme in session_theme.theme_ids():
+            with self.subTest(theme=theme):
+                palette = json.loads(
+                    session_theme.render_noctalia_palette(session_theme.load_theme(theme)))
+                light = palette["light"]
+                self.assertEqual(light["mSurface"], light["terminal"]["background"],
+                                 "the light surface and the light terminal disagree, so the "
+                                 "terminal is a different colour from the surface it sits on")
+                self.assertNotEqual(palette["dark"]["mSurface"], light["mSurface"],
+                                    "a light mode the same colour as the dark one is not a mode")
+
+    def test_the_dark_surface_is_the_pack_s_surface_not_its_background(self):
+        """`mSurface` is the pack's `surface`, per PALETTE_MAP and the field list.
+
+        The pack's `background` is a colour the session uses elsewhere; Noctalia's
+        palette has sixteen fields and none of them is a background. Getting this wrong
+        swaps the window colour for the desktop colour of every preset at once, which is
+        why it is asserted here rather than left to a reader.
+        """
+        from iarch.cli import render_noctalia  # noqa: PLC0415 -- the mapping lives there
+
+        surface_sources = dict(render_noctalia.PALETTE_MAP)["mSurface"]
+        self.assertIn("surface", surface_sources)
+        self.assertNotIn("background", surface_sources)
+        for theme in session_theme.theme_ids():
+            with self.subTest(theme=theme):
+                pack = session_theme.load_theme(theme)
+                palette = json.loads(session_theme.render_noctalia_palette(pack))
+                self.assertEqual(pack["noctalia"]["palette"]["surface"],
+                                 palette["dark"]["mSurface"])
+
     def test_noctalia_config_updates_only_supported_existing_keys(self):
         source = (ROOT / ".config/noctalia/config.toml").read_text(encoding="utf-8")
         updated = session_theme.render_noctalia_config(source, self.pack)

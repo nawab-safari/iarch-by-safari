@@ -39,7 +39,7 @@ nobody has set.
 """
 from __future__ import annotations
 
-from typing import Any, Callable, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from ..gtkenv import Adw, Gtk
 from ..gtkenv import ensure as _ensure_toolkit
@@ -139,6 +139,10 @@ class Renderer:
         self.confirm = confirm
         self.on_changed = on_changed
         self.messages: List[str] = []
+        #: What the last call of each row's action answered, by row identity. A button
+        #: whose action answers with a sentence -- a keybind change says what the tool
+        #: said, a refusal included -- has it shown rather than dropped.
+        self.answers: Dict[int, Any] = {}
 
     def __repr__(self) -> str:  # pragma: no cover - debugging aid
         return f"Renderer({len(self.messages)} messages)"
@@ -431,6 +435,8 @@ class Renderer:
             return self.open_uri(str(uri))
         if action:
             result = self.call(action)
+            if hasattr(self, 'answers'):
+                self.answers[id(row)] = result
             if getattr(result, 'verdict', None) in ('failed', 'unverified'):
                 self.say(getattr(result, 'reason', '') or f'{row.title} could not be completed')
                 return False
@@ -678,15 +684,34 @@ class Renderer:
         return widget
 
     def _button_row(self, row: Any) -> Any:
+        """A row that does one thing when it is pressed.
+
+        Every button row is wired, not just the welcome tour. That one row used to be the
+        only one whose press was connected, so any other button a page declared was drawn
+        and did nothing -- a button that looks pressable and is not is worse than no
+        button, because there is nothing on screen to explain the silence. A button whose
+        action answers with a **sentence** has that sentence shown: a keybind change says
+        what the tool said, including when the tool refused, and swallowing that would
+        hide the reason the row exists.
+
+        ``themes.complete_welcome`` keeps its extra behaviour: it hides itself, because
+        the tour it completes is finished.
+        """
         self.ensure()
         widget = Adw.ButtonRow()
         self._labelled(widget, row)
-        if getattr(row, 'action', None) == 'themes.complete_welcome':
-            def finish(control: Any) -> None:
-                if self.activate(row):
-                    control.set_visible(False)
-                    self.say('Welcome tour completed; preferences remain available on Appearance')
-            widget.connect('activated', finish)
+
+        def press(control: Any) -> None:
+            if not self.activate(row):
+                return
+            answer = self.answers.get(id(row)) if hasattr(self, 'answers') else None
+            if isinstance(answer, str) and answer.strip():
+                self.say(answer)
+            if getattr(row, 'action', None) == 'themes.complete_welcome':
+                control.set_visible(False)
+                self.say('Welcome tour completed; preferences remain available on Appearance')
+
+        widget.connect('activated', press)
         return widget
 
     def _expander_row(self, row: Any) -> Any:

@@ -1,5 +1,10 @@
 // Copyright (C) 2026 Safari — GPL-3.0-or-later
 function parse(text) {
+    // `typeof text !== "string"` first, not `text.trim()`: a Command's `text` is
+    // undefined until its first line arrives, and calling .trim() on it throws out
+    // of the binding that asked -- which takes the whole bar with it. A parser is
+    // asked about text it did not choose, so "not a string" is an answer, not a fault.
+    if (typeof text !== "string") return null
     let fields = text.trim().split(",")
     if (fields.length !== 5 || !fields[0] || fields[1] !== "backlight" ||
         !/^[0-9]+$/.test(fields[2]) || !/^[0-9]+%$/.test(fields[3]) || !/^[0-9]+$/.test(fields[4])) return null

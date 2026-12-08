@@ -17,7 +17,6 @@ that no longer matches anything also fails, so the list cannot rot.
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from pathlib import Path
 from typing import Dict, List, Tuple
@@ -32,7 +31,13 @@ TOKENS = ("minimalinux", "minimadots", "minimaos", "noctalia-shell")
 # point of keeping it), the generated credit file and the license text, both of
 # which must name upstream projects and earlier publications accurately.
 EXCLUDED_PATHS = ("THIRD_PARTY_NOTICES.md", "LICENSE.txt")
-EXCLUDED_DIRS = {".git", "legacy", "__pycache__", ".venv", "venv"}
+#: Directories that hold no file a person wrote. `legacy` is excluded because the v4
+#: payload keeps the old names on purpose, and the caches are excluded because a tool
+#: cache is a copy of something already scanned: `ruff check` writes the old product
+#: name into .ruff_cache whenever a source line containing it is cached, which made
+#: `--check` fail on a file nobody can edit and no allowlist entry should describe.
+EXCLUDED_DIRS = {".git", "legacy", "__pycache__", ".venv", "venv",
+                 ".ruff_cache", ".mypy_cache", ".pytest_cache", ".tox", "node_modules"}
 BINARY_SUFFIXES = {".png", ".webp", ".jpg", ".jpeg", ".gif", ".ico", ".svg", ".wav",
                    ".mp4", ".zip", ".tar", ".gz", ".zst", ".icon", ".woff", ".woff2"}
 

@@ -1,0 +1,22 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "schema_version": 1,
+  "id": "mauve-eclipse",
+  "events": {
+    "notification": {
+      "file": "sounds/notification.wav",
+      "volume": 0.32,
+      "enabled": true
+    },
+    "volume": {
+      "file": "sounds/volume.wav",
+      "volume": 0.32,
+      "enabled": true
+    },
+    "switch": {
+      "file": "sounds/switch.wav",
+      "volume": 0.32,
+      "enabled": true
+    }
+  }
+}

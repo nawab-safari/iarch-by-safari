@@ -1,0 +1,22 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "schema_version": 1,
+  "id": "forest-mist",
+  "mode": "dark",
+  "colors": {
+    "background": "#131412",
+    "surface": "#1B1C1A",
+    "surface-high": "#2D2E2C",
+    "outline": "#767C74",
+    "text": "#E4E8DE",
+    "text-muted": "#B2B8AB",
+    "accent": "#B5EBA0",
+    "accent-2": "#51574C",
+    "secondary": "#8FA184",
+    "success": "#B5EBA0",
+    "warning": "#E4C07A",
+    "urgent": "#D9765F",
+    "error": "#E2907F",
+    "on-accent": "#14200F"
+  }
+}

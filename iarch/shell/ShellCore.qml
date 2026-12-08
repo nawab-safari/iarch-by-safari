@@ -12,6 +12,24 @@ ShellRoot {
     property string repository: String(Quickshell.env("IARCH_SHELL_ROOT") || "")
     property bool preview: false
     property var performance: Services.Performance { }
+    // The in-session diagnostics overlay: `iarch-anim` and `iarch-doctor`, on screen for
+    // the twelve seconds the answer is worth reading. Created on demand through
+    // `iarch.diagnostics` and destroyed when dismissed (D-2026-12-DIAG).
+    // The Super+H overlay: the keyboard map, searchable, in glass. Opened through
+    // `iarch.shortcuts` or the same keybind that runs `iarch-cheatsheet`, created while
+    // it is open and destroyed when it closes (D-T7-01).
+    property var shortcuts: Services.Shortcuts { id: shortcutsService }
+    property var shortcutsWindow: LazyLoader {
+        active: !shell.preview && shortcutsService.open
+        source: "services/ShortcutsWindow.qml"
+        onLoaded: if (item) item.adapter = shortcutsService
+    }
+    property var diagnostics: Services.Diagnostics { id: diagnosticsService }
+    property var diagnosticsWindow: LazyLoader {
+        active: !shell.preview && !!diagnosticsService.report
+        source: "services/DiagnosticsWindow.qml"
+        onLoaded: if (item) item.adapter = diagnosticsService
+    }
     property var surfaceRegistry: Runtime.SurfaceRegistry { id: registryObj }
     property var themeRuntime: Runtime.ThemeRuntime { id: runtimeObj; surfaceRegistry: registryObj }
     property var sounds: Services.Sounds { helper: shell.repository ? shell.repository + "/iarch/cli/shell_sound.py" : ""; themeId: runtimeObj.activeId }
@@ -32,7 +50,7 @@ ShellRoot {
                     compositor: compositor, visualizer: visualizer, keyboard: keyboard, nightLight: nightLight,
                     inputToggles: inputToggles, idle: idle,
                     screenshot: screenshot, recorder: recorder, launcher: launcher,
-                    notifications: shell.notificationLoader.item})
+                    panels: panels, notifications: shell.notificationLoader.item})
         themeRuntime: runtimeObj
     }
     property var surfaceIpc: Services.SurfaceIpc { registry: registryObj; host: shell.surfaceHost }
@@ -62,6 +80,9 @@ ShellRoot {
     }
     property var launcher: Services.LauncherService { id: launcher; helper: shell.repository ? shell.repository + "/iarch/cli/shell_launcher.py" : ""; active: shell.shown("overview") }
     property var todo: Services.Todo { id: todo; helper: shell.repository ? shell.repository + "/iarch/cli/shell_store_cli.py" : ""; active: shell.shown("sidebar-left") }
+    // The left sidebar's pictures, quotes and local assistant. It scans only while
+    // the left sidebar is open, and its one network call goes to 127.0.0.1.
+    property var panels: Services.LeftPanel { id: panels; helper: shell.repository ? shell.repository + "/iarch/cli/shell_local_panels.py" : ""; active: shell.shown("sidebar-left") }
     property var timer: Services.TimerService { id: timer; helper: shell.repository ? shell.repository + "/iarch/cli/shell_store_cli.py" : ""; active: shell.shown("sidebar-left") }
     property var stopwatch: Services.Stopwatch { id: stopwatch; helper: shell.repository ? shell.repository + "/iarch/cli/shell_store_cli.py" : ""; active: shell.shown("sidebar-left") }
     property var compositor: Services.Compositor { id: compositor; active: shell.shown("overview") || shell.barNeeds("workspaces") || shell.barNeeds("window-title") }

@@ -34,6 +34,20 @@ elseif theme_load_error then
     print("[iarch] generated theme is not present; keeping the glass fallback")
 end
 
+-- Layer rules for every shell surface, generated from the active pack by
+-- iarch/cli/gen_layer_rules_lua.py and committed beside the other generated modules.
+-- It is a require() rather than a loadfile because it ships: the theme is the one
+-- generated file that cannot ship (it is written from the user's own theme.json), and
+-- it therefore needs the guarded loadfile. A committed module that is loaded but
+-- never required is a module the load-graph test cannot tell from a dead file.
+-- It is required *after* the theme, because the pack's rules are what the shell's
+-- frosted surfaces depend on.
+-- A direct require(), not pcall(require, ...): the load-graph test reads the module
+-- name out of the source, and require-as-a-value does not name one. A missing module
+-- here is a checkout that was never rendered, which the theme's own fallback already
+-- reports; the rules themselves cannot fail to load without Hyprland saying so.
+require("generated.layer_rules")
+
 hl.config({
     dwindle = {
         preserve_split = true,

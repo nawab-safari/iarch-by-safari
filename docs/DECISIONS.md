@@ -358,3 +358,310 @@ statistics and theme validation requests time out and ignore a response after
 the timeout. Deferred failed-start checks avoid treating a normal exit as a
 failure before its exit signal. These are local fakes and lint checks, not proof
 of live Quickshell or process signal ordering; see ENG-29.
+
+## D-T2-02 — The shell is tested in a real QML engine, offscreen
+
+Every shell test before this decision either read QML as text or evaluated a pure
+JS helper with Node. Both are worth keeping and neither can catch a wrong property,
+an assignment to a read-only one, an unresolvable type or a value that crosses
+from Python into QML with the wrong runtime shape — which is what actually stops a
+shell from starting. So a real engine is now part of the suite:
+`tests/test_shell_qml_engine.py` creates a headless `QGuiApplication` (PySide6,
+`QT_QPA_PLATFORM=offscreen`), builds all 56 gallery instances, feeds the theme
+runtime a bundle from the real CLI helper, and runs the harnesses in `tests/qml/`.
+
+It found four defects on its first run (a read-only `implicitWidth`, a harness
+calling a method the delegate never had, a projection bundle refused because a
+JSON `[]` arrives as a non-array, and three qmllint findings). The decision is to
+keep this as a **permanent** layer, not a one-off investigation, because each of
+those is invisible to a text assertion.
+
+Where Qt genuinely is not available the module skips with the reason its probe
+returned, never silently: a skip that looks like a pass is what made the old
+report unreadable. The engine is configured through two environment variables
+(`IARCH_QML_PYTHONPATH`, `IARCH_QML_SHIM_DIR`) so a CI image with a normal system
+Qt needs neither.
+
+What it does not do: render a frame. Shaders, blur, masks, fonts as glyphs and
+layer-shell geometry stay UNTESTED-LIVE, and `SurfaceWindow.qml` cannot be
+constructed at all because `WlrLayershell` is an attached object that no pure-QML
+double can supply. The guard stays for exactly that reason.
+
+## D-T2-03 — The performance budget is split into two measurements
+
+Task 7 asks for idle CPU under 3 percent and under 250 MB resident at balanced
+quality. Neither can be measured without a session, and the old state of affairs was
+that nothing was measured and the numbers lived only in prose. They are now split:
+
+- `iarch-shell perf` samples a **running** shell, and reports `unavailable` when
+  there is none. It never reports a zero that reads as compliance.
+- `iarch-shell perf --library` measures the half no session is needed for: the fixed
+  cost of loading the component library, in fresh processes (QML caches compiles on
+  disk, so a second load in one process measures the cache). Held to 400 ms and
+  120 MB — a fraction of the session limit, so a loaded tree still leaves room for a
+  frame.
+
+Measured here: 56 instances, ~68 ms, 77 MB. That is a **floor** for the session
+budget, and the JSON output says so in as many words rather than reusing the number.
+A test lowers the budget to zero and asserts the same measurement then fails, so the
+comparison is known to be live rather than decorative.
+
+## D-T3-04 — The lock screen is hyprlock, generated from the pack
+
+Part 3 asks for a lock surface in Quickshell: blurred wallpaper, large clock, date,
+avatar or initials, a password field that shakes on error, an optional media line,
+a notification count, multi-monitor, and PAM through the Quickshell API "as
+allowed (verify)". **The shipped lock screen is hyprlock**, generated from the
+active theme pack by `iarch/cli/render_hyprlock.py`, and that is the fallback the
+part asked to be documented rather than a quiet substitution.
+
+**Why not the Quickshell surface.** Three reasons, in order of weight:
+
+1. **A lock screen that does not appear is worse than one with fewer features.**
+   `WlSessionLock` is the one surface where a wrong assumption is unrecoverable:
+   the session is either locked or it is not, and there is no debug console behind
+   it. This repository already records that it cannot build `SurfaceWindow.qml`
+   offscreen at all (`WlrLayershell` is an attached object no QML double can
+   supply — `tests/test_shell_qml_engine.py`, M1 not met). A lock surface is
+   therefore the one surface that would ship with no test beyond a syntax check.
+2. **PAM through the Quickshell API is unverified here.** hyprlock's PAM path is
+   documented and already in use: `data/design/hyprlock.json` records
+   `auth:pam:enabled` and the module default, and nothing in this project ever
+   holds a credential. A second PAM path in a second process, written from a
+   manual rather than from a session, is a security surface with no evidence.
+3. **The fallback is not a downgrade.** hyprlock has the blurred capture, the
+   clock, the field, `fail_text` and the input-field fail colour, and it is the
+   same binary the session already installs. What it does not have is per-widget
+   blur (a frosted card has to be a semi-transparent shape) and a shake animation
+   (its animation tree is `fade` and `inputField*` only, recorded in
+   `data/design/hyprlock.json`, so a "shake" is the field's fail colour and
+   `fail_text`, not a motion).
+
+**What was added to the renderer for this part** — the parts of the brief that
+hyprlock *can* do:
+
+- **The date.** hyprlock substitutes `$TIME` and `$TIME12` but has no `$DATE`, so
+  the date is the one widget whose text is a command:
+  `cmd[update:60000] date '+%A %-d %B'`. A command that never exits hangs
+  hyprlock's `AsyncResourceGatherer`, so `date` is deliberate — it terminates. This
+  is the only `cmd[]` in the file, and a test counts them.
+- **Avatar or initials.** `iarch/lib/lock_identity.py` looks for an image under the
+  home directory, refuses a path that resolves outside it, and refuses an extension
+  hyprlock's record does not list (a `.gif` renders as nothing). With no image the
+  initials are drawn as a label, so no image widget points at a file that is not
+  there; with an image the clock moves down instead of overlapping it.
+
+**Never.** No password is logged, stored, hashed or written by anything in this
+part. hyprlock authenticates through PAM; the generator emits `auth:pam:enabled`
+and stops. `lock_identity` never sees a credential.
+
+**Cost.** The media line and the notification count are not on the lock screen:
+hyprlock has no MPRIS or notification widget, and `data/design/hyprlock.json`'s
+`not_in_hyprlock` records that shape of gap. They stay on the bar and the media
+dock, which is where a person looks while the session is unlocked.
+
+## D-T3-01 — The shell surfaces are pure views, the adapters are thin
+
+Every surface in `iarch/shell/surfaces/` is plain QtQuick that takes its data as
+properties and reports intent as signals. It imports no Quickshell module, reads
+no file, starts no process, and contains no colour literal. The Quickshell types
+— `Process`, `WlrLayershell`, `Pipewire`, PAM — live in `iarch/shell/services/`
+and in one adapter per surface.
+
+**Why.** The surfaces are the part with behaviour worth testing, and a file that
+imports `Quickshell.Io` cannot be built by an engine that is not Quickshell's.
+The bar, the overview and the launcher are each exercised offscreen in the real
+QML engine on every run; the layer-shell wiring around them is not, and
+`docs/UNVERIFIED.md` says so. The alternative — one file per surface that does
+everything — would have made the surfaces untestable in exchange for saving a
+call-through.
+
+**Cost.** A call-through per action, and a property per piece of data. Worth it:
+the overview's window actions are asserted as an ordered sequence against a
+recording fake, which is only possible because the surface does not hold the pipe.
+
+## D-T3-02 — Window actions are focus-then-act, because v0.57.2 has no targeted dispatcher
+
+The overview's context menu offers Close, Dump to workspace and Swap with
+workspace on a window that is usually not focused. The obvious spelling is the
+`hyprctl` one: `dispatch closewindow address:0x55d…`. **It is not used here.**
+
+The repository pins Hyprland v0.57.2 with a Lua config, and its dispatcher tree
+(`data/design/keybinds.json`, read from `LuaBindingsDispatchers.cpp`) has no
+address parameter on any window dispatcher: `hl.dsp.window.close`, `.kill`,
+`.move` and `.swap` all act on the *focused* window. The `address:0x…` form in the
+`dispatch` command belongs to a config provider this build does not use, so
+emitting it would have compiled, read correctly, and closed the wrong window.
+
+**So** `surfaces/overview/window_actions.js` returns ordered steps, and closing an
+unfocused window is `["focus", "close"]`. A person right-clicking a tile has
+looked at that tile; a dispatcher acting on whatever was focused before would do
+something else entirely.
+
+**Verified by** `tests/qml/OverviewFakeHarness.qml`, a fake compositor that records
+every call, plus a deliberate break of the order that the suite shows produces
+`close, close` instead of `focus, close`.
+
+## D-T3-03 — The launcher's modes are decided in Python, not in QML
+
+The launcher answers six kinds of question from one text box: applications,
+arithmetic, unit conversion, emoji, clipboard history, web search and `>` system
+verbs. The router that decides which is `iarch/lib/launcher_modes.py`, reached
+through the existing `shell_launcher.py` JSON helper; the QML surface only
+displays `{mode, argument, label}` and asks the helper for the mode's data.
+
+**Why.** Two of the modes are security-relevant. The calculator must never
+evaluate — it goes through `launcher_math`, which parses with `ast` — and the `>`
+prefix must only accept verbs that exist, or it becomes a way to run anything.
+Both are properties a Python test can assert directly. A router in QML would be a
+second implementation, free to disagree with the first, and the view would be the
+one deciding whether a string reaches a dispatcher.
+
+**Cost.** A process round-trip per keystroke, already debounced by
+`LauncherService`. When the helper is not up the view still opens and says "Type
+to search": `classify()` checks for the function before calling it, which a test
+pins because an unguarded call threw from a binding.
+
+## D-T3-05 — The session menu is the confirmation, and no session action sits on a key
+
+Part 3 asks for a power menu wired to `Super+X`, `Super+L` and `Super+Shift+E`
+through shell IPC, with a confirmation in front of the destructive actions. Three
+of those four facts were already true of this repository and one was not.
+
+**Already bound, through shell IPC, before this part:** `Super+Shift+E` opens the
+session panel (`session.exit-menu` → `panel-toggle session`); `Super+L` sends
+`session lock`; `Super+Shift+P` opens the control centre's power context. The
+`data/design/noctalia-ipc.json` `session` verb carries all five actions as its
+`choices`, so nothing needed inventing.
+
+**What was not true:** `Super+X` was free of a session bind, and the obvious reading
+of the task — bind logout, reboot and shutdown to keys — is refused by this
+repository's own checker. `iarch/cli/iarch_keybinds.py`'s `confirmation_rule` treats
+a session-ending action on a key as an error: *"bind the menu instead, which noctalia
+already draws"*. Lock and suspend are the two exceptions it names, because both can
+be undone by logging back in or waking the machine.
+
+**So the key opens the menu, not an action**, and the confirmation lives in the
+menu. `surfaces/power/power_actions.js` cannot return a runnable destructive action
+on the first press — the result of a first press on "Restart" carries `armed` and a
+question and no `run` key at all, and the suite asserts that for every action in the
+closed set. The second press must name the armed action and arrive inside six
+seconds.
+
+**The key itself: `Super+X` was already taken.** `mouse.resize-2` — resize mode — is
+`Super+X` for `mouse:273`, and the compositor resolves key names case-insensitively,
+so a second `Super+X` is two handlers on one combination. Every remaining `Super`
+letter is bound and `Super+Ctrl+B/C/D/K/M/O/R/S` are reserved with reasons. The
+menu is therefore reachable at `Super+Shift+E` and `Super+Shift+P`, which were
+already bound, and **no new letter was taken**. Recording that plainly is better
+than taking a key away from a documented reservation or quietly shipping a conflict
+the checker would refuse.
+
+**Cost.** The menu is not on `Super+X`, which is where a reader of the brief expects
+it. Fixing that means moving resize mode off that combination first, which changes
+how a mouse drag starts for every existing user of this map; that is a decision for
+the part that owns the key map, not a side effect of adding a menu.
+
+## D-T3-06 — Layer rules are generated per surface, and the names come from the tree
+
+Part 3 asks for layer rules for every shell namespace, generated from the active
+pack, with the syntax verified for the installed Hyprland version and recorded
+here. All four of those are one decision each.
+
+**The shape was already verified, so it is reused rather than re-derived.**
+`iarch/cli/gen_glass_lua.py` has emitted `hl.layer_rule` calls since the glass work,
+and its shape — a name, `match = { namespace = ... }`, then effects — is what
+`data/design/tokens.json`'s `hyprland.layer_rule_effects` records as the vocabulary
+Hyprland v0.57.2 honours: `blur`, `blur_popups`, `ignore_alpha`, `no_anim`,
+`dim_around`, `xray`, `animation`, `order`, `above_lock`, `no_screen_share`. A new
+generator, `iarch/cli/gen_layer_rules_lua.py`, emits the same shape for the shell's
+own namespaces instead of Noctalia's.
+
+**The namespace names are read out of `SurfaceHost.qml`.** A hard-coded list stops
+matching the shell the day somebody adds a surface. The shell builds its namespace as
+`ishell-<surfaceName>` in `SurfaceWindow.qml:29`, and every surface is instantiated
+in `SurfaceHost.qml`, so both halves of the name are in the tree. The generator
+finds six today — `bar`, `dock`, `overview`, `sidebar-left`, `sidebar-right`, `osk` —
+and `--report` names any surface the pack has no rule for. A test asserts the
+reference pack covers all six, so a seventh surface fails the suite rather than
+shipping unfrosted.
+
+**The pack gained a `layer_rules` array, and it is optional.** `hypr.json` is
+`additionalProperties: false`, so the schema had to be extended and the reference
+pack updated in the same commit or `dynamic-reference` would have failed to
+validate. `layer_rules` is deliberately **not** in `required`: a pack written before
+this part stays valid and simply leaves Hyprland's own layer behaviour in place,
+which is the honest meaning of "this pack says nothing about frost".
+
+**Two validations, because Hyprland only warns.** The pack schema refuses an effect
+outside the recorded vocabulary, and the generator refuses it again against
+`tokens.hyprland.layer_rule_effects` before it emits a line. Hyprland ignores an
+unknown layer-rule effect with a warning nobody reads, so a typo would otherwise
+ship a rule that does nothing and look correct in the file.
+
+**The output is a tracked payload, not a runtime file.**
+`.config/hypr/generated/layer-rules.lua` is committed, like `glass.lua` and
+`animations.lua`, and `test_part3_acceptance.py` records it against the reference
+pack that justifies it. That was a reversal: it first went in beside
+`generated/theme.lua`, which is the one generated file that is *not* tracked, and
+the `--check` gate added to CI then failed on a fresh checkout because the file it
+was asked to compare did not exist. The deciding difference is that the theme is
+written from `~/.config/iarch/theme.json` — the user's own choice, which no commit
+can know — while these rules come from a pack in this repository. A committed file
+can be compared to a fresh render; a per-user one cannot. `hyprland.lua` still loads
+it with `loadfile`, so a session without it keeps the default frost rather than
+failing to start.
+
+**Cost.** A pack that names a surface the shell does not create gets a rule for
+nothing, which is harmless and unnoticed. The opposite case — a surface with no
+rule — is the one that matters, and it is the one `--report` and the suite check.
+
+## D-2026-12-DIAG: the diagnostics overlay is not a registry surface
+
+Context: `iarch/shell/runtime/registry.js` validates exactly six themed surfaces
+(bar, overview, both sidebars, dock, osk), each with the same five keys, and every
+`data/themes/*/layout.json` carries all six. The in-session overlay for `iarch-anim` and
+`iarch-doctor` is not one of those things: no theme configures it, nobody toggles it from
+a bar, and it must not survive as an enabled surface that `iarch.surface toggle` could
+reopen.
+
+Decision: it is a transient window, created by `ShellCore` only while a report is on
+screen and destroyed when it is dismissed, reached through its own IPC target
+`iarch.diagnostics` (`motion`, `shell`, `dismiss`, `status`). The rules
+(`surfaces/diagnostics/diagnostics_report.js`) and the drawing
+(`PureDiagnosticsOverlay.qml`) are pure and tested offscreen; the process
+(`services/Diagnostics.qml`) is a thin adapter; the window is UNTESTED-LIVE like every
+other layer-shell surface.
+
+Consequence: adding a seventh themed surface later still means touching the registry and
+every layout; this overlay does not, and cannot be enabled by accident.
+
+## D-T7-01: the shortcut overlay is the second transient window, for a different reason
+
+Context: Part 7 reserved `Super+H` for "every shortcut, searchable, in glass". The
+terminal half shipped first — `iarch-cheatsheet` is a real overlay you can filter — and
+the glass half is `surfaces/shortcuts`. It has the same registry question as
+[D-2026-12-DIAG](#d-2026-12-diag-the-diagnostics-overlay-is-not-a-registry-surface) and
+a different answer to "why".
+
+Decision: it is a transient window as well — created by `ShellCore` while
+`services/Shortcuts.qml` holds `open`, destroyed when it closes, reached through
+`iarch.shortcuts` (`show`, `hide`, `toggle`, `reload`, `status`) — and it reads its rows
+from the **terminal overlay's own `--json` answer**, not from the keybind record. The
+surface is one step further from the window than the diagnostics one: the adapter runs
+the command, `shortcut_rows.js` decides every row and sentence, and the QML draws.
+
+Why not a registry surface: the reason is the diagnostics reason, not a theme one. A
+seventh themed surface would have to appear in `runtime/registry.js` with the five keys
+and in every `data/themes/*/layout.json`, and it would then be an enabled surface that
+`iarch.surface toggle` could reopen without a map to show. The overlay is a page you
+read, not a panel a theme styles.
+
+Why it takes the whole output: the diagnostics overlay is a strip because a report is a
+glance. A cheatsheet is a page you type into, so this one is a full layer with
+`keyboardFocus: Exclusive` — the only surface in this shell that asks for the keyboard.
+
+Consequence: two transient windows now exist, and the rule that makes them safe is the
+same one the diagnostics overlay set: whatever can create one can destroy it, and neither
+is reachable from the registry. `tests/test_shell_components.py` asserts that both are
+gated on their adapter's own state and that neither polls.

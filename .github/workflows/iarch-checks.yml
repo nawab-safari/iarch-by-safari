@@ -29,14 +29,30 @@ jobs:
           # the preset wallpapers; luaparser is a pure-Python Lua parser, so the
           # generated Hyprland config can be syntax-checked without a Lua
           # toolchain in the image; Jinja2 renders the GTK sheets from
-          # iarch/lib/templates/.
+          # iarch/lib/templates/; dbus-next speaks the D-Bus wire protocol so
+          # ENG-05's two bus lookups are tested in-process without a daemon.
           python -m pip install --quiet --upgrade pip
-          python -m pip install --quiet shellcheck-py jsonschema Pillow luaparser Jinja2
+          python -m pip install --quiet shellcheck-py jsonschema Pillow luaparser Jinja2 dbus-next
           shellcheck --version | head -n 2
           python -c 'import jsonschema; print("jsonschema", jsonschema.__version__)'
           python -c 'import PIL; print("Pillow", PIL.__version__)'
           python -c 'import luaparser; print("luaparser", luaparser.__version__)'
           python -c 'import jinja2; print("Jinja2", jinja2.__version__)'
+
+      - name: Install a headless QML engine (used by the shell tests)
+        id: qml-engine
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          # tests/test_shell_qml_engine.py loads the component library and the theme
+          # runtime in a real Qt engine under QT_QPA_PLATFORM=offscreen. Ubuntu does
+          # not ship PySide6, and the wheel needs a few X libraries even headless.
+          # This step is allowed to fail: the engine tests skip with the reason their
+          # probe returned, and a skip is visible in the count, not silent.
+          python -m pip install --quiet "PySide6-Essentials==6.5.3"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libegl1 libgl1 libxkbcommon0 libdbus-1-3
+          QT_QPA_PLATFORM=offscreen python -c 'from PySide6.QtGui import QGuiApplication; QGuiApplication([]); print("QML engine available")'
 
       - name: Confirm the checks run as a non-root user
         run: |
@@ -142,12 +158,26 @@ jobs:
           exit "$status"
 
       - name: Check every generated file is up to date with its source
+        env:
+          # Read by the perf gate below. Passed through the environment rather than
+          # interpolated, so the check can be shellchecked as ordinary shell.
+          QML_ENGINE_INSTALLED: ${{ steps.qml-engine.outcome }}
         run: |
           set -euo pipefail
           python tools/notices.py --check           # THIRD_PARTY_NOTICES.md + data/licenses.json
           python tools/iarch_brand.py --check       # product.env is self-consistent
           python tools/branding_lint.py             # no old name on an everyday-UI surface
           python tools/lint_no_hex_qml.py            # QML colours belong in theme defaults
+          # The component library loads inside its budget. --require only when the
+          # engine step above succeeded: with no Qt the tool cannot measure
+          # anything, and a gate that prints "unavailable" into /dev/null would
+          # report success for a check that never ran.
+          if [ "${QML_ENGINE_INSTALLED}" = "success" ]; then
+            python iarch/cli/iarch_shell_perf.py --library --require --json >/dev/null
+          else
+            python iarch/cli/iarch_shell_perf.py --library --json >/dev/null
+            echo "QML engine absent: the library budget was not measured (see the install step)."
+          fi
           python iarch/cli/iarch_keybinds.py --check  # generated/keybinds.lua + docs/SHORTCUTS.md vs data/keybinds.default.json (the source)
           python tools/render_shortcuts.py --check  # docs/SHORTCUTS.md vs the keybind data (also run by the line above; kept explicit so the tool is named)
           python tools/naming_audit.py --check      # old names only where allowlisted, with a reason
@@ -156,7 +186,10 @@ jobs:
           python iarch/cli/gen_glass_lua.py --check    # shipped glass.lua matches the tokens
           python iarch/cli/gen_animations_lua.py --check  # shipped animations.lua matches the motion tokens
           python iarch/cli/gen_theme_status.py --check  # theme status matches its catalogue
+          python iarch/cli/dynamic_packs.py --check   # the six Dynamic packs and their parity checklists match the one table they are built from
+          python iarch/cli/gen_sounds.py --check      # the six packs' notification/volume/switch cues are present, in format, and match their recipes byte for byte
           python iarch/cli/gen_startup_lua.py --check  # shipped startup.lua matches the startup record, installers' sed anchors intact
+          python iarch/cli/gen_layer_rules_lua.py --check  # every shell surface has a layer rule from the pack; an unruled surface is a surface without its frost
           python iarch/cli/gen_monitors_lua.py --check  # shipped monitors.lua matches the monitor record, and refuses a field or a bound it does not carry
           python iarch/cli/render_noctalia.py --check  # shipped config.toml + palettes match the presets
           # The shipped profile must NOT carry the per-machine DDC switch: install.sh
@@ -221,6 +254,20 @@ jobs:
               "data/design/keybinds.json": "data/schemas/design-keybinds.schema.json",
               "data/design/adwaita.json": "data/schemas/adwaita.schema.json",
               "data/licenses.json": "data/schemas/licenses.schema.json",
+              # The six Dynamic packs: seven documents each, expanded from one list.
+              **{
+                  f"data/themes/{theme}/{name}.json":
+                      f"data/schemas/theme-pack{'-' + name if name != 'theme' else ''}.schema.json"
+                  for theme in ("ember", "gold-noir", "violet-dusk", "forest-mist",
+                                "mauve-eclipse", "crimson-flow")
+                  for name in ("theme", "palette", "layout", "motion", "sounds", "hypr", "apps")
+              },
+              **{
+                  p.as_posix(): "data/schemas/theme-pack-wallpaper.schema.json"
+                  for theme in ("ember", "gold-noir", "violet-dusk", "forest-mist",
+                                "mauve-eclipse", "crimson-flow")
+                  for p in sorted(Path("data/themes", theme, "wallpapers").glob("*.json"))
+              },
               # Colour presets are a family under one schema.
               **{
                   p.as_posix(): "data/schemas/preset.schema.json"

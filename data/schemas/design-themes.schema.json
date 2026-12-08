@@ -60,9 +60,11 @@
           "status": {
             "enum": [
               "shipped",
+              "partial",
               "planned",
               "reference"
-            ]
+            ],
+            "description": "How far the theme has been taken. `shipped` means installed and seen on a session; `partial` means built, validated and rendered offscreen but never compared against a running session; `planned` means named but not built; `reference` is the format example, which is never offered. A partial pack is still offered for application -- it is a working theme -- but the status says nobody has looked at it."
           },
           "source_screenshot": {
             "type": [

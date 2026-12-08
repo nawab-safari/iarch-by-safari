@@ -66,6 +66,14 @@ def emit(intensity: str, preset: Dict[str, Any] = PRESET) -> str:
     return hl.emit_conf(render(intensity, preset), "# test header")
 
 
+#: The two literals this file asserts by value. Both are Part 3's additions: the date
+#: because hyprlock has no $DATE substitution, and the hint because it names keys
+#: hyprlock's manual documents. Written once here so a change is one edit.
+DEFAULT_DATE = "cmd[update:60000] date '+%A %-d %B'"
+HINT = "Enter to unlock \u00b7 Esc clears the field"
+DEFAULT_CLOCK = "$TIME"
+
+
 def parse(text: str) -> Tuple[List[str], Dict[str, List[Dict[str, str]]]]:
     """Read hyprlock's INI-like form back: block order, then instances per name.
 
@@ -558,30 +566,58 @@ class TheGlassRecipe(unittest.TestCase):
         self.assertEqual(1, len(blocks["background"]))
         self.assertEqual(1, len(blocks["shape"]))
         self.assertEqual(1, len(blocks["input-field"]))
-        self.assertEqual(3, len(blocks["label"]))
+        # clock, date, name, hint. The avatar and initials are separate widgets and
+        # only appear when lock_identity finds something to show.
+        labels = [label["text"] for label in blocks["label"]]
+        self.assertEqual([DEFAULT_CLOCK, DEFAULT_DATE, "$DESC", HINT], labels)
         self.assertLess(order.index("background"), order.index("shape"))
         self.assertLess(order.index("shape"), order.index("input-field"))
 
 
-class NoCommandRunsOnTheLockScreen(unittest.TestCase):
-    """A lock surface that spawns processes is a lock surface that can hang."""
+class OnlyOneCommandRunsAndItTerminates(unittest.TestCase):
+    """A lock surface that spawns processes is a lock surface that can hang.
 
-    def test_no_label_runs_a_command(self):
+    This class used to assert that *no* label ran a command. Part 3 asks for a date,
+    and hyprlock substitutes $TIME and $TIME12 but has no $DATE -- so exactly one
+    command is now emitted, and the useful claim is the narrower one: one, `date`,
+    on a timer, and it exits. Everything else still runs nothing.
+    """
+
+    #: The only command this project emits on a lock screen. Anything else -- a
+    #: player query, a weather call, a shell -- is a process that can outlive the
+    #: surface and hang hyprlock's AsyncResourceGatherer.
+    ALLOWED = "date"
+
+    def test_exactly_one_label_runs_a_command_and_it_is_date(self):
         """Checked on the parsed values, not the file: the comments name cmd[] to
-        explain why it is *not* used, so a plain substring search would fail on
-        the explanation rather than on a command."""
+        explain how it is used, so a plain substring search would find them."""
         _, blocks = parse(emit("frosted"))
+        commands = []
         for name, instances in blocks.items():
             for instance in instances:
                 for key, value in instance.items():
+                    if "cmd[" in str(value):
+                        commands.append(str(value))
                     with self.subTest(variable=f"{name}.{key}"):
-                        self.assertNotIn("cmd[", str(value))
                         self.assertNotIn(key, ("onclick", "reload_cmd", "reload_time"))
+        self.assertEqual(1, len(commands), commands)
+        self.assertIn("cmd[update:60000] " + self.ALLOWED, commands[0])
+
+    def test_the_command_terminates_by_construction(self):
+        """`date` prints and exits. A command that waits would hang the lock screen."""
+        text = render("frosted")["label"][1]["text"]
+        command = text[len("cmd[update:60000] "):]
+        self.assertFalse(command.rstrip().endswith("&"), command)
+        self.assertNotIn("watch", command)
+        self.assertNotIn("sleep", command)
+        # It runs the real binary and reads no file we wrote.
+        self.assertEqual("date", command.split()[0])
 
     def test_the_labels_use_hyprlock_s_own_substitutions(self):
-        labels = render("frosted")["label"]
-        self.assertEqual("$TIME", labels[0]["text"])
-        self.assertEqual("$DESC", labels[1]["text"])
+        labels = {label["text"]: label for label in render("frosted")["label"]}
+        self.assertEqual("$TIME", render("frosted")["label"][0]["text"])
+        self.assertIn("$DESC", labels)
+        self.assertIn(DEFAULT_DATE, labels)
         for name in ("$TIME", "$DESC"):
             with self.subTest(substitution=name):
                 self.assertIn(name, SURFACE["substitutions"]["names"])
@@ -589,7 +625,9 @@ class NoCommandRunsOnTheLockScreen(unittest.TestCase):
     def test_the_hint_names_the_keys_the_manual_documents(self):
         keys = SURFACE["keys_and_signals"]["default_keys"]
         self.assertIn("ESC", keys)
-        self.assertIn("Esc clears the field", render("frosted")["label"][2]["text"])
+        hints = [label["text"] for label in render("frosted")["label"] if "unlock" in label["text"]]
+        self.assertEqual(1, len(hints), hints)
+        self.assertIn("Esc clears the field", hints[0])
 
     def test_no_pam_module_is_named(self):
         doc = render("frosted")

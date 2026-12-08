@@ -1,0 +1,65 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "schema_version": 1,
+  "id": "violet-dusk",
+  "sizes": {
+    "small": 4,
+    "medium": 12,
+    "large": 24
+  },
+  "surfaces": {
+    "bar": {
+      "enabled": true,
+      "variant": "center",
+      "position": "top",
+      "size": "medium",
+      "order": [
+        "media",
+        "workspaces",
+        "clock",
+        "battery",
+        "wifi"
+      ]
+    },
+    "overview": {
+      "enabled": true,
+      "variant": "grid-plain",
+      "position": "center",
+      "size": "large",
+      "order": []
+    },
+    "sidebar-right": {
+      "enabled": true,
+      "variant": "tiles",
+      "position": "right",
+      "size": "large",
+      "order": [
+        "battery",
+        "network",
+        "audio",
+        "system"
+      ]
+    },
+    "sidebar-left": {
+      "enabled": false,
+      "variant": "day",
+      "position": "left",
+      "size": "medium",
+      "order": []
+    },
+    "dock": {
+      "enabled": false,
+      "variant": "default",
+      "position": "bottom",
+      "size": "large",
+      "order": []
+    },
+    "osk": {
+      "enabled": false,
+      "variant": "default",
+      "position": "bottom",
+      "size": "medium",
+      "order": []
+    }
+  }
+}

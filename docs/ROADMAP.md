@@ -234,10 +234,16 @@ Contact/Portfolio page.
   number: a CPU percentage with no second sample to compare it to is `None`, a machine with no battery
   does not answer whether it is on AC.
 
-**Explicitly not done in Part 4:** the sidebar's search field is absent. The index behind it exists —
-`PagePlan.search_entries()` carries one entry per row, 495 of them — and `app.focus-search` is bound to
-`Control+f`, but the record carries no widget for the field, so the accelerator currently focuses
-nothing; wiring it is a small piece of work that needs a decision about where the field lives. `SET-02`
+**The search field landed after the rest of Part 4.** The index behind it — 555 entries
+across the fifteen pages — shipped with the pages, and `app.focus-search` was bound to
+`Control+f` while the accelerator focused nothing, because `Gtk.SearchEntry` was not in
+`data/design/adwaita.json` and adding a widget to that record is a claim about an
+upstream header. The header was read, the record gained the widget, the four calls and
+the two signals, and the field followed: above the fifteen sidebar buttons so it answers
+for all of them, ranking through the launcher's own matcher rather than a second one,
+with a word match outranking a scattered one so that `bar` finds the bar instead of a
+keybinding list. `tests/test_settings_search.py` holds it, 31 tests. What is still not
+proven is the same thing that was never proven here: `SET-02`
 is the claim that costs the most: a *misused* API — a property given the wrong type, a signal connected
 with the wrong signature — is caught only by running the window, and the window has never been run,
 because no toolkit, no typelib and no display server exists on the machine this part was built on.
@@ -260,6 +266,48 @@ panel styling, the overlays `iarch/cli/iarch_anim.py` and `iarch/cli/iarch_docto
 allowlisted IPC shortcuts in `scripts/iarch-control-center.sh`. Acceptance will have to include: no
 second notification daemon; and DND, replacement and history behaviour either verified on a live session
 or still open in [UNVERIFIED.md](UNVERIFIED.md) as NOT-01 to NOT-05 are today.
+
+**Landed so far.** The notification centre and the control centre, both built the way Part 3 built the
+OSD: every rule with a wrong answer that looks like nothing on screen lives in a tested `.js` file and
+the QML is a drawing of the answers.
+
+| Deliverable | Where | Proof |
+| --- | --- | --- |
+| Card lifetime, ordering, expiry, dismissal, history and grouping, all as testable rules | `iarch/shell/surfaces/notifications/notification_centre.js` | `tests/test_shell_notification_centre.py` |
+| One surface, three modes (`toasts`, `history`, `grouped`), that asks and never withdraws | `iarch/shell/surfaces/notifications/PureNotificationCentre.qml` | `tests/qml/NotificationCentreHarness.qml` offscreen |
+| Tiles, their three-state availability, and a closed verb list the surface cannot widen | `iarch/shell/surfaces/control/control_centre.js`, `PureControlCentre.qml` | `tests/test_shell_control_centre.py`, `ControlCentreHarness.qml` |
+| The pane that used to group notifications inline now uses the tested surface | `iarch/shell/services/SurfaceContent.qml`, `Notifications.qml` | the same harness, plus `test_shell_qml_engine.py` |
+
+Three rules carry this half. **`expireTimeout: -1` means never and `0` means the server did not say** —
+collapsing them loses every notification an application deliberately holds open. **A hovered card is
+excluded inside `expired()`** rather than by cancelling a timer, because a timer belongs to the adapter
+and cannot put back what it already withdrew. **`Unknown` and `Off` never draw the same** — Part 4's
+"unverified, never off" rule reaching the shell, because a Wi-Fi card with no driver is not a card that
+is switched off.
+
+| The dock: fitted to the screen, hit-tested, with a run indicator | `iarch/shell/surfaces/dock/` | `tests/test_shell_dock_surface.py`, `DockHarness.qml` |
+| Both sidebars as grouped rows, with three words for not knowing | `iarch/shell/surfaces/sidebar/` | `tests/test_shell_sidebar_surface.py`, `SidebarHarness.qml` |
+
+The dock and the two sidebars closed the largest gap in the shell. `SurfaceHost.qml` had been creating
+all six namespaces since Part 3 while three of them drew a handful of placeholder labels; all six now
+have a surface with its rules in a tested file. The dock is sized before it is laid out — a `Row`
+measures after it lays out, so a dock built from one runs off the edge of a narrow display — and a
+narrow screen gets fewer icons rather than smaller ones. The sidebars share one surface because they
+differ only in which rows they show, and they say `Unknown`, `Off` and `Unavailable` as three different
+words, because Part 4's "unverified, never off" rule has now reached the shell three times.
+
+| The in-session overlay for `iarch-anim` and `iarch-doctor` | `iarch/shell/surfaces/diagnostics/`, `services/Diagnostics.qml` | `tests/test_shell_diagnostics_surface.py`, `DiagnosticsHarness.qml`, `DiagnosticsAdapterHarness.qml` |
+
+The overlay is where this part's rule reaches its sharpest form: a check that did not run
+is not a check that passed. `iarch-anim` answers `verdict: not-run` when there is no
+`luac` and `iarch-doctor` answers `searched: false` with a reason when `dbus-send` is
+absent, so an absent or unrecognised answer is drawn as `unknown` with the tool's own
+words, and `unknown` outranks `ok` in the summary. It is not a seventh themed surface: it
+is a transient window over `iarch.diagnostics`, because a registry slot left enabled could
+be reopened by `iarch.surface toggle` long after its answer was stale.
+
+**Part 5 is complete.** [PART-REPORT-T5.md](PART-REPORT-T5.md) records what landed and
+what is still unproven; `NOT-01` to `NOT-05` stay open as live-session claims.
 
 ## Part 6 — Installer safety and release readiness
 
@@ -303,12 +351,43 @@ key into a v4 file that is never there; and `INS-08` is closed, because `uninsta
 manifest and removes exactly the files it names. Three of the `INS-` rows turned out to be wrong
 about the code they described, and `docs/UNVERIFIED.md` now says so where each one stood.
 
-Still open: adopting `lib/iarch-common.sh` across `install.sh` and `fedora_install.sh`, which this slice
-did not do, `install.sh` keeping its own helpers; the nine prompts in `fedora_install.sh`, which have
-none of the behaviour above (`INS-09`); whether a greetd-started session inherits the `PATH` the
+**The Fedora gate.** `tools/preflight.py` used to answer one question — *is this vanilla
+Arch* — and treat everything else as a failed Arch check, which was right when it had one
+installer to serve. It now reports `distro_family` from `ID` then `ID_LIKE`, takes
+`--target arch|fedora` to say which installer is asking, and gates each family on its own
+facts: Arch needs vanilla Arch and pacman, Fedora needs `ID=fedora` (or an `ID_LIKE` of it)
+and dnf, and a machine that is neither is a blocker for both, because there is no installer
+here for it. A Fedora machine asked on behalf of the Arch installer is told to run
+`fedora_install.sh`, which is the useful answer and not "not Arch". `install.sh` names its
+gate explicitly and `fedora_install.sh` gained `--preflight-only` and the same fatal report
+step, before the root check and before its first prompt.
+
+**The prompts slice.** Both installers now ask their questions through one implementation.
+`lib/iarch-common.sh` gained `iarch::ask_default` — prompt on stderr, answer on stdout, the
+advertised default taken at an end of input, an empty line or `--yes` — and `iarch::ask_choice`,
+which refuses anything the caller did not offer. `install.sh` `read_answer` became a wrapper over
+it, and `fedora_install.sh` lost nine bare `read` loops to it, gained `--yes`, `--help`, a refusal
+of unknown arguments and a refusal to start when stdin is not a terminal (`INS-09`). Two of the
+Fedora loops asked again after an answer they did not like; the reboot loop asked again even after
+`no`, and on a closed stdin every one of them spun forever. 24 tests across
+`tests/test_fedora_prompts.py` and `tests/test_installer_sharing.py`, which execute the helpers
+rather than read them, and one of them proves an installer without the library refuses to run.
+
+Still open: `install.sh` is not yet using the library's backup and manifest helpers, only its
+prompt, because its manifest format is `uninstall.sh`'s contract and moving it is a separate
+change; whether a greetd-started session inherits the `PATH` the
 installer writes (`INS-07`); a runtime mechanism for the icon theme (`TP-19`); and the acceptance
 criterion nobody can meet from a sandbox with no package manager, no display and no root — that a
 second run changes nothing on a real machine.
+
+**Part 6 is complete.** [PART-REPORT-T6.md](PART-REPORT-T6.md) records what landed and what
+no sandbox can prove. Five live-system questions stay open — `INS-03`, `INS-05`, `INS-07`,
+`INS-08` and `TP-19` — and the acceptance criterion nobody here can meet, that a second run
+changes nothing on a real machine, is stated as open rather than argued. The other half of
+that criterion — a failed run reporting exactly what it touched and where the backups are —
+was met after this report was first written, by a change that replaced three patterns with
+the files themselves; [PART-REPORT-T6.md](PART-REPORT-T6.md) records that it was called done
+once before it was.
 
 ## Part 7 — Shortcut system
 
@@ -353,9 +432,56 @@ from 51 verbs to 66 of the shell's 119, and from fifteen linked launcher names t
 `hl.dsp.window.pseudo`, `.pin` and `.center` have no caller here; the five rows that pass added to
 `docs/UNVERIFIED.md` are `KB-11` to `KB-15`, and every one of the thirty-one bindings carries an
 `unverified` note pointing at the row that explains it. The two workspace moves the v1 map carried into `Super+Ctrl+Alt`
-moved to `Super+Ctrl+N` and `Super+Ctrl+P`, so the shipped map reports no warning at all. Still open:
-the glass overlay surface with a box you type into (`UI-02`), a Shortcuts page that edits the map rather
-than reading it, and every claim that needs a session — `KB-01`, `KB-03` and `KB-06`, and the five the
-fourth pass added, `KB-11` to `KB-15`.
+moved to `Super+Ctrl+N` and `Super+Ctrl+P`, so the shipped map reports no warning at all. The glass
+overlay is built: `surfaces/shortcuts` draws the terminal overlay's own `--json` answer in a transient
+full layer with a search box, a scrolled keyboard selection and Escape to close, and
+`services/Shortcuts.qml` runs the command on demand behind `iarch.shortcuts` so nothing is polled
+(`D-T7-01`). It could not have been built against a guessed API: `UI-02` is the row that records what
+the platform will and will not promise, and the answer was a layer-shell panel that takes the keyboard,
+which is now what the overlay asks for and no more. Its rules are Node-tested against the real 129-row
+payload and the surface is driven offscreen in eleven states; what remains is the same session that
+`UI-02` waits on — that the panel takes focus and gives it back. The Shortcuts page in the settings app now edits the map rather than reading it:
+`services/keybinds.py` changes a key, a modifier layer and a description, turns a binding off
+and drops it back to what ships, by running `iarch-keybinds` rather than by writing the record
+— because the tool validates the whole map after a change and refuses one that would put two
+binds on one key, and a second checker here would disagree with it the day one was fixed. 21
+tests run the real tool against a temporary config home; the refusal says *which* bind already
+has the key, because a summary that only says "1 problem" is true and useless. That edit was
+also where a latent renderer bug surfaced: `_button_row` connected `activated` for exactly one
+hard-coded row, so every other button any page declared was drawn and did nothing. Still open:
+recording a combination by pressing it rather than typing its keysym name (`KB-16`, which needs
+a session), and every claim that needs a
+session — `KB-01`, `KB-03` and `KB-06`, and the five the fourth pass added, `KB-11` to `KB-15`.
+
+**Part 7 is complete.** [PART-REPORT-T7.md](PART-REPORT-T7.md) records what landed and what no
+sandbox can prove. Two items stay open and are listed where they belong rather than closed in
+prose: the recorder that reads a combination off the compositor (`KB-16`) and the glass
+overlay's keyboard focus on a live session (`UI-02`), plus the session claims `KB-01`, `KB-03`,
+`KB-06` and `KB-11` to `KB-15`.
+
+## The Dynamic theme track — closed 2026-12-05 ✅
+
+The PDF's Parts 1–7 were not the whole job: `iArch-Dynamic-Themes-AI-Prompt-NonStop.pdf` asks for
+six complete Dynamic theme packs, and that work is finished as far as a checkout can take it.
+
+| Deliverable | Where | Proof |
+| --- | --- | --- |
+| Six packs from one table, with a 25-row parity checklist each | `iarch/cli/dynamic_packs.py` → `data/themes/<id>/` and `docs/themes/<id>.md` | `dynamic_packs.py --check` in CI, `tests/test_dynamic_packs.py` |
+| Six 4K procedural wallpapers | `iarch/cli/gen_wallpapers.py`, `assets/wallpapers/themes/*.webp` | `gen_wallpapers.py --check` |
+| Three synthesized sounds per theme | `iarch/cli/gen_sounds.py` → `data/themes/*/sounds/*.wav` | `gen_sounds.py --check` in CI, read back with `wave` by `iarch-check` |
+| The left sidebar's media, pictures, quote and assistant panels | `surfaces/sidebar/{left_panels.js,PureLeftPanel.qml}`, `services/LeftPanel.qml`, `iarch/cli/shell_local_panels.py` | `tests/test_shell_left_panels.py` (44) |
+| A read-only self-check with a fix for every finding | `tools/iarch_check.py`, `scripts/iarch-check.sh`, `install.sh` step 29 | `tests/test_iarch_check.py` (18) |
+| The install path a person can follow to a verified session | [LIVE-TEST.md](LIVE-TEST.md) | every command in it was run against this checkout |
+
+The work that remains is the kind this document cannot schedule from a sandbox: every
+`UNTESTED-LIVE` surface, every `INS-` row, and every one of the six themes' `partial` statuses
+wants a machine. [UNVERIFIED.md](UNVERIFIED.md) is the list, [LIVE-TEST.md](LIVE-TEST.md) is how
+to work through it, and that is the next thing — not a new feature.
+
+Two items from the PDF are still not built, with the reason each is stuck:
+**the on-screen keyboard** (Part 4/4 — no verified key injector on Hyprland) and **a Themes
+page in Settings** (Part 7/1 — the six packs are reachable from `iarch-theme`, not from a
+window). Per-theme cursor swap (Part 6/5) is deliberately not attempted: every preset ships
+the same Bibata theme, so a switch would be a claim rather than a change.
 
 Dynamic theme milestone gates are tracked in [THEMES-MILESTONES.md](THEMES-MILESTONES.md); asset policy is in [THEMES-ASSETS.md](THEMES-ASSETS.md).

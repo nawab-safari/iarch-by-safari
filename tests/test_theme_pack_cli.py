@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
-from iarch.cli import theme, theme_pack_archive, theme_pack_cli
+from iarch.cli import theme, theme_pack_archive, theme_pack_cli, theme_packs
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -20,10 +20,31 @@ class PackCliTests(unittest.TestCase):
             self.assertEqual(theme_pack_cli.main(['list', '--json']), 0)
         self.assertEqual(set(json.loads(output.getvalue())), {'classic', 'dynamic'})
 
-    def test_planned_dynamic_apply_refuses_without_falling_back(self):
-        with contextlib.redirect_stderr(io.StringIO()) as output:
-            self.assertEqual(theme.main(['apply', 'ember']), 1)
-        self.assertIn('no installed dynamic pack', output.getvalue())
+    def test_dynamic_apply_reaches_the_transaction_and_refuses_without_falling_back(self):
+        """`ember` is an installed pack now, so the refusal moved one step later.
+
+        This test used to assert `no installed dynamic pack: ember`, because ember
+        was a status row and nothing else. Part 5 wrote the pack, so the id resolves;
+        what still refuses is the transaction, which will not enable a second shell
+        for somebody who has not asked for one. The assertion follows the refusal
+        rather than the reason it used to give: applying must not silently fall back
+        to the Classic renderer, and must not write anything.
+        """
+        with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, {
+                'HOME': temp, 'IARCH_CONFIG_DIR': str(Path(temp) / 'config'),
+                'IARCH_STATE_DIR': str(Path(temp) / 'state')}):
+            with contextlib.redirect_stderr(io.StringIO()) as output:
+                self.assertEqual(theme.main(['apply', 'ember']), 1)
+            self.assertIn('explicit opt-in is required', output.getvalue())
+            self.assertEqual([], list((Path(temp) / 'config').rglob('*')))
+
+    def test_an_unknown_dynamic_id_is_still_refused_by_name(self):
+        with tempfile.TemporaryDirectory() as temp, patch.dict(os.environ, {
+                'HOME': temp, 'IARCH_CONFIG_DIR': str(Path(temp) / 'config'),
+                'IARCH_STATE_DIR': str(Path(temp) / 'state')}):
+            with self.assertRaises(theme_packs.PackError) as caught:
+                theme_packs.find_dynamic('not-a-theme')
+        self.assertIn('no installed dynamic pack: not-a-theme', str(caught.exception))
 
     def test_recover_dispatches_from_main_cli(self):
         output = io.StringIO()

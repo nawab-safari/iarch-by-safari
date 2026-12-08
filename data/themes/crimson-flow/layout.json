@@ -1,0 +1,70 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "schema_version": 1,
+  "id": "crimson-flow",
+  "sizes": {
+    "small": 4,
+    "medium": 12,
+    "large": 22
+  },
+  "surfaces": {
+    "bar": {
+      "enabled": true,
+      "variant": "wide-bell",
+      "position": "top",
+      "size": "medium",
+      "order": [
+        "window-title",
+        "media",
+        "workspaces",
+        "clock",
+        "gauges",
+        "capture",
+        "keyboard",
+        "wifi",
+        "battery",
+        "notifications"
+      ]
+    },
+    "overview": {
+      "enabled": true,
+      "variant": "grid-plain",
+      "position": "center",
+      "size": "large",
+      "order": []
+    },
+    "sidebar-right": {
+      "enabled": true,
+      "variant": "tab-strip",
+      "position": "right",
+      "size": "large",
+      "order": [
+        "audio",
+        "bluetooth",
+        "network",
+        "media"
+      ]
+    },
+    "sidebar-left": {
+      "enabled": false,
+      "variant": "day",
+      "position": "left",
+      "size": "medium",
+      "order": []
+    },
+    "dock": {
+      "enabled": false,
+      "variant": "default",
+      "position": "bottom",
+      "size": "large",
+      "order": []
+    },
+    "osk": {
+      "enabled": false,
+      "variant": "default",
+      "position": "bottom",
+      "size": "medium",
+      "order": []
+    }
+  }
+}

@@ -50,6 +50,28 @@
     "size": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "style": {
+      "enum": [
+        "mesh",
+        "aurora",
+        "radial",
+        "diagonal",
+        "plasma"
+      ],
+      "description": "Optional renderer style, and the same five names `iarch/cli/gen_wallpapers.py` implements. `kind` says what sort of picture this is (a gradient, a mesh, a radial wash); `style` says which field generator draws it, so a recipe can ask for a diagonal gradient or a radial one. Omitted means `kind` alone decides."
+    },
+    "grain": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 0.4,
+      "description": "Optional film grain, as a fraction of full scale. The renderer's own working range is 0 to about 0.3."
+    },
+    "vignette": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Optional corner darkening, 0 to 1."
     }
   }
 }
