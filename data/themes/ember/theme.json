@@ -1,0 +1,70 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "schema_version": 1,
+  "id": "ember",
+  "name": "Ember",
+  "description": "A cozy greenhouse at dusk: orange lamplight over brown stone, chamfered corners and a thin accent border.",
+  "engine": "ishell",
+  "mode": "dark",
+  "fonts": {
+    "ui": "Inter",
+    "display": "Inter Display",
+    "mono": "JetBrainsMono Nerd Font"
+  },
+  "shape": {
+    "radius": {
+      "none": 0,
+      "xs": 4,
+      "sm": 8,
+      "md": 10,
+      "lg": 12,
+      "xl": 16,
+      "pill": 999
+    },
+    "components": {
+      "window": "md",
+      "panel": "lg",
+      "card": "sm",
+      "button": "sm",
+      "input": "sm",
+      "tooltip": "xs",
+      "chip": "pill",
+      "osk-key": "sm"
+    },
+    "chamfer": 10,
+    "border_width": 1,
+    "border_style": "solid"
+  },
+  "surfaceStyle": "solid",
+  "accentStrategy": "fixed",
+  "visualizer": {
+    "bar_count": 32,
+    "spacing": "small"
+  },
+  "variants": [
+    "bar:hex",
+    "overview:grid-bordered",
+    "sidebar-right:tiles",
+    "sidebar-left:media",
+    "dock:default",
+    "osk:default"
+  ],
+  "capabilities": {
+    "packages": [
+      "quickshell"
+    ],
+    "hyprland": [
+      "animations"
+    ]
+  },
+  "credits": [
+    "adw-gtk3",
+    "bibata-cursor",
+    "font-display",
+    "font-ui",
+    "font-mono-vendored",
+    "kitty",
+    "papirus-icon-theme",
+    "starship"
+  ]
+}

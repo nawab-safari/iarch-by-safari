@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.7.7 — the six Dynamic themes
+
+- Six directory packs: **Ember**, **Gold Noir**, **Violet Dusk**, **Forest Mist**,
+  **Mauve Eclipse** and **Crimson Flow**. Each is seven validated documents plus one
+  wallpaper recipe under `data/themes/<id>/`, with a 25-item parity checklist and a
+  rendered 4K wallpaper. `iarch-theme list` shows them; `iarch-theme apply <id>` renders
+  the same set of files for every one of them.
+- They are recorded as **`partial`**, not `shipped`. A pack is partial when it is built,
+  validates and renders but nobody has compared it against a running session; the status
+  enum gained the word for exactly this, and `docs/themes/STATUS.md` now explains it.
+- `iarch/cli/dynamic_packs.py` generates all six packs and their checklists from one
+  table, and `--check` fails when a committed file drifts from it. Hand-writing 42 JSON
+  documents would have made six slightly different contracts out of one.
+- The palette carries **fourteen** roles instead of eight: `surface-high`, `text-muted`,
+  `accent-2`, `success`, `warning` and `urgent` join the eight the shell's QML projection
+  reads. The shell still receives eight — the projection's shape is validated exactly, and
+  a test asserts the extra six never reach it.
+- **Every theme's `outline` was too dim to be a boundary.** The contrast test failed on
+  its first run at 1.5–2.9:1, below the 3:1 WCAG floor for a component boundary; the
+  colours were wrong, not the test. All six packs, and the format example
+  `dynamic-reference`, now clear 3.1:1 on all three surfaces.
+- Wallpapers: one procedural recipe per theme naming palette **roles**, never
+  colours, rendered by the existing `gen_wallpapers.py` pipeline into
+  `assets/wallpapers/themes/` — 3840×2160 WebP, 558–578 KB, mean luminance 0.058–0.121.
+  The encoder now holds back 20 KB of its budget, because WebP output depends on the
+  libwebp version and a file written at the ceiling lands over it elsewhere.
+- The CI workflow runs `dynamic_packs.py --check` beside the other generators.
+
 ## Unreleased — ENG-05 tested against a bus instead of a document
 
 - `iarch/lib/dbus_probe.py` asks the session bus who owns `org.freedesktop.Notifications`

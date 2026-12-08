@@ -1,0 +1,16 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "schema_version": 1,
+  "id": "ember",
+  "kind": "gradient",
+  "style": "diagonal",
+  "seed": 20261206,
+  "colors": [
+    "background",
+    "surface",
+    "surface-high"
+  ],
+  "size": "large",
+  "grain": 0.22,
+  "vignette": 0.5
+}

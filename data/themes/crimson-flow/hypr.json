@@ -1,0 +1,73 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "schema_version": 1,
+  "id": "crimson-flow",
+  "gaps_in": "small",
+  "gaps_out": "medium",
+  "border_width": "small",
+  "rounding": "md",
+  "active_border": "accent",
+  "inactive_border": "outline",
+  "blur": {
+    "enabled": true,
+    "size": "small",
+    "passes": 2
+  },
+  "shadow": {
+    "enabled": true,
+    "range": "medium",
+    "color": "background"
+  },
+  "window_rules": [],
+  "animations": {
+    "enabled": true,
+    "preset": "snappy"
+  },
+  "layer_rules": [
+    {
+      "namespace": "ishell-bar",
+      "effects": {
+        "blur": true,
+        "ignore_alpha": 0.02,
+        "xray": true
+      }
+    },
+    {
+      "namespace": "ishell-overview",
+      "effects": {
+        "blur": true,
+        "dim_around": true,
+        "ignore_alpha": 0.05
+      }
+    },
+    {
+      "namespace": "ishell-sidebar-right",
+      "effects": {
+        "blur": true,
+        "ignore_alpha": 0.05
+      }
+    },
+    {
+      "namespace": "ishell-sidebar-left",
+      "effects": {
+        "blur": true,
+        "ignore_alpha": 0.05
+      }
+    },
+    {
+      "namespace": "ishell-dock",
+      "effects": {
+        "blur": true,
+        "ignore_alpha": 0.02,
+        "xray": true
+      }
+    },
+    {
+      "namespace": "ishell-osk",
+      "effects": {
+        "blur": false,
+        "no_screen_share": true
+      }
+    }
+  ]
+}

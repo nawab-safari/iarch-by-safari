@@ -78,6 +78,22 @@ PAIRS = {
     # a newly added preset mapped automatically, while a JSON file anywhere else
     # in data/ still has to be listed by hand above.
     **{
+        # The six Dynamic packs, expanded from one list so a seventh pack (or a
+        # renamed wallpaper recipe) is validated the day it is committed rather
+        # than the day someone remembers to add it here.
+        f"data/themes/{theme}/{name}.json":
+            f"data/schemas/theme-pack{'-' + name if name != 'theme' else ''}.schema.json"
+        for theme in ("ember", "gold-noir", "violet-dusk", "forest-mist",
+                      "mauve-eclipse", "crimson-flow")
+        for name in ("theme", "palette", "layout", "motion", "sounds", "hypr", "apps")
+    },
+    **{
+        f"data/themes/{theme}/wallpapers/{path.name}": "data/schemas/theme-pack-wallpaper.schema.json"
+        for theme in ("ember", "gold-noir", "violet-dusk", "forest-mist",
+                      "mauve-eclipse", "crimson-flow")
+        for path in sorted((ROOT / "data" / "themes" / theme / "wallpapers").glob("*.json"))
+    },
+    **{
         f"data/design/presets/{path.name}": "data/schemas/preset.schema.json"
         for path in sorted((ROOT / "data" / "design" / "presets").glob("*.json"))
     },

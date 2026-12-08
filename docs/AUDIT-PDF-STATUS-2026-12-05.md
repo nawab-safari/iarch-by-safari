@@ -4,27 +4,29 @@ Reading `iArch-Dynamic-Themes-AI-Prompt-NonStop.pdf` (34 pages) task by task aga
 tree. Every row below was checked with a command; nothing is inferred from the repo's own
 prose, because two of those documents overclaim and two underclaim.
 
-**Verdict: the PDF's seven parts are NOT complete.** 41 tasks: **31 built, 3 partial,
-7 not built.** Of the 7 missing, one is the whole point of Part 5 and cannot be faked.
+**Verdict (updated 2026-12-05, later the same day): 43 of 51 rows built, 5 partial, 3 not
+built.** Part 5 landed after the first pass: the six Dynamic packs now exist, so the largest
+item is closed. The Part 5 row that used to collapse five tasks into one is now five rows,
+which is why the table has 51 rows rather than 47. What is still missing is listed at the
+end of this file, and it is three items rather than seven.
 
 The older `docs/AUDIT-PDF-DYNAMIC-THEMES.md` is out of date — it was written at `cd5d3b0`
 before Parts 1–7 of `docs/ROADMAP.md` landed, and it says Part 3 has 5 of 9 tasks
 unstarted. All nine now exist.
 
-## The one gap that matters
+## The gap that mattered, and is now closed
 
-**The six Dynamic theme packs do not exist.** Part 5 asks for Ember, Gold Noir, Violet
+**The six Dynamic theme packs did not exist.** Part 5 asks for Ember, Gold Noir, Violet
 Dusk, Forest Mist, Mauve Eclipse and Crimson Flow, each a `data/themes/<id>/` directory
-pack. The tree has **one** directory pack, `dynamic-reference`, which is the reference
-fixture and is deliberately refused by `theme_packs.find_dynamic()` for apply or export.
+pack. The tree had **one** directory pack, `dynamic-reference`, the reference fixture that
+`theme_packs.find_dynamic()` refuses on purpose, and the six names lived only as status rows
+in `data/design/themes.json`.
 
-    $ find data/themes -name theme.json
-    data/themes/dynamic-reference/theme.json
-
-The six names exist only as status rows in `data/design/themes.json`. So the engine, the
-pack format, the validators, the surfaces and the Settings wiring are all built — and
-there is nothing to switch between. This is Part 5 Task 1 of 5, and Parts 5, 6 and 7 all
-depend on it.
+They exist now. Each is seven validated documents plus one procedural wallpaper recipe,
+generated from a single table by `iarch/cli/dynamic_packs.py`; each renders a wallpaper
+through `gen_wallpapers.py`; each carries the 25-item parity checklist in
+`docs/themes/<id>.md`. `data/design/themes.json` records all six as **partial**, because
+nobody has looked at one on a screen — see `docs/PART-REPORT-PDF5.md` and `THEM-01`.
 
 ## Task by task
 
@@ -63,7 +65,11 @@ depend on it.
 | 4 | 5 Small tools | **Partial** | to-do, timer and stopwatch are drawn; picture picker absent |
 | 4 | 6 Shortcuts and IPC | **Built** | `iarch.shortcuts` / `iarch.diagnostics` / `iarch.performance` handlers |
 | 4 | 7 Tests and docs | **Built** | 27 sidebar tests, `docs/SURFACES.md` |
-| 5 | 1–5 Six packs, wallpapers, contrast, parity, statuses | **Not built** (1 of 5 partial) | `gen_wallpapers.py` and the validators exist; **the six packs do not** |
+| 5 | 1 Six packs written, previewed, validated | **Built** | `data/themes/{ember,gold-noir,violet-dusk,forest-mist,mauve-eclipse,crimson-flow}/` — `iarch-theme validate` passes on all six |
+| 5 | 2 `gen_wallpapers.py` renders one per theme | **Built** | `assets/wallpapers/themes/*.webp`, 4K WebP, 558–578 KB, luminance 0.058–0.121 |
+| 5 | 3 Contrast, variants, surface registration | **Built** | `tests/test_dynamic_packs.py` — 34 tests |
+| 5 | 4 Pack-level apply on a temp HOME, six times | **Built** (renderer) | the same 13 outputs from every pack; the live transaction is `ENG-25` |
+| 5 | 5 Honest statuses, parity checklists | **Built** (status `partial`) | `docs/themes/<id>.md`, 25 rows each, every Result `not yet compared` |
 | 6 | 1 Hyprland per theme | **Built** | `session_theme.render_hypr_theme` emits Lua, not the `theme.conf` the PDF asks for |
 | 6 | 2 App theming per theme | **Built** | `apps.json` schema, `render_gtk_css.py`, Kvantum |
 | 6 | 3 Synthesized per-theme sounds | **Not built** | `shell_sound.py` plays them; no generator exists, and `sounds.json` ships disabled |
@@ -78,23 +84,25 @@ depend on it.
 | 7 | 6 Self-audit script | **Not built** | no audit script; `tools/naming_audit.py` is a naming lint, not this |
 | 7 | 7 Release | **Built** | `VERSION` 0.7.6, `CHANGELOG.md` |
 
-## What the seven missing items would need
+## What is still missing
 
-1. **The six packs** (Part 5, and Parts 6–7 behind them). Each is a `data/themes/<id>/`
-   directory of seven validated JSON documents plus wallpapers and sounds. The reference
-   pack and its validator already define the shape, so this is data and generators, not
-   engine work. It is the largest single remaining item.
-2. **On-screen keyboard** (Part 4/4). Blocked on a keystroke injector that Hyprland
-   actually implements; the PDF's `wtype` does not.
-3. **Synthesized notification sounds** (Part 6/3). A generator plus six sets.
-4. **Left-sidebar media / pictures / quote panels and the assistant panel** (Part 4/3, 4/5).
-5. **A dedicated Themes page** in the Settings app (Part 7/1).
-6. **The self-audit script** (Part 7/6).
-7. **Per-theme cursor and font swap** (Part 6/5).
+1. **The left sidebar's media / pictures / quote panels and the assistant panel** (Part 4/3,
+   4/5). Only today, tasks, timer and stopwatch are drawn. Two of the six themes name the
+   `assistant` and `media` variants and currently get the day's rows.
+2. **The on-screen keyboard** (Part 4/4). `surfaces/osk/` is a README; the PDF's `wtype` is
+   not a keystroke injector Hyprland implements, so the injector has to be chosen first.
+3. **Synthesized per-theme sounds** (Part 6/3). `shell_sound.py` plays a file; no generator
+   exists, so all six packs ship `sounds.json` with every event disabled.
+
+Two smaller items remain partial rather than missing: a dedicated Themes page in Settings
+(Part 7/1 — `services/themes.py` exists, `pages/themes.py` does not), and the self-audit
+script (Part 7/6). Per-theme cursor and font swap (Part 6/5) now works for the font half,
+because every pack names its families and `theme_pack_render` writes them through
+`gen_fontconfig.py`.
 
 ## Also true today
 
-* Suite: **2,964 passed, 203 skipped, 13,862 subtests** at `e146aa4`.
+* Suite: **3,196 tests, OK, 213 skipped** after Part 5.
 * Every claim that needs a session is still open in `docs/UNVERIFIED.md` — 111 rows.
   Nothing in Part 3 or 4 has been drawn on a real compositor.
 * The PDF's keybinding table is wrong for this repo in four places; see

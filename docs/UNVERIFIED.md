@@ -531,3 +531,20 @@ qmllint uses synthetic Quickshell types, not a compositor, real bus or audio.
   second CPU sample, and show `Unavailable` for a group whose service is
   missing. Confirm the dock's run indicator against a real window count, and
   that a press between two icons reaches nothing behind the dock.
+
+## The six Dynamic themes (Part 5)
+
+The packs are data, and data can be checked here: all six validate, their palettes clear
+the contrast gate, every surface they enable is a surface the shell registers, every
+variant they name is drawn by the file that owns it, and `iarch-theme apply` renders the
+same set of files for all six. What no test in this repository can do is look at one.
+
+| Id | Item | Why it is unverified | Blocking |
+| --- | --- | --- | --- |
+| THEM-01 | **Screenshot parity for all six themes** | The reference screenshots the PDF prints were never attached to this conversation, and no session exists here. Each pack was rebuilt from the PDF's written description, and each carries a 25-item checklist in `docs/themes/<id>.md` with every Result cell reading `not yet compared`. `data/design/themes.json` records all six as `partial` for this reason | Anyone claiming a theme matches its screenshot. `shipped` requires the checklist to be complete |
+| THEM-02 | That a pack's rendered wallpaper is what Hyprland draws | `assets/wallpapers/themes/<id>.webp` is 3840×2160, inside the 600 KB budget and under the 0.14 mean-luminance ceiling here. Whether Hyprland, an `swww`-style daemon or the session's own background service paints it, and at what scale factor, needs a session | The wallpaper half of each theme's mood |
+| THEM-03 | That the generated Hyprland include is accepted by the running compositor | `hypr.json` renders through the existing, tested `theme.lua` pipeline; the layers, blur, borders and animation preset were read out of the pinned v0.57.2 sources. `hl.layer_rule`, `hl.window_rule` and `hl.env` inside a theme include have not been evaluated by a live compositor | Border, blur, shadow and gap claims in the checklists |
+| THEM-04 | That the six bar variants and the two overview variants look the way their names promise at 100 % and 200 % scale | `PureBar.qml` and `PureOverview.qml` build offscreen; harnesses assert they draw something and that a variant which builds but renders nothing is a failure. No frame was captured | The bar, overview and workspace-indicator rows of every checklist |
+| THEM-05 | That the left sidebar's `media`, `assistant` and `day` variants are wired to live services | `PureSidebar.qml` draws the rows `sidebar_rows.js` decides, and that module is tested through Node. The pictures panel, the quote card and the assistant panel the PDF describes do not exist yet, so a theme naming `assistant` gets the day's rows | The left-sidebar row of the Gold Noir and Mauve Eclipse checklists |
+| THEM-06 | That per-theme sounds play | All six packs ship `sounds.json` with every event `enabled: false` and no audio files, because no per-theme sound has been synthesised yet. A pack that names a file it does not carry is refused by the validator, and silence is honest | The "sound feel" row of every checklist, and Part 6's sound task |
+| THEM-07 | That a theme's fonts resolve on a real machine | Each pack names families `data/design/tokens.json` records (Inter, Inter Display, JetBrainsMono Nerd Font, Noto Sans, DejaVu Sans) and the renderer refuses anything else. Whether that machine installed them, and what `gen_fontconfig.py` falls back to, is TP-13's question | The typography row of every checklist |

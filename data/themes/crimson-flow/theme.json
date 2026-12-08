@@ -1,0 +1,70 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "schema_version": 1,
+  "id": "crimson-flow",
+  "name": "Crimson Flow",
+  "description": "Red fractal flow: coral and amber over deep red, a tabbed right sidebar and a warmer tint behind any urgent notification.",
+  "engine": "ishell",
+  "mode": "dark",
+  "fonts": {
+    "ui": "Noto Sans",
+    "display": "Inter Display",
+    "mono": "JetBrainsMono Nerd Font"
+  },
+  "shape": {
+    "radius": {
+      "none": 0,
+      "xs": 4,
+      "sm": 8,
+      "md": 12,
+      "lg": 16,
+      "xl": 22,
+      "pill": 999
+    },
+    "components": {
+      "window": "md",
+      "panel": "lg",
+      "card": "md",
+      "button": "sm",
+      "input": "sm",
+      "tooltip": "xs",
+      "chip": "pill",
+      "osk-key": "sm"
+    },
+    "chamfer": 0,
+    "border_width": 1,
+    "border_style": "solid"
+  },
+  "surfaceStyle": "solid",
+  "accentStrategy": "fixed",
+  "visualizer": {
+    "bar_count": 28,
+    "spacing": "small"
+  },
+  "variants": [
+    "bar:wide-bell",
+    "overview:grid-plain",
+    "sidebar-right:tab-strip",
+    "sidebar-left:day",
+    "dock:default",
+    "osk:default"
+  ],
+  "capabilities": {
+    "packages": [
+      "quickshell"
+    ],
+    "hyprland": [
+      "animations"
+    ]
+  },
+  "credits": [
+    "adw-gtk3",
+    "bibata-cursor",
+    "font-display",
+    "font-ui",
+    "font-mono-vendored",
+    "kitty",
+    "papirus-icon-theme",
+    "starship"
+  ]
+}

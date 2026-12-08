@@ -6,11 +6,17 @@
   "colors": {
     "background": "#0c0e0c",
     "surface": "#161916",
+    "surface-high": "#20251f",
+    "outline": "#8b9c84",
     "text": "#e7f0e4",
+    "text-muted": "#b9c4b4",
     "accent": "#8fcb6a",
-    "on-accent": "#10200c",
+    "accent-2": "#6f9c53",
     "secondary": "#c6e6a0",
+    "success": "#8fcb6a",
+    "warning": "#e0c07a",
+    "urgent": "#e09a7a",
     "error": "#e08a7a",
-    "outline": "#5c7456"
+    "on-accent": "#10200c"
   }
 }

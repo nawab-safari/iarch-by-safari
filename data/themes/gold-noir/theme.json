@@ -1,0 +1,66 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "schema_version": 1,
+  "id": "gold-noir",
+  "name": "Gold Noir",
+  "description": "Black glass with golden bokeh: floating pills, warm gold hairlines and a media panel that stays open until the pointer leaves.",
+  "engine": "ishell",
+  "mode": "dark",
+  "fonts": {
+    "ui": "Inter",
+    "display": "Inter Display",
+    "mono": "JetBrainsMono Nerd Font"
+  },
+  "shape": {
+    "radius": {
+      "none": 0,
+      "xs": 4,
+      "sm": 8,
+      "md": 12,
+      "lg": 14,
+      "xl": 20,
+      "pill": 999
+    },
+    "components": {
+      "window": "lg",
+      "panel": "md",
+      "card": "md",
+      "button": "sm",
+      "input": "sm",
+      "tooltip": "xs",
+      "chip": "pill",
+      "osk-key": "sm"
+    },
+    "chamfer": 0,
+    "border_width": 1,
+    "border_style": "solid"
+  },
+  "surfaceStyle": "glass",
+  "accentStrategy": "fixed",
+  "variants": [
+    "bar:pills",
+    "overview:grid-plain",
+    "sidebar-right:tiles",
+    "sidebar-left:media",
+    "dock:default",
+    "osk:default"
+  ],
+  "capabilities": {
+    "packages": [
+      "quickshell"
+    ],
+    "hyprland": [
+      "animations"
+    ]
+  },
+  "credits": [
+    "adw-gtk3",
+    "bibata-cursor",
+    "font-display",
+    "font-ui",
+    "font-mono-vendored",
+    "kitty",
+    "papirus-icon-theme",
+    "starship"
+  ]
+}

@@ -4,6 +4,15 @@ These six packs are the **Classic** engine's themes. The second engine, and the 
 format the dynamic themes are written in, are documented in
 [THEMES-ARCHITECTURE.md](THEMES-ARCHITECTURE.md); nothing below changes for it.
 
+There are also six **Dynamic** themes -- Ember, Gold Noir, Violet Dusk, Forest Mist,
+Mauve Eclipse and Crimson Flow -- each a directory pack under `data/themes/<id>/` with
+its own parity checklist in `docs/themes/<id>.md`. They are built, validate, render
+and apply; what none of them has had is somebody looking at one on a running session,
+which is why `data/design/themes.json` records each of them as `partial` rather than
+`shipped`. The packs and their checklists are generated from one table by
+`iarch/cli/dynamic_packs.py`, so a hand edit to a single JSON file fails a gate rather
+than surviving.
+
 iArch's six session themes are complete data packs. The data pack is the only
 place a per-theme value is defined; the files under `~/.config` are projections
 written by the theme renderer.

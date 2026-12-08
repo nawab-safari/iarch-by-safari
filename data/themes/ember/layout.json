@@ -1,0 +1,61 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "schema_version": 1,
+  "id": "ember",
+  "sizes": {
+    "small": 4,
+    "medium": 10,
+    "large": 20
+  },
+  "surfaces": {
+    "bar": {
+      "enabled": true,
+      "variant": "hex",
+      "position": "top",
+      "size": "medium",
+      "order": [
+        "media",
+        "search",
+        "workspaces",
+        "clock",
+        "gauges",
+        "notifications"
+      ]
+    },
+    "overview": {
+      "enabled": true,
+      "variant": "grid-bordered",
+      "position": "center",
+      "size": "large",
+      "order": []
+    },
+    "sidebar-right": {
+      "enabled": false,
+      "variant": "tiles",
+      "position": "right",
+      "size": "medium",
+      "order": []
+    },
+    "sidebar-left": {
+      "enabled": false,
+      "variant": "media",
+      "position": "left",
+      "size": "medium",
+      "order": []
+    },
+    "dock": {
+      "enabled": true,
+      "variant": "default",
+      "position": "bottom",
+      "size": "large",
+      "order": []
+    },
+    "osk": {
+      "enabled": false,
+      "variant": "default",
+      "position": "bottom",
+      "size": "medium",
+      "order": []
+    }
+  }
+}

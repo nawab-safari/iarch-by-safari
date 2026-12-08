@@ -1,0 +1,22 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "schema_version": 1,
+  "id": "ember",
+  "mode": "dark",
+  "colors": {
+    "background": "#221C1A",
+    "surface": "#2B2420",
+    "surface-high": "#3E332A",
+    "outline": "#8E7F70",
+    "text": "#F3E3CF",
+    "text-muted": "#C3B09A",
+    "accent": "#F0A24A",
+    "accent-2": "#D98A3D",
+    "secondary": "#C9B49B",
+    "success": "#A9C98A",
+    "warning": "#E9B15E",
+    "urgent": "#E0796B",
+    "error": "#E0695A",
+    "on-accent": "#241705"
+  }
+}

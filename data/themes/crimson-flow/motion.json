@@ -1,0 +1,38 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "schema_version": 1,
+  "id": "crimson-flow",
+  "durations": {
+    "fast": 130,
+    "normal": 240,
+    "slow": 400
+  },
+  "transition": "fade",
+  "easing": "InOutCubic",
+  "surfaces": {
+    "bar": {
+      "duration": "normal",
+      "style": "fade"
+    },
+    "overview": {
+      "duration": "normal",
+      "style": "fade"
+    },
+    "sidebar-right": {
+      "duration": "normal",
+      "style": "slide"
+    },
+    "sidebar-left": {
+      "duration": "normal",
+      "style": "slide"
+    },
+    "dock": {
+      "duration": "normal",
+      "style": "fade"
+    },
+    "osk": {
+      "duration": "normal",
+      "style": "slide"
+    }
+  }
+}

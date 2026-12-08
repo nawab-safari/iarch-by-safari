@@ -74,7 +74,9 @@ def session_theme_choices() -> List[Tuple[str, str]]:
     choices = [("select", "Choose a theme")]
     for group in ('classic', 'dynamic'):
         for item in groups[group]:
-            if group == 'classic' or item['status'] in ('done', 'imported'):
+            # A partial pack is built and validated but never seen on a session; it is
+            # still a working theme, so it is offered -- the label carries the doubt.
+            if group == 'classic' or item['status'] in ('done', 'imported', 'partial'):
                 choices.append((item['id'], f"{group.title()} — {item['name']}"))
     return choices
 
