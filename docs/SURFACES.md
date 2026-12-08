@@ -22,7 +22,7 @@ reading it.
 | [Notification centre](#notification-centre) | `surfaces/notifications` | 38 | built, UNTESTED-LIVE |
 | [Control centre](#control-centre) | `surfaces/control` | 26 | built, UNTESTED-LIVE |
 | [Dock](#dock) | `surfaces/dock` | 26 | built, UNTESTED-LIVE |
-| [Sidebars](#sidebars) | `surfaces/sidebar` | 27 | built, UNTESTED-LIVE |
+| [Sidebars](#sidebars) | `surfaces/sidebar` | 27 + 44 | built, UNTESTED-LIVE |
 | [Diagnostics overlay](#diagnostics-overlay) | `surfaces/diagnostics` | 60 | built, UNTESTED-LIVE |
 | [Shortcut overlay](#shortcut-overlay) | `surfaces/shortcuts` | 39 | built, UNTESTED-LIVE |
 | [Lock screen](#lock-screen) | `iarch/cli/render_hyprlock.py` | 92 | generated, UNTESTED-LIVE |
@@ -180,6 +180,19 @@ application with no window count still gets one dot.
 (`today, tasks, timer, stopwatch`) and the machine on the right
 (`battery, network, audio, media, system, display, bluetooth`). One surface for both,
 because they differ only in which rows they show.
+
+**The left side has three panels, not one.** The pack names `day` (the four rows
+above), `media` or `assistant`; `PureLeftPanel.qml` draws the last two from text
+`left_panels.js` decides. The media panel is a card (cover, title, `1:16 / 3:44`, a
+seek bar that asks the media adapter for a second), a picture picker over one
+folder, and a rotating quote card. The assistant panel shows its provider, says
+`sending to <provider>` while a request is out, and says `Not configured` with the
+address to start a local model on when there is none. Its data comes from
+`iarch/cli/shell_local_panels.py` through `services/LeftPanel.qml`: a read-only
+folder scan that counts what it refused, a quote file that may be absent, and one
+prompt to a **loopback-only** model. Every string on screen is decided in the JS and
+tested through Node; the panel itself has never been drawn on a session
+(`THEM-05`, `PANEL-01`, `PANEL-02`).
 
 **A missing measurement is not a zero.** A CPU percentage with no second sample is
 `Unavailable`, not `0%`. A muted output says `Muted`, not `0%`. `Unknown`, `Off` and

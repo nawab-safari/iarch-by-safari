@@ -365,6 +365,97 @@ class Wallpapers(unittest.TestCase):
                               theme_pack_validate.validate_pack, pack)
 
 
+class Sounds(unittest.TestCase):
+    """Every theme carries three synthesised sounds, and they are its own."""
+
+    def test_each_pack_carries_the_three_events_its_manifest_enables(self):
+        from iarch.cli import gen_sounds
+        for pack_id in PACK_IDS:
+            with self.subTest(pack=pack_id):
+                sounds = read_json(ROOT / "data" / "themes" / pack_id / "sounds.json")
+                self.assertEqual(set(dynamic_packs.SOUND_EVENTS), set(sounds["events"]))
+                for event, record in sounds["events"].items():
+                    self.assertTrue(record["enabled"], f"{pack_id}: {event} ships silent")
+                    self.assertEqual(f"sounds/{event}.wav", record["file"])
+                    self.assertTrue((ROOT / "data" / "themes" / pack_id / record["file"]).is_file(),
+                                    f"{pack_id}: {record['file']} is named but absent")
+                    self.assertEqual(gen_sounds.path(pack_id, event),
+                                     ROOT / "data" / "themes" / pack_id / record["file"])
+
+    def test_the_committed_sounds_match_a_fresh_render(self):
+        from iarch.cli import gen_sounds
+        self.assertEqual([], gen_sounds.diff())
+
+    def test_a_sound_is_48k_16_bit_mono_and_bounded(self):
+        import wave
+        from iarch.cli import gen_sounds
+        for pack_id in PACK_IDS:
+            for event in dynamic_packs.SOUND_EVENTS:
+                with self.subTest(pack=pack_id, event=event):
+                    path = gen_sounds.path(pack_id, event)
+                    self.assertLess(path.stat().st_size, 512 * 1024,
+                                    "a pack's sounds must stay far inside its 2 MB file limit")
+                    with wave.open(str(path), "rb") as handle:
+                        self.assertEqual(1, handle.getnchannels())
+                        self.assertEqual(2, handle.getsampwidth())
+                        self.assertEqual(48000, handle.getframerate())
+                        frames = handle.getnframes()
+                    self.assertGreater(frames, 48000 * 0.05, "a sound under 50 ms is a click")
+
+    def test_the_six_themes_do_not_share_one_sound(self):
+        from iarch.cli import gen_sounds
+        for event in dynamic_packs.SOUND_EVENTS:
+            rendered = {name: gen_sounds.render(name, event) for name in PACK_IDS}
+            self.assertEqual(len(PACK_IDS), len(set(rendered.values())),
+                             f"two themes play the same {event} sound")
+
+    def test_the_pack_validator_still_refuses_a_missing_sound(self):
+        """Enabling a file that was never rendered is the failure this guards."""
+        with tempfile.TemporaryDirectory() as tmp:
+            pack = Path(tmp) / "example-pack"
+            shutil.copytree(ROOT / "data" / "themes" / "forest-mist", pack)
+            for path in pack.rglob("*.json"):
+                doc = read_json(path)
+                doc["id"] = "example-pack"
+                path.write_text(json.dumps(doc))
+            (pack / "sounds" / "volume.wav").unlink()
+            self.assertRaises(theme_pack_validate.PackError,
+                              theme_pack_validate.validate_pack, pack)
+
+    def test_a_theme_with_no_voice_is_refused_by_name(self):
+        from iarch.cli import gen_sounds
+        self.assertRaises(gen_sounds.SoundError, gen_sounds.render, "not-a-theme", "notification")
+        self.assertRaises(gen_sounds.SoundError, gen_sounds.render, "ember", "not-an-event")
+
+    def test_switching_to_a_theme_plays_its_switch_sound_when_it_is_enabled(self):
+        """The apply path reads the same record; this asserts the contract, not audio."""
+        from iarch.cli import theme_pack_cli
+        called = {}
+
+        def fake_run(command, timeout):
+            called["command"] = command
+            from iarch.lib.runner import Answer
+            return Answer(tuple(command), 0)
+
+        class FakeRun:
+            def __call__(self, command, timeout):
+                return fake_run(command, timeout)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            env = {"HOME": tmp, "IARCH_CONFIG_DIR": str(Path(tmp) / "config")}
+            with unittest.mock.patch.object(theme_pack_cli.runner, "run", FakeRun()):
+                with unittest.mock.patch.object(theme_pack_cli.theme_records, "read_overrides",
+                                                return_value={"sounds_enabled": None,
+                                                              "volume": None}):
+                    docs = theme_pack_validate.validate_pack(
+                        ROOT / "data" / "themes" / "violet-dusk")
+                    theme_pack_cli._play_switch(docs, ROOT / "data" / "themes" / "violet-dusk")
+        command = called["command"]
+        self.assertEqual("paplay", command[0])
+        self.assertTrue(command[1].startswith("--volume="))
+        self.assertTrue(command[2].endswith("sounds/switch.wav"))
+
+
 class Previews(unittest.TestCase):
     """A preview is drawn from the pack, and only for a pack that is offered."""
 

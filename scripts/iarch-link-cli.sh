@@ -73,6 +73,7 @@ COMMANDS=(
     "iarch-audio:scripts/iarch-audio.sh"
     "iarch-brightness:scripts/iarch-brightness.sh"
     "iarch-cycle:scripts/iarch-cycle.sh"
+    "iarch-check:scripts/iarch-check.sh"
     "iarch-doctor:scripts/iarch-doctor.sh"
     "iarch-gaps:scripts/iarch-gaps.sh"
     "iarch-reload:scripts/iarch-reload.sh"

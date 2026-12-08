@@ -42,6 +42,7 @@ six.
 - Bar: `wide-bell`, overview: `grid-plain`, right sidebar: `tab-strip`, left sidebar: `day`
 - Surface fill: `solid`, accent `#F28B82`, urgent `#E9A23B`
 - Fonts: Noto Sans / Inter Display / JetBrainsMono Nerd Font
+- Sounds: `sounds/notification.wav`, `volume.wav` and `switch.wav`, synthesised by `iarch/cli/gen_sounds.py`, volume 0.32
 - Wallpaper: `aurora` recipe, seed 20261216, roles `background`, `surface`, `surface-high`
 
 Copyright (C) 2026 Safari — GPL-3.0-or-later

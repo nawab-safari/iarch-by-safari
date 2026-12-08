@@ -459,9 +459,29 @@ prose: the recorder that reads a combination off the compositor (`KB-16`) and th
 overlay's keyboard focus on a live session (`UI-02`), plus the session claims `KB-01`, `KB-03`,
 `KB-06` and `KB-11` to `KB-15`.
 
-There is no Part 8 in this roadmap. The work that remains is the kind this document cannot
-schedule from a sandbox: every `UNTESTED-LIVE` surface and every `INS-` row wants a machine.
-[UNVERIFIED.md](UNVERIFIED.md) is the list, and it is the next thing to work through — not a
-new feature.
+## The Dynamic theme track — closed 2026-12-05 ✅
+
+The PDF's Parts 1–7 were not the whole job: `iArch-Dynamic-Themes-AI-Prompt-NonStop.pdf` asks for
+six complete Dynamic theme packs, and that work is finished as far as a checkout can take it.
+
+| Deliverable | Where | Proof |
+| --- | --- | --- |
+| Six packs from one table, with a 25-row parity checklist each | `iarch/cli/dynamic_packs.py` → `data/themes/<id>/` and `docs/themes/<id>.md` | `dynamic_packs.py --check` in CI, `tests/test_dynamic_packs.py` |
+| Six 4K procedural wallpapers | `iarch/cli/gen_wallpapers.py`, `assets/wallpapers/themes/*.webp` | `gen_wallpapers.py --check` |
+| Three synthesized sounds per theme | `iarch/cli/gen_sounds.py` → `data/themes/*/sounds/*.wav` | `gen_sounds.py --check` in CI, read back with `wave` by `iarch-check` |
+| The left sidebar's media, pictures, quote and assistant panels | `surfaces/sidebar/{left_panels.js,PureLeftPanel.qml}`, `services/LeftPanel.qml`, `iarch/cli/shell_local_panels.py` | `tests/test_shell_left_panels.py` (44) |
+| A read-only self-check with a fix for every finding | `tools/iarch_check.py`, `scripts/iarch-check.sh`, `install.sh` step 29 | `tests/test_iarch_check.py` (18) |
+| The install path a person can follow to a verified session | [LIVE-TEST.md](LIVE-TEST.md) | every command in it was run against this checkout |
+
+The work that remains is the kind this document cannot schedule from a sandbox: every
+`UNTESTED-LIVE` surface, every `INS-` row, and every one of the six themes' `partial` statuses
+wants a machine. [UNVERIFIED.md](UNVERIFIED.md) is the list, [LIVE-TEST.md](LIVE-TEST.md) is how
+to work through it, and that is the next thing — not a new feature.
+
+Two items from the PDF are still not built, with the reason each is stuck:
+**the on-screen keyboard** (Part 4/4 — no verified key injector on Hyprland) and **a Themes
+page in Settings** (Part 7/1 — the six packs are reachable from `iarch-theme`, not from a
+window). Per-theme cursor swap (Part 6/5) is deliberately not attempted: every preset ships
+the same Bibata theme, so a switch would be a claim rather than a change.
 
 Dynamic theme milestone gates are tracked in [THEMES-MILESTONES.md](THEMES-MILESTONES.md); asset policy is in [THEMES-ASSETS.md](THEMES-ASSETS.md).

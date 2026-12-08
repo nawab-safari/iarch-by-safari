@@ -13,6 +13,28 @@ which is why `data/design/themes.json` records each of them as `partial` rather 
 `iarch/cli/dynamic_packs.py`, so a hand edit to a single JSON file fails a gate rather
 than surviving.
 
+Each of the six also carries its own three sounds — `notification`, `volume` and `switch` —
+synthesized by `iarch/cli/gen_sounds.py` from one voice per theme (a fundamental, a
+waveform, a decay and a brightness), 48 kHz/16-bit/mono, enabled at volume 0.32. The output
+is byte-stable, so `gen_sounds.py --check` compares exactly and runs in CI.
+
+Two of the six name a left sidebar panel rather than a row list: Gold Noir opens the
+**media** panel (a media card with a seek bar, a categorised picture picker over
+`~/Pictures`, a rotating quote card) and Mauve Eclipse opens the **assistant** (a local
+model on `127.0.0.1` only, or a sentence saying none is configured). The rules behind both
+are in `iarch/shell/surfaces/sidebar/left_panels.js` and the data comes from
+`iarch/cli/shell_local_panels.py`; see [LIVE-TEST.md](LIVE-TEST.md#7-close-one-partial--the-one-test-only-you-can-do).
+
+Checking and applying a Dynamic pack, and closing its `partial` status:
+
+```bash
+./scripts/iarch-check.sh              # every pack, every sound, every command
+iarch-theme list                      # six partial + the reference
+iarch-theme apply gold-noir           # applies, verifies, plays the switch sound
+iarch-theme rollback                  # byte-for-byte undo
+less docs/themes/gold-noir.md         # the 25 rows that make it `shipped`
+```
+
 iArch's six session themes are complete data packs. The data pack is the only
 place a per-theme value is defined; the files under `~/.config` are projections
 written by the theme renderer.

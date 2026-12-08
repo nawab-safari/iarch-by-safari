@@ -42,6 +42,7 @@ six.
 - Bar: `hex`, overview: `grid-bordered`, right sidebar: `tiles`, left sidebar: `media`
 - Surface fill: `solid`, accent `#F0A24A`, urgent `#E0796B`
 - Fonts: Inter / Inter Display / JetBrainsMono Nerd Font
+- Sounds: `sounds/notification.wav`, `volume.wav` and `switch.wav`, synthesised by `iarch/cli/gen_sounds.py`, volume 0.32
 - Wallpaper: `diagonal` recipe, seed 20261206, roles `background`, `surface`, `surface-high`
 
 Copyright (C) 2026 Safari — GPL-3.0-or-later

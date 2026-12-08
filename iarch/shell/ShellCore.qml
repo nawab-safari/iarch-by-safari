@@ -50,7 +50,7 @@ ShellRoot {
                     compositor: compositor, visualizer: visualizer, keyboard: keyboard, nightLight: nightLight,
                     inputToggles: inputToggles, idle: idle,
                     screenshot: screenshot, recorder: recorder, launcher: launcher,
-                    notifications: shell.notificationLoader.item})
+                    panels: panels, notifications: shell.notificationLoader.item})
         themeRuntime: runtimeObj
     }
     property var surfaceIpc: Services.SurfaceIpc { registry: registryObj; host: shell.surfaceHost }
@@ -80,6 +80,9 @@ ShellRoot {
     }
     property var launcher: Services.LauncherService { id: launcher; helper: shell.repository ? shell.repository + "/iarch/cli/shell_launcher.py" : ""; active: shell.shown("overview") }
     property var todo: Services.Todo { id: todo; helper: shell.repository ? shell.repository + "/iarch/cli/shell_store_cli.py" : ""; active: shell.shown("sidebar-left") }
+    // The left sidebar's pictures, quotes and local assistant. It scans only while
+    // the left sidebar is open, and its one network call goes to 127.0.0.1.
+    property var panels: Services.LeftPanel { id: panels; helper: shell.repository ? shell.repository + "/iarch/cli/shell_local_panels.py" : ""; active: shell.shown("sidebar-left") }
     property var timer: Services.TimerService { id: timer; helper: shell.repository ? shell.repository + "/iarch/cli/shell_store_cli.py" : ""; active: shell.shown("sidebar-left") }
     property var stopwatch: Services.Stopwatch { id: stopwatch; helper: shell.repository ? shell.repository + "/iarch/cli/shell_store_cli.py" : ""; active: shell.shown("sidebar-left") }
     property var compositor: Services.Compositor { id: compositor; active: shell.shown("overview") || shell.barNeeds("workspaces") || shell.barNeeds("window-title") }

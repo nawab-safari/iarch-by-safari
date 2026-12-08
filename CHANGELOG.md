@@ -28,6 +28,38 @@
   libwebp version and a file written at the ceiling lands over it elsewhere.
 - The CI workflow runs `dynamic_packs.py --check` beside the other generators.
 
+### 0.7.7 continued — sounds, panels, a self-check and an install path
+
+- **Per-theme sounds.** `iarch/cli/gen_sounds.py` synthesizes `notification`,
+  `volume` and `switch` for each of the six packs from one voice per theme — a
+  fundamental, a waveform, a decay and a brightness — into 48 kHz/16-bit/mono
+  WAVs (11–57 KB each). All six `sounds.json` documents now enable the three
+  events at volume 0.32 instead of shipping them disabled. The output is
+  byte-stable, so `gen_sounds.py --check` compares exactly and runs in CI; it has
+  never been played on a speaker (`THEM-06`).
+- **The left sidebar's optional panels.** `surfaces/sidebar/left_panels.js`
+  decides the text for a media card with a seek bar, a categorised picture
+  picker, a rotating quote card and an assistant; `PureLeftPanel.qml` draws it.
+  `services/LeftPanel.qml` runs `iarch/cli/shell_local_panels.py`, which scans one
+  folder read-only (four image types, 60 pictures, two levels, symlinks and FIFOs
+  refused and counted), reads `~/.config/iarch/quotes.txt`, and sends one prompt
+  to a **loopback-only** model. A non-loopback host is refused before a socket
+  opens, and a dry run prints the endpoint without the prompt. Gold Noir opens
+  the media panel, Mauve Eclipse the assistant; `day` remains the default.
+- **`iarch-check`.** `tools/iarch_check.py` and `scripts/iarch-check.sh` answer
+  "is this checkout installed and working on this machine" in one read-only,
+  rootless command, with `ok`/`warn`/`fail` per finding and the command that fixes
+  each warning. `--json` prints the same findings for a bug report. 18 tests run
+  it against an intact checkout, a missing document, an invalid document, a
+  44.1 kHz sound, a missing sound, a corrupt theme record and an uninstalled pack.
+- **`install.sh` step 29.** "Dynamic theme packs" validates all six packs on the
+  machine, reads every sound with `wave` to confirm 48 kHz/16-bit/mono, and
+  prints the two commands that pick a theme. The wizard now runs 29 steps, and
+  `STEP_TOTAL` follows it rather than being recounted in prose.
+- **`docs/LIVE-TEST.md`.** A followable path from a bare Arch install to a
+  verified session: what each step should print, how to close one theme's
+  `partial` status with its 25-row checklist, and what to attach to a bug report.
+
 ## Unreleased — ENG-05 tested against a bus instead of a document
 
 - `iarch/lib/dbus_probe.py` asks the session bus who owns `org.freedesktop.Notifications`

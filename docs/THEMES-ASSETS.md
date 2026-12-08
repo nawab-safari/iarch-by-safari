@@ -50,20 +50,28 @@ Two rules follow from this and are worth stating plainly:
 
 ## Sounds
 
-Part 1 ships **no sound files**. `assets/sounds/` holds a README and nothing else.
-The three event names every pack must declare (`notification`, `volume`, `switch`)
-are declared with `enabled: false` in the reference pack, which is exactly why it
-validates without any audio present: the validator requires a file only for an event
-that is enabled.
+Part 1 shipped **no sound files**. That changed on 2026-12-05, and the format was
+built so it could: the three event names every pack must declare (`notification`,
+`volume`, `switch`) are declared in the reference pack with `enabled: false`, which
+is exactly why it validates without audio present — the validator requires a file
+only for an event that is enabled.
 
-That asymmetry is deliberate — it lets the format be complete before the generator
-is. When Part 6 adds `gen_sounds.py`, it must synthesise the samples procedurally
-(its own oscillators and envelopes, seeded per theme, no sample libraries, no
-recordings from a sound pack whose licence does not allow redistribution), write
-`assets/sounds/<theme>/<event>.wav`, and a pack then points at its own copies with
-`enabled: true`. Playback already exists and is bounded: `iarch/cli/shell_sound.py`
-tries `pw-play`, then `paplay`, exactly once each, with a ten-second timeout, no
-shell, and a failure that is reported rather than counted as played.
+`iarch/cli/gen_sounds.py` now synthesises all three for each of the six Dynamic
+packs, procedurally, with its own oscillators and envelopes and no sample library
+or recording: one voice per theme (a fundamental, a waveform, a decay and a
+brightness) and one shape per event (a two-note notification a fifth apart, a
+0.12 s volume tick, a 0.50 s switch sweep). The files are written to
+`data/themes/<id>/sounds/<event>.wav`, 48 kHz/16-bit/mono, peak 0.62 so two
+overlapping cues cannot clip, 11–57 KB each. Each pack then points at its own
+copies with `enabled: true` at volume 0.32.
+
+The output is byte-stable, so `--check` compares the committed files exactly and
+runs in CI; `iarch-check` reads every one back with Python's `wave` module and
+reports a file that is not the format its pack declares. What no check can do is
+hear them: nothing has been played on a speaker (`THEM-06`). Playback already
+exists and is bounded — `iarch/cli/shell_sound.py` tries `pw-play`, then
+`paplay`, exactly once each, with a ten-second timeout, no shell, and a failure
+that is reported rather than counted as played.
 
 ## Fonts
 

@@ -20,6 +20,8 @@ Item {
     property string barVariant: "default"
     property var barOrder: []
     property string overviewVariant: "grid-plain"
+    // The active pack's left sidebar variant ("day", "media" or "assistant").
+    property string leftPanelVariant: "day"
     signal toggleRequested(string name)
     signal closeRequested()
     readonly property var clock: services.clock || null
@@ -120,6 +122,42 @@ Item {
             height: visible ? implicitHeight : 0
             side: root.surfaceName === "sidebar-left" ? "left" : "right"
             services: root.services
+            // The pack's left variant decides which panel opens. "day" is the rows;
+            // "media" and "assistant" are the two optional panels Part 4 described.
+            leftPanel: root.leftPanelVariant
+        }
+        // The optional left panel, from the tested surface. It draws the media card,
+        // the categorised pictures, the quote and the assistant, and reports presses
+        // to the adapter that owns them; a panel with no data says so.
+        Loader {
+            id: leftPanelLoader
+            width: parent.width
+            visible: root.surfaceName === "sidebar-left" && root.leftPanelVariant !== "day"
+            // A Loader's own implicit height follows the item it loaded, so the
+            // column above sizes this without reaching through `item`.
+            height: visible ? implicitHeight : 0
+            active: root.surfaceName === "sidebar-left" && root.leftPanelVariant !== "day"
+            sourceComponent: SidebarSurface.PureLeftPanel {
+                panel: root.leftPanelVariant
+                media: root.media
+                pictures: root.services.panels ? root.services.panels.pictures : []
+                quotes: root.services.panels ? root.services.panels.quotes : []
+                assistantState: root.services.panels
+                                 ? ({configured: root.services.panels.assistantAvailable,
+                                     provider: root.services.panels.assistantProvider,
+                                     model: root.services.panels.assistantModel,
+                                     sending: root.services.panels.assistantSending,
+                                     history: root.services.panels.history})
+                                 : null
+                onToggleRequested: if (root.media && root.media.toggle) root.media.toggle()
+                onSeekRequested: function (seconds) { if (root.media && root.media.seek) root.media.seek(seconds) }
+                onAssistantSendRequested: function (text) {
+                    if (root.services.panels && root.services.panels.send) root.services.panels.send(text)
+                }
+                onAssistantClearRequested: {
+                    if (root.services.panels && root.services.panels.clearHistory) root.services.panels.clearHistory()
+                }
+            }
         }
         Repeater {
             model: root.surfaceName === "overview" ? [root.workspaceLabel] :

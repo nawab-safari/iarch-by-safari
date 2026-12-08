@@ -57,6 +57,9 @@ ROLE_SLOTS = ("active_border", "inactive_border", "shadow.color", "gtk.accent",
               "kitty.foreground", "kitty.background", "kitty.cursor",
               "fish.command", "fish.error", "starship.accent")
 
+#: The three sound events a pack carries, in the order the schema lists them.
+SOUND_EVENTS = ("notification", "volume", "switch")
+
 #: Radius tierts every pack declares, in the order the schema lists them.
 TIERS = ("none", "xs", "sm", "md", "lg", "xl", "pill")
 
@@ -399,12 +402,13 @@ def documents(pack_id: str, spec: dict = None) -> Dict[str, dict]:
         },
         "sounds.json": {
             "_copyright": COPYRIGHT, "schema_version": 1, "id": pack_id,
-            # Silent until Part 6 synthesises the per-theme files: a pack that names
-            # a sound it does not carry is refused by the validator, and one that
-            # claims a sound it cannot play is worse than a quiet one.
-            "events": {event: {"file": f"sounds/{event}.ogg", "volume": 0.3,
-                               "enabled": False}
-                       for event in ("notification", "volume", "switch")},
+            # The three events every pack carries, each naming the WAV that
+            # `iarch/cli/gen_sounds.py` synthesises from this theme's voice. The
+            # validator refuses an enabled event whose file is missing, and this
+            # generator and that one read the same six ids, so they cannot disagree.
+            "events": {event: {"file": f"sounds/{event}.wav", "volume": 0.32,
+                               "enabled": True}
+                       for event in SOUND_EVENTS},
         },
         "hypr.json": _hypr(pack_id, spec),
         "apps.json": {
@@ -449,6 +453,8 @@ def parity_markdown(pack_id: str, spec: dict) -> str:
               f"urgent `{spec['palette']['urgent']}`",
               f"- Fonts: {spec['fonts']['ui']} / {spec['fonts']['display']} / "
               f"{spec['fonts']['mono']}",
+              "- Sounds: `sounds/notification.wav`, `volume.wav` and `switch.wav`, "
+              "synthesised by `iarch/cli/gen_sounds.py`, volume 0.32",
               f"- Wallpaper: `{spec['wallpaper']['style']}` recipe, seed "
               f"{spec['wallpaper']['seed']}, roles "
               + ", ".join(f"`{role}`" for role in spec["wallpaper"]["colors"]),

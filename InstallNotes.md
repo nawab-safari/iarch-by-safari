@@ -148,6 +148,23 @@ Main places touched:
 
 ## ✅ Post-Install Validation Checklist
 
+**Start here, not with the rest of this section.** One read-only command, no root, says
+whether this checkout is installed and working on this machine, and names the command that
+fixes anything it finds:
+
+```bash
+cd iarch-by-safari
+./scripts/iarch-check.sh            # ok / warn / fail per finding
+./scripts/iarch-check.sh --json     # the same, for a bug report
+```
+
+`install.sh` runs the same check as its 29th and last-but-one step, so a completed install
+either ends with it passing or says which step to re-run. The long-form path from a bare
+Arch install through the six Dynamic themes to closing one theme's `partial` status is in
+[`docs/LIVE-TEST.md`](docs/LIVE-TEST.md).
+
+The checks below are the per-feature half, for the parts you chose at the prompts:
+
 After reboot/login, check the parts you selected:
 
 ```bash
@@ -186,6 +203,14 @@ Before a live-session test:
 ~~~bash
 noctalia config validate
 bash scripts/iarch-healthcheck.sh
+~~~
+
+The six Dynamic theme packs are checked by the same command the installer runs:
+
+~~~bash
+./scripts/iarch-check.sh --quiet    # the pack and sound rows
+iarch-theme list                    # six partial, one reference
+iarch-theme apply ember             # applies, verifies, plays the switch sound
 ~~~
 
 Shortcuts: `SUPER + I` opens Control Center; `SUPER + SHIFT + N` opens notification history; `SUPER + SHIFT + A` audio controls; `SUPER + SHIFT + W` network; `SUPER + SHIFT + B` Bluetooth. `SUPER + T` continues to open Settings.

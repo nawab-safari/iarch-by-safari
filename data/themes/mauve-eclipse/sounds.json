@@ -4,19 +4,19 @@
   "id": "mauve-eclipse",
   "events": {
     "notification": {
-      "file": "sounds/notification.ogg",
-      "volume": 0.3,
-      "enabled": false
+      "file": "sounds/notification.wav",
+      "volume": 0.32,
+      "enabled": true
     },
     "volume": {
-      "file": "sounds/volume.ogg",
-      "volume": 0.3,
-      "enabled": false
+      "file": "sounds/volume.wav",
+      "volume": 0.32,
+      "enabled": true
     },
     "switch": {
-      "file": "sounds/switch.ogg",
-      "volume": 0.3,
-      "enabled": false
+      "file": "sounds/switch.wav",
+      "volume": 0.32,
+      "enabled": true
     }
   }
 }

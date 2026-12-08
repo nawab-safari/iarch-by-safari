@@ -42,6 +42,7 @@ six.
 - Bar: `wide-stats`, overview: `grid-plain`, right sidebar: `circles`, left sidebar: `day`
 - Surface fill: `solid`, accent `#B5EBA0`, urgent `#D9765F`
 - Fonts: Inter / Inter Display / DejaVu Sans
+- Sounds: `sounds/notification.wav`, `volume.wav` and `switch.wav`, synthesised by `iarch/cli/gen_sounds.py`, volume 0.32
 - Wallpaper: `mesh` recipe, seed 20261213, roles `background`, `surface`, `surface-high`
 
 Copyright (C) 2026 Safari — GPL-3.0-or-later

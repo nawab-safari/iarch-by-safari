@@ -907,7 +907,7 @@ error() {
 #
 # STEP_TOTAL is a literal, and tests/test_installer_wizard.py counts the
 # step_begin calls in this file and refuses to let the two disagree.
-STEP_TOTAL=28
+STEP_TOTAL=29
 STEP_NUMBER=0
 STEP_TITLE=''
 STEP_VERDICT='ok'
@@ -2307,6 +2307,34 @@ install_dynamic_fonts() {
     fi
 }
 
+deploy_dynamic_themes() {
+    # The six Dynamic packs are ordinary files under data/themes/, addressed by an
+    # absolute path from this checkout, so `iarch-theme` reads them where they lie and
+    # there is nothing to copy -- and nothing to go stale when the checkout is pulled.
+    # What a pack cannot do by existing is be checked on the machine it will run on,
+    # so this step validates all six here, reads every sound as a WAV and confirms it
+    # is 48 kHz/16-bit/mono, and prints what it found. It never enables the shell and
+    # never applies a theme: choosing one is the person's, afterwards, in a session.
+    local tool="$REPO_DIR/tools/iarch_check.py" rejected=0
+    if [ ! -f "$tool" ]; then
+        step_fail "tools/iarch_check.py is missing from this checkout"
+        return 1
+    fi
+    if ! sudo -u "$ACTUAL_USER" env HOME="$ACTUAL_USER_HOME" \
+            python3 "$tool" --repo "$REPO_DIR" --quiet; then
+        rejected=1
+    fi
+    if [ "$rejected" -eq 1 ]; then
+        # A failed self-check here is a checkout that cannot run its own themes, which
+        # is worth stopping a person before they log into it, but not worth aborting an
+        # otherwise finished install: Classic still starts the machine.
+        step_fail "the self-check reported a failure; run sudo ./install.sh, then: $REPO_DIR/scripts/iarch-check.sh"
+        return 1
+    fi
+    step_note "six packs present and valid; sounds 48 kHz/16-bit/mono"
+    step_note "choose one in a session with: iarch-theme list, then iarch-theme apply <id>"
+}
+
 # --- Main Installation Flow ---
 #
 # One numbered pass, in the order the machine needs it: repositories before
@@ -2354,11 +2382,14 @@ run_step   "Session commands on PATH"    install_repo_commands
 run_step   "Session PATH"                install_session_path
 run_step   "Menu entry"                  install_menu_entry
 run_step   "Wallpapers"                  deploy_wallpapers
+run_step   "Dynamic theme packs"         deploy_dynamic_themes
 fatal_step "Login manager"               install_greeter
 
 echo ""
 echo "--------------------------------------------------------"
 printf '%sAll %d steps have run.%s\n' "$BOLD" "$STEP_NUMBER" "$ALL_OFF"
+printf 'Check this machine at any time, as yourself, with:\n'
+printf '  %s/scripts/iarch-check.sh%s\n' "$REPO_DIR" "$ALL_OFF"
 echo "The manifest of files this installer created is at:"
 echo "  $(install_manifest_path)"
 echo "--------------------------------------------------------"

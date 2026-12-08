@@ -42,6 +42,7 @@ six.
 - Bar: `pills`, overview: `grid-plain`, right sidebar: `tiles`, left sidebar: `media`
 - Surface fill: `glass`, accent `#D2A768`, urgent `#E0574A`
 - Fonts: Inter / Inter Display / JetBrainsMono Nerd Font
+- Sounds: `sounds/notification.wav`, `volume.wav` and `switch.wav`, synthesised by `iarch/cli/gen_sounds.py`, volume 0.32
 - Wallpaper: `mesh` recipe, seed 20261213, roles `background`, `surface`, `surface-high`
 
 Copyright (C) 2026 Safari — GPL-3.0-or-later

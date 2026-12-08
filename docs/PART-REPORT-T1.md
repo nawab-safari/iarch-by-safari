@@ -94,7 +94,7 @@ are the ones the code actually applies:
 | Kind | What ships | Rule |
 | --- | --- | --- |
 | Wallpapers | 4 generated 4K WebP + 6 desktop WebP | Procedural recipes with seeds and palette **roles**, never colour values. `gen_wallpapers.py --check` re-derives 3840×2160, < 600 KB and mean luminance < 0.14 from the files on disk |
-| Sounds | **Nothing** | `assets/sounds/` holds a README. The three event names are declared `enabled: false`, which is exactly why the pack validates: a file is required only for an enabled event. Playback exists and is bounded (`pw-play`, then `paplay`, once each, 10 s, no shell) |
+| Sounds | **Nothing at Part 1**; three per theme since 2026-12-05 | `assets/sounds/` holds a README, and the three event names were declared `enabled: false`, which is exactly why the pack validates: a file is required only for an enabled event. `gen_sounds.py` now writes 18 WAVs (48 kHz/16-bit/mono) and every pack enables them; see [THEMES-ASSETS.md](THEMES-ASSETS.md). Playback exists and is bounded (`pw-play`, then `paplay`, once each, 10 s, no shell) |
 | Fonts | Four OFL variable faces, one per role (Inter, Outfit, JetBrains Mono, Nunito), each with its `OFL.txt` | OFL only; packs name *roles*, never families |
 | Icons | Eight Lucide SVGs + the full upstream licence | The desktop icon theme is **reported, not set** — no runtime mechanism is verified (TP-19) |
 | Previews | Rendered on demand | A palette diagram, not a screenshot, and it says so |

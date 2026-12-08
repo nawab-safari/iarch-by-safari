@@ -42,6 +42,7 @@ six.
 - Bar: `center`, overview: `grid-plain`, right sidebar: `tiles`, left sidebar: `day`
 - Surface fill: `glass`, accent `#CBB1F2`, urgent `#F4A9A0`
 - Fonts: Noto Sans / Inter Display / JetBrainsMono Nerd Font
+- Sounds: `sounds/notification.wav`, `volume.wav` and `switch.wav`, synthesised by `iarch/cli/gen_sounds.py`, volume 0.32
 - Wallpaper: `radial` recipe, seed 20261214, roles `background`, `surface`, `surface-high`
 
 Copyright (C) 2026 Safari — GPL-3.0-or-later

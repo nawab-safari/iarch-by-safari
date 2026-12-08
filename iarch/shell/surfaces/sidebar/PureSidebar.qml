@@ -17,10 +17,16 @@ Item {
     property var services: ({})
     property var order: []
     property int maximumRows: 8
+    // The pack's left variant. "day" draws the rows below; "media" and "assistant"
+    // are the optional panels, which `PureLeftPanel.qml` draws beside this one. The
+    // rows stay in the tree either way, so a panel that fails to load leaves a
+    // sidebar with content rather than a gap.
+    property string leftPanel: "day"
 
     signal rowRequested(string id)
 
-    readonly property var rows: Rows.rows(side, services, order).slice(0, maximumRows)
+    readonly property var rows: side === "left" && leftPanel !== "day" ? []
+                                : Rows.rows(side, services, order).slice(0, maximumRows)
     readonly property string heading: Rows.title(side)
 
     implicitWidth: 300
@@ -60,7 +66,9 @@ Item {
         Text {
             width: parent.width
             visible: root.rows.length === 0
-            text: "Nothing to show"
+            text: root.side === "left" && root.leftPanel !== "day"
+                  ? "The " + root.leftPanel + " panel is open below"
+                  : "Nothing to show"
             textFormat: Text.PlainText
             color: Runtime.Theme.secondary
             font.family: Runtime.Theme.fontUi

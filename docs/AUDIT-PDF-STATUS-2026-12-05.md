@@ -1,14 +1,16 @@
-# PDF completion status — checked 2026-12-05 against `e146aa4`
+# PDF completion status — checked 2026-12-05 against `86dd79a` plus this turn's work
 
 Reading `iArch-Dynamic-Themes-AI-Prompt-NonStop.pdf` (34 pages) task by task against this
 tree. Every row below was checked with a command; nothing is inferred from the repo's own
 prose, because two of those documents overclaim and two underclaim.
 
-**Verdict (updated 2026-12-05, later the same day): 43 of 51 rows built, 5 partial, 3 not
-built.** Part 5 landed after the first pass: the six Dynamic packs now exist, so the largest
-item is closed. The Part 5 row that used to collapse five tasks into one is now five rows,
-which is why the table has 51 rows rather than 47. What is still missing is listed at the
-end of this file, and it is three items rather than seven.
+**Verdict (updated 2026-12-05, last pass: sounds, left panels, self-audit, installer):
+48 of 51 rows built, 2 partial, 1 not built.** Three passes have landed since the first
+reading: the six Dynamic packs, then the per-theme sounds and the left sidebar's three
+optional panels, then the self-audit script and the installer step that checks the packs on
+the machine they will run on. The Part 5 row that used to collapse five tasks into one is
+now five rows, which is why the table has 51 rows rather than 47. One row is still not
+built, and two are partial; all three are listed at the end of this file with the reason.
 
 The older `docs/AUDIT-PDF-DYNAMIC-THEMES.md` is out of date — it was written at `cd5d3b0`
 before Parts 1–7 of `docs/ROADMAP.md` landed, and it says Part 3 has 5 of 9 tasks
@@ -60,9 +62,9 @@ nobody has looked at one on a screen — see `docs/PART-REPORT-PDF5.md` and `THE
 | 3 | 9 Tests and docs | **Built** | `docs/SURFACES.md` |
 | 4 | 1 Right sidebar | **Built** | `surfaces/sidebar/` — battery, network, audio, media, system, display, bluetooth |
 | 4 | 2 Toasts and media popups | **Built** | `surfaces/notifications/`, `services/MediaCard.qml` |
-| 4 | 3 Left sidebar, three panels | **Partial** | drawn: today, tasks, timer, stopwatch. **Missing: media / pictures / quote panels and the assistant panel** |
+| 4 | 3 Left sidebar, three panels | **Built** (unseen on a screen) | `surfaces/sidebar/PureLeftPanel.qml` + `left_panels.js`; the media card, categorised pictures, the quote card and the assistant; `services/LeftPanel.qml` scans `~/Pictures` read-only and reaches a **local** model only. `tests/test_shell_left_panels.py` (44 tests) |
 | 4 | 4 On-screen keyboard | **Not built** | `surfaces/osk/` holds a README only. `KB-*`/`ENG-*` never resolved `wtype` for Hyprland, which is why it stopped |
-| 4 | 5 Small tools | **Partial** | to-do, timer and stopwatch are drawn; picture picker absent |
+| 4 | 5 Small tools | **Built** | to-do, timer and stopwatch drawn, plus the picture picker in the media panel: `shell_local_panels.py pictures`, 4 image types, 60 pictures, symlinks and FIFOs refused |
 | 4 | 6 Shortcuts and IPC | **Built** | `iarch.shortcuts` / `iarch.diagnostics` / `iarch.performance` handlers |
 | 4 | 7 Tests and docs | **Built** | 27 sidebar tests, `docs/SURFACES.md` |
 | 5 | 1 Six packs written, previewed, validated | **Built** | `data/themes/{ember,gold-noir,violet-dusk,forest-mist,mauve-eclipse,crimson-flow}/` — `iarch-theme validate` passes on all six |
@@ -72,38 +74,49 @@ nobody has looked at one on a screen — see `docs/PART-REPORT-PDF5.md` and `THE
 | 5 | 5 Honest statuses, parity checklists | **Built** (status `partial`) | `docs/themes/<id>.md`, 25 rows each, every Result `not yet compared` |
 | 6 | 1 Hyprland per theme | **Built** | `session_theme.render_hypr_theme` emits Lua, not the `theme.conf` the PDF asks for |
 | 6 | 2 App theming per theme | **Built** | `apps.json` schema, `render_gtk_css.py`, Kvantum |
-| 6 | 3 Synthesized per-theme sounds | **Not built** | `shell_sound.py` plays them; no generator exists, and `sounds.json` ships disabled |
+| 6 | 3 Synthesized per-theme sounds | **Built** (unheard on a speaker) | `iarch/cli/gen_sounds.py` writes 18 WAVs from one recipe per theme, 48 kHz/16-bit/mono; all six packs ship them enabled at volume 0.32; `gen_sounds.py --check` is in CI |
 | 6 | 4 Theme switch pipeline | **Built** | `theme_pack_apply.py` — journal, verify, roll back |
 | 6 | 5 Per-theme extras | **Partial** | per-theme variants land; cursor and font swap per theme do not |
 | 6 | 6 Tests | **Built** | `tests/test_theme_pack_apply.py` (24 tests) |
 | 7 | 1 Settings Themes page | **Partial** | `services/themes.py` exists and `appearance.py` lists presets; **no dedicated Themes page** — there is no `pages/themes.py` |
 | 7 | 2 Shortcuts | **Built** | `Super+H` glass overlay, `surfaces/shortcuts/`, `test_shell_shortcuts_surface.py` |
-| 7 | 3 Installer installs all themes | **Partial** | `install.sh` installs and links everything; the six Dynamic packs do not exist to install |
+| 7 | 3 Installer installs all themes | **Built** | `install.sh` "Dynamic theme packs" step validates all six on the machine, reads every sound as a WAV, and prints the two commands that pick one |
 | 7 | 4 Doctor, docs, README | **Built** | `iarch-doctor`, `docs/`, `README.md` |
-| 7 | 5 QA and CI | **Built** | `.github/workflows/iarch-checks.yml`, 2,964 tests |
-| 7 | 6 Self-audit script | **Not built** | no audit script; `tools/naming_audit.py` is a naming lint, not this |
-| 7 | 7 Release | **Built** | `VERSION` 0.7.6, `CHANGELOG.md` |
+| 7 | 5 QA and CI | **Built** | `.github/workflows/iarch-checks.yml`, **3,268 tests** |
+| 7 | 6 Self-audit script | **Built** (never run on hardware) | `tools/iarch_check.py` + `scripts/iarch-check.sh`: read-only, no root, `ok`/`warn`/`fail` per finding with the command that fixes it, `--json` for a bug report; `tests/test_iarch_check.py` (18 tests) |
+| 7 | 7 Release | **Built** | `VERSION` 0.7.7, `CHANGELOG.md` |
 
 ## What is still missing
 
-1. **The left sidebar's media / pictures / quote panels and the assistant panel** (Part 4/3,
-   4/5). Only today, tasks, timer and stopwatch are drawn. Two of the six themes name the
-   `assistant` and `media` variants and currently get the day's rows.
-2. **The on-screen keyboard** (Part 4/4). `surfaces/osk/` is a README; the PDF's `wtype` is
-   not a keystroke injector Hyprland implements, so the injector has to be chosen first.
-3. **Synthesized per-theme sounds** (Part 6/3). `shell_sound.py` plays a file; no generator
-   exists, so all six packs ship `sounds.json` with every event disabled.
+1. **The on-screen keyboard** (Part 4/4) — the one row still **not built**.
+   `surfaces/osk/` is a README. The PDF's `wtype` is not a keystroke injector Hyprland
+   implements, so the injector has to be chosen and verified on a compositor first; a
+   keyboard that draws keys nothing can press is a worse result than a README that says so.
 
-Two smaller items remain partial rather than missing: a dedicated Themes page in Settings
-(Part 7/1 — `services/themes.py` exists, `pages/themes.py` does not), and the self-audit
-script (Part 7/6). Per-theme cursor and font swap (Part 6/5) now works for the font half,
-because every pack names its families and `theme_pack_render` writes them through
-`gen_fontconfig.py`.
+Two rows are **partial**:
+
+2. **A dedicated Themes page in Settings** (Part 7/1). `services/themes.py` exists and
+   `appearance.py` lists the presets, but there is no `pages/themes.py`. The six packs are
+   reachable from `iarch-theme list` and `iarch-theme apply`, not from a window.
+3. **Per-theme cursor and font** (Part 6/5). The font half works: every pack names its
+   families and `theme_pack_render` writes them through `gen_fontconfig.py`. The cursor half
+   stays partial for the reason `theme.py`'s own docstring gives — no runtime way to set the
+   cursor per theme is verified against the toolkit releases in use, and every preset ships
+   the same Bibata theme, so a switch would be a claim rather than a change.
+
+`iarch-check` (Part 7/6) is built and tested against a fake checkout but has never run on an
+installed machine; that is `VA-11` in `docs/UNVERIFIED.md`, not a missing feature.
 
 ## Also true today
 
-* Suite: **3,196 tests, OK, 213 skipped** after Part 5.
-* Every claim that needs a session is still open in `docs/UNVERIFIED.md` — 111 rows.
-  Nothing in Part 3 or 4 has been drawn on a real compositor.
+* Suite: **3,268 tests, OK, 213 skipped** (213 skips are the QML engine and the tools this
+  sandbox does not carry; each skip prints the reason its probe returned).
+* Every claim that needs a session is still open in `docs/UNVERIFIED.md` — **122 rows**,
+  up from 111 because this pass added `PANEL-01` to `PANEL-03` and `VA-11` instead of
+  quietly absorbing them.
+  Nothing in Part 3 or 4 has been drawn on a real compositor, and the sounds have never
+  been heard on a speaker (`THEM-06`).
+* The one command to run first on a real machine is `./scripts/iarch-check.sh`, which is
+  also a step of `install.sh`. Its output is what a bug report should paste.
 * The PDF's keybinding table is wrong for this repo in four places; see
   `docs/AUDIT-PDF-DYNAMIC-THEMES.md` §1, which is still accurate on that point.

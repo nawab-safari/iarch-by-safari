@@ -25,6 +25,9 @@ structurally: every `active:` binding in `ShellCore.qml` must be a `shown()` or
 | `iarch/cli/shell_runtime.py` | A dynamic pack directory and validated user overrides | A copied token snapshot and per-surface visible state; invalid packs or unknown variants leave the previous snapshot intact. |
 | `iarch/lib/shell_store.py` | Local JSON todo, timer and stopwatch state | Atomic, bounded writes; corrupt existing data is preserved and reported. |
 | `iarch/lib/shell_data.py` | Synthetic or locally read CPU, memory, network, spectrum and media data | Parsed values, or `DataError` on malformed input; it never fetches album art or starts a process. |
+| `iarch/shell/services/LeftPanel.qml` | The picture folder, the quote file, a local model on `127.0.0.1` | Scans only while the left sidebar is open, through `iarch/cli/shell_local_panels.py` as an **argument list**, never a shell string. Three `Process`es, one per job, each reporting its own failure text rather than a generic one. UNTESTED-LIVE. |
+| `iarch/cli/shell_local_panels.py` | One folder, `~/.config/iarch/quotes.txt`, one prompt | Read-only scan (four image types, 60 pictures, two levels, symlink/FIFO/over-size counted as skipped), a quote parser where a missing file is an empty list, and one prompt to a **loopback-only** host, refused before a socket opens for anything else. The prompt never appears in a returned value, a dry run or a log. |
+| `iarch/cli/gen_sounds.py` | One voice per theme, six of them | 18 WAVs, 48 kHz/16-bit/mono, byte-stable, so `--check` compares exactly. It renders and writes; nothing here plays them. |
 
 The Python runtime uses the same versioned pack validator as the CLI. It can
 produce a narrow projection checked by the QML runtime model. The guarded shell
