@@ -27,14 +27,26 @@ IARCH_PRODUCT_TAGLINE=${IARCH_PRODUCT_TAGLINE:-Glass Hyprland desktop session fo
 # question is a typo answered at the worst possible moment.
 ASSUME_YES=0
 PREFLIGHT_ONLY=0
+#: --yay asks for the repository path to run through yay. Off by default, and the
+#: default is not timidity: yay is not in a fresh Arch install, so a run that used it
+#: unconditionally would fail at its first package step on the machine this installer
+#: exists for. A run that passes the flag gets yay for the repositories and the AUR,
+#: which is what a BlackArch or AUR-heavy machine expects.
+USE_YAY=0
 
 usage() {
     cat <<USAGE
-Usage: sudo ./install.sh [--yes] [--preflight-only] [--help]
+Usage: sudo ./install.sh [--yes] [--yay] [--preflight-only] [--help]
 
   --yes             Take the default each prompt advertises and ask nothing.
                     Prompts whose default is "no" still mean no: this is not
                     "answer yes to everything".
+  --yay             Install the repositories through yay instead of pacman, in the
+                    same transaction, as your user. yay is installed first when it is
+                    missing. Use this on BlackArch, or on any machine whose packages
+                    mostly come from the AUR. Without it pacman installs the
+                    repositories and yay is used only for AUR names, which is what
+                    Arch's own guidelines ask for.
   --preflight-only  Print the read-only hardware and environment report from
                     tools/preflight.py and exit. Needs no root, changes nothing.
   --help            This text.
@@ -48,6 +60,10 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --yes|-y)
             ASSUME_YES=1
+            shift
+            ;;
+        --yay)
+            USE_YAY=1
             shift
             ;;
         --preflight-only)
@@ -214,6 +230,112 @@ preflight_report_path() {
 }
 
 PREFLIGHT_JSON=''
+
+#: The family tools/preflight.py read, cached because prepare_yay and the report step
+#: both need it and neither should run the probe twice.
+IARCH_DISTRO_FAMILY=''
+
+# preflight_family prints `blackarch`, `arch`, `fedora` or `other` from the report this
+# run already wrote. It is a read of that file, not a second probe.
+preflight_family() {
+    local tool="$REPO_DIR/tools/preflight.py" path
+    if [ -n "$IARCH_DISTRO_FAMILY" ]; then
+        printf '%s\n' "$IARCH_DISTRO_FAMILY"
+        return 0
+    fi
+    if [ ! -f "$tool" ] || ! command -v python3 >/dev/null 2>&1; then
+        return 1
+    fi
+    if ! path="$(preflight_collect 2>/dev/null)"; then
+        return 1
+    fi
+    IARCH_DISTRO_FAMILY="$(python3 -c '
+import json, sys
+sys.path.insert(0, sys.argv[1])
+from tools import preflight
+report = json.load(open(sys.argv[2], encoding="utf-8"))
+print("blackarch" if preflight.is_blackarch(report) else preflight.family(report))
+' "$REPO_DIR" "$path" 2>/dev/null)" || return 1
+    printf '%s\n' "$IARCH_DISTRO_FAMILY"
+}
+
+# prepare_yay decides how the repositories are installed on this machine, and does it
+# before any package step so nothing downstream has to guess.
+#
+# Three cases, in this order:
+#   * the run asked for --yay, or the machine is BlackArch, which is an Arch install
+#     whose packages come from the AUR as a matter of course. yay is installed first
+#     (from the AUR, the way its own instructions say), then the repository path is
+#     handed to it.
+#   * otherwise pacman installs the repositories and yay is used only for the AUR
+#     names, which is what Arch's packaging guidelines ask for and what this script did
+#     before this step existed.
+# A missing yay is never fatal. The run says so and stays on pacman, because an
+# installer that refuses to install anything because of a preference is worse than one
+# that installs with the tool that is already there.
+prepare_yay() {
+    local family='' want=0 build_dir=''
+    if [ "$USE_YAY" -eq 1 ]; then want=1; fi
+    if family="$(preflight_family)"; then
+        if [ "$family" = 'blackarch' ]; then
+            want=1
+            step_note "BlackArch: the Arch path applies, and the repositories go through yay"
+        fi
+    fi
+    if ! command -v yay >/dev/null 2>&1; then
+        if [ "$want" -eq 0 ]; then
+            step_skip "yay is not installed; pacman installs the repositories and yay takes the AUR names"
+            return 0
+        fi
+        # Only this branch needs privilege -- handing an existing yay the repository
+        # path does not -- and the installer is normally root anyway. Saying so here
+        # beats a wall of pacman and makepkg permission errors later.
+        if [ "$(id -u)" -ne 0 ] && ! { command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; }; then
+            step_fail "installing yay needs root, to install packages and to build, and this run is not root"
+            return 1
+        fi
+        step_note "yay is not installed; installing it from the AUR"
+        # yay builds under makepkg, which needs base-devel, and its PKGBUILD imports
+        # setuptools, which is not in base-devel. The decision to install them is the
+        # same classify-report-transaction every other package step makes, so it goes
+        # through lib/packages.sh and re-runs as a no-op on a machine that has them.
+        if ! packages_install "yay build dependencies" base-devel git python-setuptools python-wheel >&2; then
+            step_fail "the packages yay builds with could not be installed; the run will use pacman"
+            return 1
+        fi
+        build_dir="$(mktemp -d)" || {
+            step_fail "there was nowhere to build yay; the run will use pacman"
+            return 1
+        }
+        if ! sudo -u "$ACTUAL_USER" git clone --depth 1 https://aur.archlinux.org/yay.git "$build_dir/yay" >&2; then
+            rm -rf -- "$build_dir"
+            step_fail "yay could not be cloned from the AUR; the run will use pacman"
+            return 1
+        fi
+        if ! (cd "$build_dir/yay" && sudo -u "$ACTUAL_USER" env HOME="$ACTUAL_USER_HOME" makepkg -si --noconfirm) >&2; then
+            rm -rf -- "$build_dir"
+            step_fail "yay could not be built; the run will use pacman"
+            return 1
+        fi
+        rm -rf -- "$build_dir"
+        if ! command -v yay >/dev/null 2>&1; then
+            step_fail "yay was built but is not on PATH; the run will use pacman"
+            return 1
+        fi
+    fi
+    if [ "$want" -eq 0 ]; then
+        step_note "yay is already installed; the repositories stay on pacman and yay takes the AUR names"
+        return 0
+    fi
+    if ! packages_use_yay "$ACTUAL_USER"; then
+        step_fail "yay could not be used; the run will install with pacman"
+        return 1
+    fi
+    # yay resolves a name that exists in both sources to the repository package, which
+    # is the same answer pacman gives, so the plan every later step prints is unchanged.
+    step_note "repositories and AUR names both go through yay, as $ACTUAL_USER"
+}
+
 
 # preflight_collect writes the report if this run has not written it yet and
 # prints its path. It is read-only by construction: tools/preflight.py reads
@@ -907,7 +1029,7 @@ error() {
 #
 # STEP_TOTAL is a literal, and tests/test_installer_wizard.py counts the
 # step_begin calls in this file and refuses to let the two disagree.
-STEP_TOTAL=29
+STEP_TOTAL=30
 STEP_NUMBER=0
 STEP_TITLE=''
 STEP_VERDICT='ok'
@@ -1067,15 +1189,17 @@ install_chaotic_aur() {
 
     printf "${CYAN}${BOLD}  📦 Installing Chaotic-AUR packages...${ALL_OFF}\n"
     info "Installing Chaotic-AUR keyring and mirrorlist"
-    if ! pacman -U --noconfirm 'https://cdn-mirror.chaotic.cx/chaotic-aur/chaotic-keyring.pkg.tar.zst'; then
-        error "Failed to install chaotic-keyring"
-        return 1
-    fi
-
-    if ! pacman -U --noconfirm 'https://cdn-mirror.chaotic.cx/chaotic-aur/chaotic-mirrorlist.pkg.tar.zst'; then
-        error "Failed to install chaotic-mirrorlist"
-        return 1
-    fi
+    # The two packages come from the Chaotic CDN by URL, which is the one place in this
+    # script a target is not a name in an array -- so it cannot go through
+    # lib/packages.sh, whose whole premise is that it reads the state of a name. The
+    # loop is here because the two installs are the same install twice.
+    local pkg
+    for pkg in chaotic-keyring chaotic-mirrorlist; do
+        if ! pacman -U --noconfirm "https://cdn-mirror.chaotic.cx/chaotic-aur/$pkg.pkg.tar.zst"; then
+            error "Failed to install $pkg"
+            return 1
+        fi
+    done
 
     msg "Done installing Chaotic-AUR repository."
 }
@@ -1865,6 +1989,15 @@ preflight_report() {
     fi
     record_installed_file "$path" || true
     step_note "the report is at $path"
+    local family=''
+    if family="$(preflight_family)"; then
+        case "$family" in
+            blackarch) step_note "this machine is BlackArch: supported, as the Arch path with extra repositories" ;;
+            arch)      ;;
+            fedora)    step_note "this is Fedora; install.sh is the Arch path" ;;
+            *)         step_note "unrecognised distribution family: $family" ;;
+        esac
+    fi
     findings="$(python3 "$tool" --blockers --from-report "$path")"
     status=$?
     while IFS= read -r line; do
@@ -2356,6 +2489,7 @@ else
 fi
 
 fatal_step "Preflight"                   preflight_report
+run_step   "yay (package path)"           prepare_yay
 fatal_step "Chaotic-AUR repository"      setup_chaotic_aur
 run_step   "Conflicting packages"        remove_conflicting_packages
 fatal_step "Core packages"               install_core_packages

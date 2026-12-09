@@ -70,6 +70,14 @@ def os_info():
     return result
 
 
+#: Where the BlackArch repositories put their configuration when they are layered on
+#: an Arch install. BlackArch's own ISO is Arch Linux plus these repositories; the
+#: package manager, the package names and the AUR are identical, which is the whole
+#: reason it can be supported without a second package table.
+#: Read by collect(); listed here so the two paths are in one place.
+BLACKARCH_MIRRORLIST = '/etc/pacman.d/blackarch-mirrorlist'
+
+
 def collect(network=True):
     info = os_info()
     cpu = command('lscpu') or read('/proc/cpuinfo')
@@ -105,9 +113,15 @@ def collect(network=True):
             network_status = 'GitHub reachable' if command('curl', '-fsSI', '--connect-timeout', '2', '--max-time', '4', 'https://github.com', timeout=5) is not None else 'GitHub check failed (network, DNS, proxy or policy)'
         else:
             network_status = 'Unknown (curl not installed)'
+    # BlackArch is named in os-release by its own ISO (`ID=blackarch`), and by a
+    # repository stanza when it is layered on a normal Arch install. Both are read,
+    # because a person who added the repositories has made the same machine.
+    blackarch_stanza = 'blackarch' in read('/etc/pacman.conf').lower()
     return {
         'os': info.get('PRETTY_NAME', 'Unknown'), 'os_id': info.get('ID', 'unknown'),
         'official_arch': info.get('ID') == 'arch' and Path('/etc/arch-release').is_file(),
+        'blackarch': (info.get('ID', '').lower() == 'blackarch' or blackarch_stanza
+                      or Path(BLACKARCH_MIRRORLIST).is_file()),
         # The Fedora installer is a second, narrower path: it does not touch the
         # AUR. Its gate is `ID=fedora` plus dnf, and both are reported rather than
         # required, because this tool answers "what is this machine" and lets the
@@ -141,6 +155,23 @@ FIRST_STEP_NEEDS = ("keyserver.ubuntu.com", "cdn-mirror.chaotic.cx")
 #: the package manager, not the name, decides which installer applies.
 FAMILIES = ('arch', 'fedora', 'other')
 
+#: The one derivative `install.sh` supports rather than warns about, and the reason is
+#: mechanical rather than a preference: BlackArch *is* Arch Linux with extra
+#: repositories. pacman, the package names, the AUR and the Arch gate all still apply,
+#: so the only thing the installer needs to know is that the machine is expected.
+SUPPORTED_DERIVATIVES = ('blackarch',)
+
+
+def is_blackarch(report):
+    """True when this machine carries the BlackArch repositories.
+
+    Kept separate from family() because it changes which *message* a person gets, not
+    which installer runs: everything about the install is the Arch path.
+    """
+    if report.get('blackarch'):
+        return True
+    return str(report.get('os_id', '')).lower() in SUPPORTED_DERIVATIVES
+
 
 def family(report):
     """Which installer applies to this machine: `arch`, `fedora` or `other`.
@@ -155,7 +186,7 @@ def family(report):
         return named
     os_id = str(report.get('os_id', '')).lower()
     like = str(report.get('distro_like', '')).lower()
-    if os_id == 'arch' or 'arch' in like.split():
+    if os_id == 'arch' or os_id in SUPPORTED_DERIVATIVES or 'arch' in like.split():
         return 'arch'
     if os_id == 'fedora' or 'fedora' in like.split():
         return 'fedora'
@@ -189,11 +220,17 @@ def findings(report, target='arch'):
         out.append(('BLOCKER',
                     f"{report.get('os', 'this system')} is neither Arch Linux nor Fedora, "
                     "and there is no installer here for it"))
-    if target == 'arch' and applies == 'arch' and not report.get('official_arch'):
+    # BlackArch is the one exception, and it is checked before the vanilla gate rather
+    # than inside it: it is Arch plus repositories, so every array and the AUR still
+    # apply. Every other derivative stays a blocker.
+    if target == 'arch' and applies == 'arch' and not report.get('official_arch') \
+            and not is_blackarch(report):
         out.append(('BLOCKER',
                     f"{report.get('os', 'this system')} is not verified as vanilla Arch Linux "
                     "(ID=arch plus /etc/arch-release); every package array this installer "
-                    "reads and the AUR it builds from are Arch-only"))
+                    "reads and the AUR it builds from are Arch-only. BlackArch is the one "
+                    "derivative this installer supports; for any other, packages, service "
+                    "names and AUR builds are unverified, so it stops before changing anything"))
     if target == 'fedora' and applies == 'fedora' and report.get('dnf') == 'Not found':
         out.append(('BLOCKER',
                     "this is Fedora but dnf is not installed, so fedora_install.sh has no "
@@ -294,11 +331,18 @@ def main(argv=None):
             print('  NVIDIA: verify the driver and Hyprland guidance manually; no driver will be changed.')
         if report['pacman_lock']:
             print('  Warning: pacman lock exists; check for active package operations. Do not delete it automatically.')
+        if is_blackarch(report):
+            print('  BlackArch: supported, as the Arch path with extra repositories. '
+                  'Hyprland, quickshell and the AUR are the same package manager and the same names.')
         if family(report) == 'fedora':
             print('  Fedora: use fedora_install.sh; the Arch installer and the AUR do not apply here.')
-        elif not report['official_arch']:
-            print('  Warning: this is not verified as vanilla Arch Linux. Derivatives are not supported.')
-    return 1 if args.require_arch and not report['official_arch'] else 0
+        elif not report['official_arch'] and not is_blackarch(report):
+            print('  Warning: this is not verified as vanilla Arch Linux. Derivatives are not '
+                  'supported, except BlackArch.')
+    # --require-arch asks a narrower question than the installer's gate: "is this the
+    # Arch Linux this repository is tested on". BlackArch is inside that answer now,
+    # because the answer is about the package manager, not the distribution's name.
+    return 1 if args.require_arch and not (report['official_arch'] or is_blackarch(report)) else 0
 
 
 if __name__ == '__main__':

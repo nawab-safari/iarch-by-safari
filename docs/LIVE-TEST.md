@@ -51,6 +51,28 @@ sudo pacman -S --needed git
 The Wi-Fi steps that `archinstall` needs before it can start are in
 [`../InstallNotes.md`](../InstallNotes.md#-arch-iso-wi-fi-setup-before-archinstall).
 
+### 1b. Or a BlackArch machine
+
+BlackArch is Arch with its own repositories on top, so the same page applies with
+three differences:
+
+* **Nothing to change about the base.** Any install of the BlackArch ISO is fine;
+  you do not need to remove its repositories, tools or window managers, and the
+  installer does not touch `/etc/pacman.conf`.
+* **`yay` is the package path.** Step 2 of the wizard (`yay (package path)`) sees
+  `ID=blackarch` and hands the repositories to `yay`, installing it from the AUR
+  first if the machine has none. It should print `✓ done` and the note
+  `repositories and AUR names both go through yay`. On a plain Arch machine the
+  same step prints `– skipped` unless you passed `--yay`.
+* **The report says so.** `./install.sh --preflight-only` prints
+  `BlackArch: supported, as the Arch path with extra repositories` and no
+  `BLOCKER:` line. If you see a blocker instead, the report did not recognise the
+  machine — attach `~/.local/state/iarch/preflight.json` to an issue, because that
+  file is the whole diagnosis.
+
+A first BlackArch run is exactly the test `INS-10` in [`UNVERIFIED.md`](UNVERIFIED.md)
+is waiting for, and the yay path itself is `INS-11`.
+
 ---
 
 ## 2. Clone, and ask whether this machine can run it
@@ -66,7 +88,7 @@ report the installer's first step reads, printed as prose. Read the two free-spa
 numbers and any `WARN:` line.
 
 If it prints a `BLOCKER:` line, stop: the common ones are a distribution that is
-not Arch or Fedora, a running package transaction holding
+not Arch, Fedora or BlackArch, a running package transaction holding
 `/var/lib/pacman/db.lck`, and no `pacman` at all.
 
 ---
@@ -85,7 +107,7 @@ prints the default it will take if you press Enter; `--yes` takes all of them an
 is *not* "answer yes to everything" — the prompt that removes packages keeps its
 `no`.
 
-It then runs **29 numbered steps**. Each prints `✓ done`, `– skipped: <reason>` or
+It then runs **30 numbered steps**. Each prints `✓ done`, `– skipped: <reason>` or
 `✗ failed: <reason>`, and the last two lines of a finished run are the manifest
 path and the command to check the machine with.
 
@@ -93,6 +115,7 @@ Two steps matter for the themes:
 
 | Step | What it does |
 | --- | --- |
+| yay (package path) | Decides who installs packages: `yay` when you passed `--yay` or the machine is BlackArch, `pacman` otherwise. A failure here is a `✗`, and the run continues on pacman |
 | Wallpapers | Copies the 4K art into `~/Pictures/Wallpapers/iArch by Safari` so a picker can find it |
 | Dynamic theme packs | Validates all six packs **on this machine**, reads every sound as a WAV and confirms 48 kHz/16-bit/mono, then prints the two commands that pick one |
 
