@@ -460,6 +460,13 @@ prose: the recorder that reads a combination off the compositor (`KB-16`) and th
 overlay's keyboard focus on a live session (`UI-02`), plus the session claims `KB-01`, `KB-03`,
 `KB-06` and `KB-11` to `KB-15`.
 
+**Part INSTALLER is complete.** The installer now reports before it asks, asks one preset
+question instead of eight, writes a plan from a curses wizard instead of acting from a
+screen, and says why a step failed and what retries it.
+[PART-REPORT-INSTALLER.md](PART-REPORT-INSTALLER.md) records what landed, the three bugs the
+new tests found in the shipped code, and the four things a machine still has to answer
+(`INS-10` to `INS-13`, with the path in [LIVE-TEST.md](LIVE-TEST.md) §1b and §1c).
+
 ## The Dynamic theme track — closed 2026-12-05 ✅
 
 The PDF's Parts 1–7 were not the whole job: `iArch-Dynamic-Themes-AI-Prompt-NonStop.pdf` asks for

@@ -41,7 +41,8 @@ existing steps, and every existing safety rule (preflight gate, `lib/packages.sh
       elevation, the answers file, the plan the wizard writes (not the drawing). Whole
       suite and every repo gate green; no test deleted. *(3392 tests, 215 skipped;
       one test narrowed rather than deleted -- see the report.)*
-- [ ] **`docs/PART-REPORT-INSTALLER.md`** at the end.
+- [x] **`docs/PART-REPORT-INSTALLER.md`** at the end. *(written; the four live-machine
+      claims are `INS-10` to `INS-13`, not closed.)*
 
 ## What this part deliberately does not do
 

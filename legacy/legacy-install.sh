@@ -1,4 +1,7 @@
 #!/bin/bash
+# DEPRECATED legacy installer (pre-v4 layout). Kept for existing installs; use ./install.sh.
+# It has no preflight and no plan: the pointer is here so nobody starts a run from
+# this file believing it is the installer the README describes.
 
 export LC_MESSAGES=C
 export LANG=C
