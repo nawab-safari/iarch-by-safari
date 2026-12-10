@@ -37,9 +37,10 @@ existing steps, and every existing safety rule (preflight gate, `lib/packages.sh
 - [x] **7. Honest errors.** A failed step shows what failed, why, what is safe, and the
       exact next command — never only a list of failed steps. *(four lines per failure:
       the step, its own reason, the promise about what was not touched, and `next:`.)*
-- [ ] **8. Tests and gates.** Fixtures per distribution, live-session detection,
+- [x] **8. Tests and gates.** Fixtures per distribution, live-session detection,
       elevation, the answers file, the plan the wizard writes (not the drawing). Whole
-      suite and every repo gate green; no test deleted.
+      suite and every repo gate green; no test deleted. *(3392 tests, 215 skipped;
+      one test narrowed rather than deleted -- see the report.)*
 - [ ] **`docs/PART-REPORT-INSTALLER.md`** at the end.
 
 ## What this part deliberately does not do
