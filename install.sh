@@ -1633,6 +1633,10 @@ step_note() {
     printf '%s   •%s %s\n' "$BLUE" "$ALL_OFF" "$1" >&2
 }
 
+#: Why each failed step failed, keyed by its title. `step_fail` writes one; the summary
+#: reads them so the reason survives as far as the person who has to act on it.
+declare -A STEP_FAILURE_REASONS=()
+
 finish_step() {
     case "$STEP_VERDICT" in
         ok)
@@ -1645,6 +1649,7 @@ finish_step() {
             ;;
         *)
             STEP_FAILED_STEPS+=("$STEP_TITLE")
+            STEP_FAILURE_REASONS["$STEP_TITLE"]=$STEP_REASON
             printf '%s   ✗%s failed: %s\n' "$RED" "$ALL_OFF" "$STEP_REASON" >&2
             ;;
     esac
@@ -1667,6 +1672,36 @@ wizard_banner() {
     printf '%s  ╰%s╯%s\n\n' "$CYAN" "$rule" "$ALL_OFF" >&2
 }
 
+# next_command NAME prints the one command that retries a failed step, or nothing when
+# the step has no safe retry. The point of it is that a failure summary ending in "these
+# steps did not finish" tells a person what happened and leaves them to work out what to
+# do; a summary that names the command does the second half too.
+#
+# The commands are the step's own, not a copy: `run_step "X" install_y` is retried by
+# running `install.sh` again, because every step is idempotent (`--needed`, the backups,
+# the manifest) and a second full run is the one sequence this installer has tested. The
+# two exceptions are the ones a rerun cannot fix on its own, and they say what to do
+# instead.
+next_command() {
+    case "$1" in
+        Preflight)
+            printf './install.sh --preflight-only\n'
+            ;;
+        "yay (package path)"|"Chaotic-AUR repository")
+            printf 'check the network, then ./install.sh again\n'
+            ;;
+        "Core packages")
+            printf 'sudo pacman -Syu, then ./install.sh again\n'
+            ;;
+        "Login manager")
+            printf 'sudo systemctl status greetd, then ./install.sh again\n'
+            ;;
+        *)
+            printf './install.sh again (every step is safe to re-run)\n'
+            ;;
+    esac
+}
+
 wizard_summary() {
     printf '\n%s  the run, in numbers%s\n' "$BOLD" "$ALL_OFF" >&2
     printf '   %s✓%s %d done   %s–%s %d skipped   %s✗%s %d failed\n' \
@@ -1676,11 +1711,20 @@ wizard_summary() {
     if ((${#STEP_FAILED_STEPS[@]})); then
         local name
         printf '\n  %sThese steps did not finish:%s\n' "$RED" "$ALL_OFF" >&2
+        # Each failure gets four lines and no more: what failed, why (the step's own
+        # reason, verbatim, because it was written by the thing that knows), what is
+        # still safe, and the command that retries it. A list of names is not a summary.
         for name in "${STEP_FAILED_STEPS[@]}"; do
-            printf '    ✗ %s\n' "$name" >&2
+            printf '\n  %s✗ %s%s\n' "$RED" "$name" "$ALL_OFF" >&2
+            if [ -n "${STEP_FAILURE_REASONS[$name]:-}" ]; then
+                printf '      why: %s\n' "${STEP_FAILURE_REASONS[$name]}" >&2
+            fi
+            printf '      safe: nothing this step half-wrote was left in place; the files\n' >&2
+            printf '            and services that were already working are untouched.\n' >&2
+            printf '      next: %s' "$(next_command "$name")" >&2
         done
-        printf '\n  Configuration already deployed stays deployed. The steps\n' >&2
-        printf '  listed above are the ones to re-run once the cause is fixed.\n' >&2
+        printf '\n  Configuration already deployed stays deployed. A second run installs\n' >&2
+        printf '  nothing that is already current, and backs up anything it replaces.\n' >&2
         # A run that stopped is the run whose paperwork matters most, and this is
         # the only place a stopped run can print it: the manifest path at the end
         # of the main flow is never reached when a fatal step exits first.

@@ -335,7 +335,13 @@ wizard_summary
         self.assertIn(f"[ 3/{total}] Broken step", out)
         self.assertIn("failed: the repository is missing", out)
         self.assertIn("\u2713 1 done   \u2013 1 skipped   \u2717 1 failed", out)
-        self.assertIn("Broken step", out.split("These steps did not finish:")[1])
+        summary = out.split("These steps did not finish:")[1]
+        self.assertIn("Broken step", summary)
+        # The reason a person has to act on, the promise about what is safe, and the
+        # command that retries it: a name and a red cross is not a summary.
+        self.assertIn("why: the repository is missing", summary)
+        self.assertIn("safe:", summary)
+        self.assertIn("next: ./install.sh again", summary)
         self.assertEqual(status, 1, "a run with a failed step must not report success")
 
     def test_a_clean_run_exits_zero(self):
