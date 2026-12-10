@@ -70,6 +70,78 @@ def os_info():
     return result
 
 
+#: Where the BlackArch repositories put their configuration when they are layered on
+#: an Arch install. BlackArch's own ISO is Arch Linux plus these repositories; the
+#: package manager, the package names and the AUR are identical, which is the whole
+#: reason it can be supported without a second package table.
+#: Read by collect(); listed here so the two paths are in one place.
+BLACKARCH_MIRRORLIST = '/etc/pacman.d/blackarch-mirrorlist'
+
+#: The two facts that make a machine an Arch machine for this installer's purposes.
+#: `arch_based` is deliberately about the package manager and the file it reads, not
+#: about the distribution's name: EndeavourOS, Manjaro and CachyOS all install from
+#: Arch's repositories with pacman, which is why the installer can run on them with a
+#: warning and a confirmation instead of refusing them.
+PACMAN_CONF = '/etc/pacman.conf'
+ARCH_RELEASE = '/etc/arch-release'
+
+#: The two repositories that are only ever both enabled on an Arch-family machine. Used
+#: as the last of the three signals, for a machine whose os-release lost ID_LIKE.
+BASE_REPOS = ('core', 'extra')
+
+#: A live ISO's root filesystem is one of these, and `/run/archiso` is where archiso
+#: puts its own state. Any of the three is enough to say "this is live media".
+LIVE_ROOT_FILESYSTEMS = ('overlay', 'tmpfs')
+
+
+def live_media():
+    """(is_live, reasons) -- is this machine running from a live ISO, and how do we know.
+
+    Three independent signals, because a live session is the one environment where an
+    install silently evaporates at reboot: archiso's own directory, a root filesystem
+    that is an overlay or a tmpfs, and the archiso kernel command line. One is enough;
+    the reasons are returned so the installer can say which one it saw rather than
+    asserting a fact about the machine.
+    """
+    reasons = []
+    if Path('/run/archiso').is_dir():
+        reasons.append('/run/archiso exists')
+    for line in read('/proc/mounts').splitlines():
+        fields = line.split()
+        if len(fields) >= 3 and fields[1] == '/':
+            if fields[2] in LIVE_ROOT_FILESYSTEMS:
+                reasons.append(f'the root filesystem is {fields[2]}')
+            break
+    if 'archiso' in read('/proc/cmdline'):
+        reasons.append('the kernel command line names archiso')
+    return bool(reasons), reasons
+
+
+def gpu_vendor(gpus):
+    """Which of the three vendors this machine has, and whether that is ambiguous.
+
+    The NVIDIA question the installer asks is only worth asking when the answer is not
+    already on the PCI bus. ``mixed`` means more than one vendor is present (laptops
+    with hybrid graphics, and desktops with an Intel iGPU), and ``unknown`` means lspci
+    could not be read -- both are the cases where a person's answer is better than a
+    guess from a device id.
+    """
+    seen = set()
+    for line in gpus:
+        lowered = line.lower()
+        if 'nvidia' in lowered or '[10de:' in lowered:
+            seen.add('nvidia')
+        if 'amd' in lowered or 'ati' in lowered or '[1002:' in lowered:
+            seen.add('amd')
+        if 'intel' in lowered or '[8086:' in lowered:
+            seen.add('intel')
+    if not seen:
+        return ('unknown' if not gpus else 'none'), len(seen) > 1
+    if len(seen) > 1:
+        return 'mixed', True
+    return next(iter(seen)), False
+
+
 def collect(network=True):
     info = os_info()
     cpu = command('lscpu') or read('/proc/cpuinfo')
@@ -105,9 +177,33 @@ def collect(network=True):
             network_status = 'GitHub reachable' if command('curl', '-fsSI', '--connect-timeout', '2', '--max-time', '4', 'https://github.com', timeout=5) is not None else 'GitHub check failed (network, DNS, proxy or policy)'
         else:
             network_status = 'Unknown (curl not installed)'
+    # BlackArch is named in os-release by its own ISO (`ID=blackarch`), and by a
+    # repository stanza when it is layered on a normal Arch install. Both are read,
+    # because a person who added the repositories has made the same machine.
+    blackarch_stanza = 'blackarch' in read('/etc/pacman.conf').lower()
+    pacman_conf = read(PACMAN_CONF)
+    enabled_repos = [line.strip().strip('[]') for line in pacman_conf.splitlines()
+                     if line.strip().startswith('[') and not line.strip().startswith('#')]
+    arch_based = bool(pacman_exists and Path(PACMAN_CONF).is_file() and (
+        info.get('ID', '').lower() == 'arch'
+        or 'arch' in info.get('ID_LIKE', '').lower().split()
+        or Path(ARCH_RELEASE).is_file()
+        or all(repo in enabled_repos for repo in BASE_REPOS)))
+    is_live, live_reasons = live_media()
+    vendor, vendor_ambiguous = gpu_vendor(gpus)
     return {
         'os': info.get('PRETTY_NAME', 'Unknown'), 'os_id': info.get('ID', 'unknown'),
         'official_arch': info.get('ID') == 'arch' and Path('/etc/arch-release').is_file(),
+        'blackarch': (info.get('ID', '').lower() == 'blackarch' or blackarch_stanza
+                      or Path(BLACKARCH_MIRRORLIST).is_file()),
+        # `arch_based` is what the Arch installer's derivative rule reads: pacman, its
+        # configuration file, and any one of the three Arch-family signals.
+        'arch_based': arch_based,
+        'pacman_repos': enabled_repos,
+        'live_media': is_live,
+        'live_reasons': live_reasons,
+        'gpu_vendor': vendor,
+        'gpu_vendor_ambiguous': vendor_ambiguous,
         # The Fedora installer is a second, narrower path: it does not touch the
         # AUR. Its gate is `ID=fedora` plus dnf, and both are reported rather than
         # required, because this tool answers "what is this machine" and lets the
@@ -141,6 +237,115 @@ FIRST_STEP_NEEDS = ("keyserver.ubuntu.com", "cdn-mirror.chaotic.cx")
 #: the package manager, not the name, decides which installer applies.
 FAMILIES = ('arch', 'fedora', 'other')
 
+#: The one derivative `install.sh` supports rather than warns about, and the reason is
+#: mechanical rather than a preference: BlackArch *is* Arch Linux with extra
+#: repositories. pacman, the package names, the AUR and the Arch gate all still apply,
+#: so the only thing the installer needs to know is that the machine is expected.
+SUPPORTED_DERIVATIVES = ('blackarch',)
+
+
+def is_blackarch(report):
+    """True when this machine carries the BlackArch repositories.
+
+    Kept separate from family() because it changes which *message* a person gets, not
+    which installer runs: everything about the install is the Arch path.
+    """
+    if report.get('blackarch'):
+        return True
+    return str(report.get('os_id', '')).lower() in SUPPORTED_DERIVATIVES
+
+
+def is_derivative_accepted(report):
+    """True when this Arch-family machine is one the installer may run on.
+
+    BlackArch is the one distribution this repository installs on as its own path;
+    anything else that is Arch-based (pacman, /etc/pacman.conf and an Arch-family
+    os-release, `/etc/arch-release`, or the core and extra repositories) reaches the
+    same answer through `arch_based`. The distinction between the two is only in the
+    message a person reads: one is expected, the other is warned about and confirmed.
+    """
+    return is_blackarch(report) or bool(report.get('arch_based'))
+
+
+def derivative_name(report):
+    """The word the installer shows for this machine: `blackarch`, `arch` or `derivative`."""
+    if is_blackarch(report):
+        return 'blackarch'
+    if report.get('official_arch'):
+        return 'arch'
+    return 'derivative'
+
+
+def status_table(report, target='arch'):
+    """Six rows a person reads in five seconds: (label, state, detail).
+
+    ``state`` is OK, WARNING or PROBLEM, and it is the same judgement `findings` makes --
+    a PROBLEM row and a BLOCKER finding are always the same fact. This exists because
+    the report as prose is a page and the question at the start of an install is one
+    line per thing: is the system, the package manager, the live medium, the graphics,
+    the network and the disk space going to be a problem. The installer prints this
+    before it asks anything, and `--status` prints it on its own.
+    """
+    kinds = dict.fromkeys(('system', 'packages', 'live', 'graphics', 'network', 'space'), 'OK')
+    detail = {key: '' for key in kinds}
+    found = findings(report, target)
+
+    name = report.get('os', 'this system')
+    detail['system'] = name
+    if any(kind == 'BLOCKER' and ('installer here for it' in text or 'neither Arch Linux' in text
+                                  or 'is not verified as vanilla' in text
+                                  or 'does not look like an Arch machine' in text
+                                  or 'run fedora_install.sh' in text
+                                  or 'run install.sh instead' in text)
+           for kind, text in found):
+        kinds['system'] = 'PROBLEM'
+    elif derivative_name(report) == 'derivative':
+        kinds['system'] = 'WARNING'
+        detail['system'] = f"{name} (Arch-based derivative, unverified)"
+
+    pacman = str(report.get('pacman', 'Unknown'))
+    detail['packages'] = pacman
+    if pacman.startswith('Missing pending') or pacman.startswith('Missing') or report.get('pacman_lock'):
+        kinds['packages'] = 'PROBLEM'
+        if report.get('pacman_lock'):
+            detail['packages'] = f'{pacman}; /var/lib/pacman/db.lck is held'
+    elif 'failed' in pacman.lower():
+        kinds['packages'] = 'WARNING'
+
+    if report.get('live_media'):
+        kinds['live'] = 'WARNING'
+        detail['live'] = 'running from live media: changes are lost at reboot'
+    else:
+        detail['live'] = 'installed system'
+
+    graphics = report.get('graphics_status', 'Unknown')
+    vendor = report.get('gpu_vendor', 'unknown')
+    detail['graphics'] = f'{graphics}' + ('' if graphics.startswith('Unknown') else f' ({vendor})')
+    if report.get('nvidia') and not report.get('nvidia_module_loaded'):
+        kinds['graphics'] = 'WARNING'
+        detail['graphics'] += '; NVIDIA controller with no kernel module loaded'
+    elif graphics.startswith('Unknown'):
+        kinds['graphics'] = 'WARNING'
+
+    network = str(report.get('network', 'Unknown'))
+    detail['network'] = network
+    if network.startswith('GitHub check failed') or network.startswith('Unknown'):
+        kinds['network'] = 'WARNING'
+
+    free = report.get('root_free_bytes')
+    if free is None:
+        kinds['space'] = 'WARNING'
+        detail['space'] = 'free space unknown'
+    else:
+        detail['space'] = f'{free / (1024 ** 3):.1f} GiB free on /'
+        if free < 5 * 1024 ** 3:
+            kinds['space'] = 'WARNING'
+            detail['space'] += ' (less than 5 GiB)'
+
+    labels = (('system', 'System'), ('packages', 'Package manager'), ('live', 'Live session'),
+              ('graphics', 'Graphics'), ('network', 'Network'), ('space', 'Free space'))
+    return [(label, kinds[key], detail[key]) for key, label in labels]
+
 
 def family(report):
     """Which installer applies to this machine: `arch`, `fedora` or `other`.
@@ -155,10 +360,16 @@ def family(report):
         return named
     os_id = str(report.get('os_id', '')).lower()
     like = str(report.get('distro_like', '')).lower()
-    if os_id == 'arch' or 'arch' in like.split():
+    if os_id == 'arch' or os_id in SUPPORTED_DERIVATIVES or 'arch' in like.split():
         return 'arch'
     if os_id == 'fedora' or 'fedora' in like.split():
         return 'fedora'
+    # The last signal is the machine itself rather than its name: an Arch-based system
+    # whose os-release lost ID_LIKE (or never had one) is still pacman, still core and
+    # extra, still the Arch path. `arch_based` is collected from pacman, /etc/pacman.conf,
+    # /etc/arch-release and the enabled repositories.
+    if report.get('arch_based'):
+        return 'arch'
     return 'other'
 
 
@@ -189,11 +400,32 @@ def findings(report, target='arch'):
         out.append(('BLOCKER',
                     f"{report.get('os', 'this system')} is neither Arch Linux nor Fedora, "
                     "and there is no installer here for it"))
-    if target == 'arch' and applies == 'arch' and not report.get('official_arch'):
-        out.append(('BLOCKER',
-                    f"{report.get('os', 'this system')} is not verified as vanilla Arch Linux "
-                    "(ID=arch plus /etc/arch-release); every package array this installer "
-                    "reads and the AUR it builds from are Arch-only"))
+    # A derivative is a machine this installer can run on with a warning, not a machine
+    # it refuses: EndeavourOS, Manjaro, CachyOS and BlackArch all install from Arch's
+    # repositories with pacman, so every package array and the AUR still resolve. What
+    # is unverified is everything else -- service names, the greeter, a mirrorlist the
+    # derivative replaced -- and that is what the warning says. The installer asks for a
+    # confirmation, or takes --allow-derivative.
+    #
+    # `arch_based` is the fact, not the name: pacman, /etc/pacman.conf, and one of
+    # os-release's ID/ID_LIKE, /etc/arch-release, or core and extra both enabled.
+    if target == 'arch' and applies == 'arch' and not report.get('official_arch') \
+            and not is_blackarch(report):
+        named = report.get('os', 'this system')
+        if report.get('arch_based'):
+            out.append(('DERIVATIVE',
+                        f"{named} is an Arch-based derivative, not vanilla Arch Linux. Its "
+                        "packages come from the Arch repositories and the AUR, so the "
+                        "installer can run here, but service names, the greeter and the "
+                        "mirrorlist it replaced are unverified on this distribution"))
+        else:
+            out.append(('BLOCKER',
+                        f"{named} is grouped with Arch Linux by its own os-release but does "
+                        "not look like an Arch machine: pacman is not installed, "
+                        f"{PACMAN_CONF} is missing, or none of ID=arch, /etc/arch-release "
+                        "or the core and extra repositories is present. The installer reads "
+                        "every package array and builds from the AUR, so it stops before "
+                        "changing anything"))
     if target == 'fedora' and applies == 'fedora' and report.get('dnf') == 'Not found':
         out.append(('BLOCKER',
                     "this is Fedora but dnf is not installed, so fedora_install.sh has no "
@@ -238,11 +470,38 @@ def findings(report, target='arch'):
     return out
 
 
+#: The kinds a finding can have, narrowed by the caller's attitude to derivatives.
+#: A DERIVATIVE finding is the one fact whose severity is a choice: the machine can run
+#: this installer, and whether it does is the person's decision (or `--allow-derivative`).
+BLOCKER, WARN, DERIVATIVE = 'BLOCKER', 'WARN', 'DERIVATIVE'
+
+
+def effective(findings_list, allow_derivative=False):
+    """The findings as the run will treat them, once the derivative decision is made.
+
+    Without the allowance a derivative is a BLOCKER, so every existing caller that only
+    understands BLOCKER and WARN keeps its old answer; with it, the same finding is a
+    WARN that still says what is unverified.
+    """
+    if allow_derivative:
+        return [(WARN if kind == DERIVATIVE else kind, text) for kind, text in findings_list]
+    return [(BLOCKER if kind == DERIVATIVE else kind, text) for kind, text in findings_list]
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--json', action='store_true', help='Output machine-readable JSON')
     parser.add_argument('--no-network', action='store_true', help='Skip the outbound connectivity check')
-    parser.add_argument('--require-arch', action='store_true', help='Exit nonzero unless this is vanilla Arch Linux')
+    parser.add_argument('--require-arch', action='store_true',
+                        help='Exit nonzero unless this is vanilla Arch Linux (a derivative '
+                             'is still a derivative)')
+    parser.add_argument('--allow-derivative', action='store_true',
+                        help='Treat an Arch-based derivative as a warning instead of a '
+                             'blocker, the way install.sh --allow-derivative does')
+    parser.add_argument('--status', action='store_true',
+                        help='Print the six-row status table (system, package manager, live '
+                             'session, graphics, network, free space) and exit 1 only on a '
+                             'PROBLEM row')
     parser.add_argument('--target', choices=('arch', 'fedora'), default='arch',
                         help='Which installer is asking, so the gate is that installer\'s '
                              '(default: arch)')
@@ -259,13 +518,24 @@ def main(argv=None):
             return 2
     else:
         report = collect(network=not args.no_network)
+    if args.status:
+        rows = status_table(report, args.target)
+        if args.json:
+            print(json.dumps({'report': report,
+                              'status': [{'row': label, 'state': state, 'detail': text}
+                                         for label, state, text in rows]}, indent=2))
+        else:
+            print('Checks before anything changes (read-only)')
+            for label, state, text in rows:
+                print(f'  {label:<16} {state:<8} {text}')
+        return 1 if any(state == 'PROBLEM' for _, state, _ in rows) else 0
     if args.blockers:
-        found = findings(report, args.target)
+        found = effective(findings(report, args.target), args.allow_derivative)
         for kind, text in found:
             print(f'{kind}: {text}')
         if not found:
             print('BLOCKER: none, and no warning either')
-        blocked = any(kind == 'BLOCKER' for kind, _ in found)
+        blocked = any(kind == BLOCKER for kind, _ in found)
         if args.json:
             print(json.dumps({'report': report,
                               'findings': [{'kind': k, 'text': x} for k, x in found],
@@ -294,11 +564,32 @@ def main(argv=None):
             print('  NVIDIA: verify the driver and Hyprland guidance manually; no driver will be changed.')
         if report['pacman_lock']:
             print('  Warning: pacman lock exists; check for active package operations. Do not delete it automatically.')
+        if is_blackarch(report):
+            print('  BlackArch: supported, as the Arch path with extra repositories. '
+                  'Hyprland, quickshell and the AUR are the same package manager and the same names.')
+        elif report.get('arch_based') and not report.get('official_arch'):
+            print('  Derivative: this is Arch-based (pacman, ' + PACMAN_CONF + ' and an '
+                  'Arch-family os-release), not vanilla Arch Linux.')
+            print('              Packages come from the Arch repositories and the AUR; '
+                  'service names,')
+            print('              the greeter and the replaced mirrorlist are unverified here. '
+                  'install.sh')
+            print('              warns and asks, or takes --allow-derivative.')
+        if report.get('live_media'):
+            print('  Live session: ' + '; '.join(report.get('live_reasons', [])) + '.')
+            print('              Everything installed now is lost at reboot, packages are '
+                  'unpacked into RAM,')
+            print('              and a Wayland session may not start while an X11 desktop '
+                  'holds the GPU.')
         if family(report) == 'fedora':
             print('  Fedora: use fedora_install.sh; the Arch installer and the AUR do not apply here.')
-        elif not report['official_arch']:
-            print('  Warning: this is not verified as vanilla Arch Linux. Derivatives are not supported.')
-    return 1 if args.require_arch and not report['official_arch'] else 0
+        elif not report['official_arch'] and not is_blackarch(report):
+            print('  Warning: this is not verified as vanilla Arch Linux. Derivatives are not '
+                  'supported, except BlackArch.')
+    # --require-arch asks a narrower question than the installer's gate: "is this the
+    # Arch Linux this repository is tested on". BlackArch is inside that answer now,
+    # because the answer is about the package manager, not the distribution's name.
+    return 1 if args.require_arch and not (report['official_arch'] or is_blackarch(report)) else 0
 
 
 if __name__ == '__main__':

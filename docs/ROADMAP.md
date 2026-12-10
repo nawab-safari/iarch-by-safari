@@ -63,7 +63,8 @@ License data was verified against upstream on 2026-11-09; the verification metho
 `THIRD_PARTY_NOTICES.md` and the open items in [UNVERIFIED.md](UNVERIFIED.md).
 
 **Explicitly not done in Part 1:** no installer behaviour was changed. `install.sh` still runs
-`pacman -S --noconfirm`, `pacman -Syu --noconfirm` and `yay -S --noconfirm` for an AUR greeter
+`pacman -S --noconfirm`, `pacman -Syu --noconfirm` and `yay -S --noconfirm` for an AUR greeter,
+and with `--yay` (or on BlackArch) the repository transaction too
 package, and still switches the display manager. Those are `INS-01` to `INS-03` and belong to
 Part 6, where they can be changed with tests around them.
 
@@ -458,6 +459,13 @@ sandbox can prove. Two items stay open and are listed where they belong rather t
 prose: the recorder that reads a combination off the compositor (`KB-16`) and the glass
 overlay's keyboard focus on a live session (`UI-02`), plus the session claims `KB-01`, `KB-03`,
 `KB-06` and `KB-11` to `KB-15`.
+
+**Part INSTALLER is complete.** The installer now reports before it asks, asks one preset
+question instead of eight, writes a plan from a curses wizard instead of acting from a
+screen, and says why a step failed and what retries it.
+[PART-REPORT-INSTALLER.md](PART-REPORT-INSTALLER.md) records what landed, the three bugs the
+new tests found in the shipped code, and the four things a machine still has to answer
+(`INS-10` to `INS-13`, with the path in [LIVE-TEST.md](LIVE-TEST.md) §1b and §1c).
 
 ## The Dynamic theme track — closed 2026-12-05 ✅
 

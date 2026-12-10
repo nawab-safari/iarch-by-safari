@@ -1,0 +1,32 @@
+{
+  "_why": "Manjaro: ID=manjaro, ID_LIKE=arch, pacman, but its own repositories and a package set that lags Arch. Arch-based, and the warning is the point.",
+  "os": "Manjaro Linux",
+  "os_id": "manjaro",
+  "distro_like": "arch",
+  "official_arch": false,
+  "arch_based": true,
+  "pacman_repos": [
+    "core",
+    "extra",
+    "community"
+  ],
+  "blackarch": false,
+  "official_fedora": false,
+  "pacman": "Local package database readable",
+  "pacman_lock": false,
+  "live_media": false,
+  "live_reasons": [],
+  "gpu_vendor": "intel",
+  "gpu_vendor_ambiguous": true,
+  "network": "GitHub reachable",
+  "sudo": "Available",
+  "hyprland_command": "Not found",
+  "nvidia": true,
+  "nvidia_module_loaded": true,
+  "root_free_bytes": 42949672960,
+  "home_free_bytes": 42949672960,
+  "graphics_status": "Detected",
+  "graphics": [
+    "00:02.0 VGA compatible controller [0300]: Example controller"
+  ]
+}

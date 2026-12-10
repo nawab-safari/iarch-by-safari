@@ -143,6 +143,70 @@ assert_eq "$out" '  greeter: 2 to install, 0 already installed
 assert_eq "$(grep '^sudo' "$MOCK_LOG")" 'sudo -u safari yay -S --noconfirm --needed --answerclean None --answerdiff None noctalia-greeter-git ddcutil-service' \
     'yay must run as the unprivileged user with no prompt it cannot answer'
 
+# 9. The yay path: the same plan, the same --needed, executed by yay as the
+#    unprivileged user. This is the whole difference between the two modes, so it
+#    is asserted on the exact command line rather than on a substring.
+reset_mocks
+packages_set_installer pacman
+packages_use_yay 'safari'
+assert_eq "$(packages_using_yay && printf yes || printf no)" 'yes' \
+    'a machine with yay and a user must be able to choose the yay path'
+printf 'hyprland\n' > "$MOCK_INSTALLED"
+printf 'fish\n' > "$MOCK_OUTDATED"
+packages_install 'core' hyprland kitty fish waybar > /dev/null
+assert_eq "$(grep '^sudo' "$MOCK_LOG")" \
+    'sudo -u safari yay -S --noconfirm --needed --answerclean None --answerdiff None kitty fish waybar' \
+    'the yay path must perform the same transaction pacman would, as the user'
+assert_eq "$(grep -c '^pacman -S ' "$MOCK_LOG")" '0' \
+    'the yay path must not also hand the list to pacman'
+
+# 10. An all-current machine opens no transaction in either mode.
+reset_mocks
+packages_set_installer pacman
+packages_use_yay 'safari'
+printf 'hyprland\nfish\n' > "$MOCK_INSTALLED"
+packages_install 'core' hyprland fish > /dev/null
+assert_eq "$(transactions)" '' 'choosing yay must not change the do-nothing case'
+
+# 11. Asking for yay without yay installed is a refusal with a reason, and the
+#     repository path stays on pacman: an install that loses its package manager
+#     because of a preference is worse than the preference.
+reset_mocks
+packages_set_installer pacman
+mkdir -p "$tmp/empty-bin"
+# A PATH with no yay *or pacman*: the question is only whether yay resolves, and the
+# library must not need pacman to answer it. The assignment is scoped to the two
+# commands that ask rather than saved and restored around them, so a failure between
+# the two cannot leave the rest of this suite running without a shell search path.
+if out=$(PATH="$tmp/empty-bin" packages_use_yay 'safari' 2>&1); then
+    failures=$((failures + 1)); printf 'FAIL asking for a missing yay must return 1\n' >&2
+fi
+assert_eq "$out" 'yay is not installed, so the repositories are installed with pacman.' \
+    'a missing yay must say what it fell back to'
+assert_eq "$(PATH="$tmp/empty-bin" packages_using_yay && printf yes || printf no)" 'no' \
+    'a missing yay must leave pacman in place'
+
+# 12. An empty user or an unknown installer is refused rather than silently used.
+reset_mocks
+packages_set_installer pacman
+if packages_use_yay '' 2>/dev/null; then
+    failures=$((failures + 1)); printf 'FAIL an empty user must be refused\n' >&2
+fi
+if packages_set_installer apt 2>/dev/null; then
+    failures=$((failures + 1)); printf 'FAIL an unknown installer must be refused\n' >&2
+fi
+assert_eq "$(packages_using_yay && printf yes || printf no)" 'no' \
+    'a refused request must not change the installer'
+
+# 13. The AUR entry point is the same call, so a caller that names it gets the
+#     repository behaviour rather than a second, differently-behaved transaction.
+reset_mocks
+packages_set_installer pacman
+printf 'hyprland\n' > "$MOCK_INSTALLED"
+packages_install_aur_first 'core' hyprland kitty > /dev/null
+assert_eq "$(transactions)" 'TRANSACTION -S --noconfirm --needed kitty' \
+    'packages_install_aur_first must install exactly what packages_install would'
+
 if ((failures)); then
     printf '%d package test(s) failed.\n' "$failures" >&2
     exit 1

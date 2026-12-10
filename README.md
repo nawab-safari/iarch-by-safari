@@ -60,13 +60,17 @@ repositories, services and the login manager.
 - **Arch Linux:** a fresh vanilla Arch install made with `archinstall`, choosing the
   **Hyprland** profile. Keep NetworkManager (the default backend) and leave **sddm**
   as the greeter — the installer replaces it with the Noctalia greeter on greetd.
-  Derivatives such as CachyOS or Manjaro are likely to conflict with the package
-  and configuration sets this session expects.
+  **BlackArch** works too: same `install.sh`, its repositories kept, packages through
+  `yay`. **CachyOS, Manjaro and EndeavourOS are supported with a warning** — the installer
+  asks once, or takes `--allow-derivative`, and says what is unverified (service names, a
+  replaced greeter, a replaced mirrorlist). A machine with no `pacman`, a held
+  `db.lck`, or Fedora is still refused before anything changes.
 - **Fedora:** a fresh Fedora install from the Everything ISO, with the selections shown in
   [`assets/screenshots/fedora-install-selection.png`](assets/screenshots/fedora-install-selection.png).
   The installer enables three COPR repositories.
-- **Privileges:** you run the installer with `sudo`. [`SECURITY.md`](SECURITY.md) lists
-  every privileged operation with the line it happens on.
+- **Privileges:** run it as yourself; it says so once and re-runs itself through `sudo`,
+  keeping `SUDO_USER` so the install belongs to your account. [`SECURITY.md`](SECURITY.md)
+  lists every privileged operation with the line it happens on.
 - **Hardware:** blur and transparency cost GPU time. NVIDIA users accept the
   installer's prompt, or set `enable_nvidia_optional = true` in `.config/hypr/startup.lua`.
 
@@ -77,44 +81,43 @@ sudo pacman -S git                                  # Arch
 git clone https://github.com/darksafari6/iarch-by-safari.git
 cd iarch-by-safari
 ./install.sh --preflight-only                       # read-only: would this even run here?
-sudo ./install.sh                                   # the install itself, from a terminal
+sudo ./install.sh                                   # checks, then the wizard; it re-execs
 ```
 
-On Fedora, the same three steps with `sudo dnf install git -y` and
-`sudo ./fedora_install.sh`.
+On Fedora: `sudo dnf install git -y`, then `sudo ./fedora_install.sh`.
 
-The step-by-step path from a bare install to a verified session — every command, what
-it should print, and the one test only you can do — is [`docs/LIVE-TEST.md`](docs/LIVE-TEST.md).
+The path from a bare install to a verified session, with what each command should
+print, is [`docs/LIVE-TEST.md`](docs/LIVE-TEST.md).
 
-`install.sh` takes three switches. `--preflight-only` prints the read-only report from
-`tools/preflight.py` and stops: no root, no changes. `--yes` takes the default every prompt
-advertises and asks nothing — *not* "answer yes to everything", and the difference matters at
-the prompt that removes packages, whose advertised default is no. `--help` prints that text;
-an unknown argument is a refusal with exit status 2.
+`install.sh` takes six switches: `--preflight-only` (the report, no root), `--plain` (the
+text questionnaire instead of the wizard), `--answers FILE` (every answer from a file, no
+screen), `--allow-derivative` (accept an Arch derivative without the question), `--yes` (the
+advertised default at every prompt — *not* "yes to everything": the removal prompt's default
+is no) and `--yay` (repository packages through `yay`; BlackArch does this by default).
+`--help` prints them; an unknown argument is a refusal with exit status 2.
 
-Both scripts are interactive: they ask about a default install, NVIDIA,
-printer support, gaming packages, which packages to remove, browser, audio
-stack and whether to reboot. A prompt out of input takes the default it
-advertises and says so. `install.sh` then runs **29 numbered steps** — the
-read-only report first, then repositories, packages, the configuration
-payload, the session commands on `PATH`, the wallpapers, the six Dynamic
-theme packs and the login manager — and each one prints `✓ done`,
-`– skipped: <reason>` or `✗ failed: <reason>`, with a summary at the end. The report is the one step whose
-failure stops the run before anything changed: on a machine that is not
-Arch, or one whose package database a transaction holds, every later step
-fails. Its JSON goes to `~/.local/state/iarch/preflight.json`. Every file it
-replaces is backed up first with a `.bak.<timestamp>` suffix, and every file
-it creates outside the repository is recorded in
-`~/.local/state/iarch/install-manifest.txt`.
+**What the run looks like.** Step 1 checks the machine before asking anything: six rows —
+system, package manager, live session, graphics, network, free space — and a problem row
+stops the run. A derivative (EndeavourOS, Manjaro, CachyOS) is a warning and one question;
+live media offers to print the report and stop. Then the wizard asks one thing that decides
+the rest — **Recommended**, **Minimal** or **Custom** — and writes
+`~/.local/state/iarch/install-plan.json`; the install is still the same bash steps.
+`--plain` asks the old prompts, and NVIDIA is not asked when the PCI bus answered it.
+
+`install.sh` then runs **30 numbered steps**, each printing `✓ done`, `– skipped:
+<reason>` or `✗ failed: <reason>`; a failure says why, what is safe and what retries it.
+Every replaced file is backed up with a `.bak.<timestamp>` suffix, every created file is
+in `~/.local/state/iarch/install-manifest.txt`, and the report is `preflight.json` beside
+it.
 
 **A run on an up-to-date machine installs nothing.** Every package step goes through
 `lib/packages.sh`, which refreshes the sync databases once, asks `pacman -Qu` what is
 actually out of date, prints the plan (`install 3, update 1, current 84`) and passes
 `--needed`.
 
-**`--dry-run` does not exist yet.** It is scheduled for the rest of Part 6 with the
-remaining installer hardening (`INS-03`), so until then the way to see what will happen
-is [`SECURITY.md`](SECURITY.md) plus a machine you can reinstall.
+**`--dry-run` does not exist yet**: it is scheduled with the rest of Part 6 (`INS-03`), so
+until then the way to see what will happen is [`SECURITY.md`](SECURITY.md) plus a machine
+you can reinstall.
 
 **When it finishes, check it** — one read-only command, no root:
 
@@ -123,11 +126,10 @@ is [`SECURITY.md`](SECURITY.md) plus a machine you can reinstall.
 ./scripts/iarch-check.sh --json     # the same findings, for a bug report
 ```
 
-Every finding is `ok`, `warn` or `fail`, and a warning names the command that fixes
-it. A missing `grim` is a warning; a theme pack whose `motion.json` is gone, a sound
-that is not the 48 kHz/16-bit/mono its pack declares, or a selection naming a pack
-that is not installed is a failure, because each means a step did not take effect.
-`install.sh` runs the same check as step 29. Then the theme half:
+Every finding is `ok`, `warn` or `fail`, and a warning names the fix. A missing `grim`
+is a warning; a pack whose `motion.json` is gone, a sound that is not the
+48 kHz/16-bit/mono it declares, or a selection naming a pack that is not installed is a
+failure, because each means a step did not take effect. Then the theme half:
 
 ```bash
 iarch-theme list                     # six partial + the reference
@@ -136,7 +138,7 @@ iarch-theme rollback                 # puts back exactly what was there
 ```
 
 `partial` means the pack validates, renders and applies, and nobody has compared it
-against the PDF's screenshot on a session — that is the 25-row checklist in
+against the PDF on a session — the 25-row checklist in
 [`docs/themes/`](docs/themes/) for each theme.
 
 ## Shortcuts

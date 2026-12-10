@@ -40,7 +40,7 @@ local exec_once = {
 }
 
 -- Optional nvidia environment, off unless an installer was asked for it:
--- install.sh:1432-1434 and fedora_install.sh:928-930 flip the next line, and nothing
+-- install.sh:2216-2218 and fedora_install.sh:928-930 flip the next line, and nothing
 -- else may.
 local enable_nvidia_optional = false
 

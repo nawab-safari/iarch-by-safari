@@ -27,20 +27,59 @@ IARCH_PRODUCT_TAGLINE=${IARCH_PRODUCT_TAGLINE:-Glass Hyprland desktop session fo
 # question is a typo answered at the worst possible moment.
 ASSUME_YES=0
 PREFLIGHT_ONLY=0
+#: --plain asks for the text questionnaire even on a terminal. It exists because the
+#: wizard is new and the old path still works: a person who wants the fourteen prompts
+#: can have them, and a bug in the wizard is not a machine nobody can install.
+PLAIN_UI=0
+#: --answers FILE hands the wizard every decision at once. It is refused together with
+#: --yes, because both answer the same questions and one of them would silently win.
+ANSWERS_FILE=''
+#: --allow-derivative says "I know this is EndeavourOS/Manjaro/CachyOS" without a
+#: prompt. The report still prints the warning; it just does not ask.
+ALLOW_DERIVATIVE=0
+#: Whether the plan file the front end wrote has been read yet.
+PLAN_LOADED=0
+#: --yay asks for the repository path to run through yay. Off by default, and the
+#: default is not timidity: yay is not in a fresh Arch install, so a run that used it
+#: unconditionally would fail at its first package step on the machine this installer
+#: exists for. A run that passes the flag gets yay for the repositories and the AUR,
+#: which is what a BlackArch or AUR-heavy machine expects.
+USE_YAY=0
 
 usage() {
     cat <<USAGE
-Usage: sudo ./install.sh [--yes] [--preflight-only] [--help]
+Usage: ./install.sh [--yes] [--plain] [--answers FILE] [--allow-derivative]
+                  [--yay] [--preflight-only] [--help]
 
   --yes             Take the default each prompt advertises and ask nothing.
                     Prompts whose default is "no" still mean no: this is not
                     "answer yes to everything".
+  --plain           Ask the text questionnaire instead of opening the wizard.
+                    The wizard needs a terminal; this is for a person who would
+                    rather type than press Enter.
+  --answers FILE    Read every answer from FILE (or - for stdin) and open no
+                    screen. The format is key=value, one per line; ./install_ui.py
+                    --help lists the keys. A bad file exits 2 and changes nothing.
+  --allow-derivative
+                    Do not stop for confirmation on an Arch-based derivative such
+                    as EndeavourOS, Manjaro or CachyOS. The warning is still
+                    printed. A machine with no pacman is still refused.
+  --yay             Install the repositories through yay instead of pacman, in the
+                    same transaction, as your user. yay is installed first when it is
+                    missing. Use this on BlackArch, or on any machine whose packages
+                    mostly come from the AUR. Without it pacman installs the
+                    repositories and yay is used only for AUR names, which is what
+                    Arch's own guidelines ask for.
   --preflight-only  Print the read-only hardware and environment report from
                     tools/preflight.py and exit. Needs no root, changes nothing.
   --help            This text.
 
-Without --yes the installer needs a terminal to ask its questions on, and
-refuses to start without one rather than reading answers from a pipe.
+Without --yes or --answers the installer needs a terminal: it opens the wizard
+there, or asks the questions with --plain. It refuses to start without one
+rather than reading answers out of a pipe. --preflight-only needs nothing.
+
+The wizard's answers are written to ~/.local/state/iarch/install-plan.json and
+read back by this script; nothing in the plan is executed.
 USAGE
 }
 
@@ -48,6 +87,26 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --yes|-y)
             ASSUME_YES=1
+            shift
+            ;;
+        --yay)
+            USE_YAY=1
+            shift
+            ;;
+        --plain)
+            PLAIN_UI=1
+            shift
+            ;;
+        --answers)
+            if [ $# -lt 2 ]; then
+                echo "ERROR: --answers needs a file (or - for stdin)." >&2
+                exit 2
+            fi
+            ANSWERS_FILE=$2
+            shift 2
+            ;;
+        --allow-derivative)
+            ALLOW_DERIVATIVE=1
             shift
             ;;
         --preflight-only)
@@ -66,9 +125,14 @@ while [ $# -gt 0 ]; do
     esac
 done
 
+if [ -n "$ANSWERS_FILE" ] && [ "$ASSUME_YES" -eq 1 ]; then
+    echo "ERROR: --answers and --yes answer the same questions; pass one of them." >&2
+    exit 2
+fi
+
 # The report is the one thing this script can do before it asks for anything:
 # it needs no root, changes nothing, and answers "would this even run here". So
-# it runs here, before the root check and before the first prompt -- a question
+# it runs here, before the elevation and before the first prompt -- a question
 # about whether an install would work is not a question that should need the
 # privilege the install is asking for. $REPO_DIR is not assigned yet at this
 # point, which is why this reads $SCRIPT_DIR.
@@ -83,6 +147,46 @@ if [ "$PREFLIGHT_ONLY" -eq 1 ]; then
     fi
     python3 "$SCRIPT_DIR/tools/preflight.py"
     exit $?
+fi
+
+# --- Elevation ---------------------------------------------------------------
+#
+# Not a root shell: this script re-runs itself with sudo, after saying so once. The old
+# message was "This script must be run as root", which asks a person to know how this
+# script wants to be started; the installer knows, so it does it. Re-exec happens before
+# the preflight report so that a normal user gets the report and the wizard, and only the
+# steps that change the machine run elevated -- which is the split the report's read-only
+# promise already claimed.
+#
+# $SUDO_USER is preserved by sudo itself, and `ACTUAL_USER` below is derived from it, so
+# a re-exec lands in the same place a hand-typed `sudo ./install.sh` did.
+
+
+# A checkout that is missing the report is refused here, before the elevation, because
+# the re-exec would otherwise hand the message to root: sudo's own "command not found"
+# is not an explanation a person can act on.
+if [ ! -f "$SCRIPT_DIR/tools/preflight.py" ]; then
+    echo "ERROR: tools/preflight.py is missing; this checkout is incomplete." >&2
+    exit 2
+fi
+if [ ! -f "$SCRIPT_DIR/install_ui.py" ]; then
+    echo "ERROR: install_ui.py is missing; this checkout is incomplete." >&2
+    exit 2
+fi
+
+if [ "$(id -u)" -ne 0 ]; then
+    if [ "$PREFLIGHT_ONLY" -eq 1 ]; then
+        : # read-only, and the report is written where the user can read it
+    elif ! command -v sudo >/dev/null 2>&1; then
+        echo "ERROR: this install changes system files and needs root; sudo is not installed." >&2
+        echo "       Install sudo and run ./install.sh again, or run it as root from a" >&2
+        echo "       terminal that has one. The report alone needs neither: --preflight-only." >&2
+        exit 1
+    else
+        echo "This install changes system packages, services and the login manager, so it"
+        echo "continues as root. Re-running: sudo $0 $*"
+        exec sudo -- bash "$0" "$@"
+    fi
 fi
 
 print_product_banner() {
@@ -141,12 +245,6 @@ read_answer() {
     # is told what to call the switch rather than saying "assumed".
     iarch::ask_default "$1" "$2" --yes
 }
-
-# Ensure running as root before collecting interactive input.
-if [[ $EUID -ne 0 ]]; then
-    echo "This script must be run as root." >&2
-    exit 1
-fi
 
 if [ ! -f /etc/pacman.conf ]; then
     echo "File [/etc/pacman.conf] not found!"
@@ -215,6 +313,112 @@ preflight_report_path() {
 
 PREFLIGHT_JSON=''
 
+#: The family tools/preflight.py read, cached because prepare_yay and the report step
+#: both need it and neither should run the probe twice.
+IARCH_DISTRO_FAMILY=''
+
+# preflight_family prints `blackarch`, `arch`, `fedora` or `other` from the report this
+# run already wrote. It is a read of that file, not a second probe.
+preflight_family() {
+    local tool="$REPO_DIR/tools/preflight.py" path
+    if [ -n "$IARCH_DISTRO_FAMILY" ]; then
+        printf '%s\n' "$IARCH_DISTRO_FAMILY"
+        return 0
+    fi
+    if [ ! -f "$tool" ] || ! command -v python3 >/dev/null 2>&1; then
+        return 1
+    fi
+    if ! path="$(preflight_collect 2>/dev/null)"; then
+        return 1
+    fi
+    IARCH_DISTRO_FAMILY="$(python3 -c '
+import json, sys
+sys.path.insert(0, sys.argv[1])
+from tools import preflight
+report = json.load(open(sys.argv[2], encoding="utf-8"))
+print("blackarch" if preflight.is_blackarch(report) else preflight.family(report))
+' "$REPO_DIR" "$path" 2>/dev/null)" || return 1
+    printf '%s\n' "$IARCH_DISTRO_FAMILY"
+}
+
+# prepare_yay decides how the repositories are installed on this machine, and does it
+# before any package step so nothing downstream has to guess.
+#
+# Three cases, in this order:
+#   * the run asked for --yay, or the machine is BlackArch, which is an Arch install
+#     whose packages come from the AUR as a matter of course. yay is installed first
+#     (from the AUR, the way its own instructions say), then the repository path is
+#     handed to it.
+#   * otherwise pacman installs the repositories and yay is used only for the AUR
+#     names, which is what Arch's packaging guidelines ask for and what this script did
+#     before this step existed.
+# A missing yay is never fatal. The run says so and stays on pacman, because an
+# installer that refuses to install anything because of a preference is worse than one
+# that installs with the tool that is already there.
+prepare_yay() {
+    local family='' want=0 build_dir=''
+    if [ "$USE_YAY" -eq 1 ]; then want=1; fi
+    if family="$(preflight_family)"; then
+        if [ "$family" = 'blackarch' ]; then
+            want=1
+            step_note "BlackArch: the Arch path applies, and the repositories go through yay"
+        fi
+    fi
+    if ! command -v yay >/dev/null 2>&1; then
+        if [ "$want" -eq 0 ]; then
+            step_skip "yay is not installed; pacman installs the repositories and yay takes the AUR names"
+            return 0
+        fi
+        # Only this branch needs privilege -- handing an existing yay the repository
+        # path does not -- and the installer is normally root anyway. Saying so here
+        # beats a wall of pacman and makepkg permission errors later.
+        if [ "$(id -u)" -ne 0 ] && ! { command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; }; then
+            step_fail "installing yay needs root, to install packages and to build, and this run is not root"
+            return 1
+        fi
+        step_note "yay is not installed; installing it from the AUR"
+        # yay builds under makepkg, which needs base-devel, and its PKGBUILD imports
+        # setuptools, which is not in base-devel. The decision to install them is the
+        # same classify-report-transaction every other package step makes, so it goes
+        # through lib/packages.sh and re-runs as a no-op on a machine that has them.
+        if ! packages_install "yay build dependencies" base-devel git python-setuptools python-wheel >&2; then
+            step_fail "the packages yay builds with could not be installed; the run will use pacman"
+            return 1
+        fi
+        build_dir="$(mktemp -d)" || {
+            step_fail "there was nowhere to build yay; the run will use pacman"
+            return 1
+        }
+        if ! sudo -u "$ACTUAL_USER" git clone --depth 1 https://aur.archlinux.org/yay.git "$build_dir/yay" >&2; then
+            rm -rf -- "$build_dir"
+            step_fail "yay could not be cloned from the AUR; the run will use pacman"
+            return 1
+        fi
+        if ! (cd "$build_dir/yay" && sudo -u "$ACTUAL_USER" env HOME="$ACTUAL_USER_HOME" makepkg -si --noconfirm) >&2; then
+            rm -rf -- "$build_dir"
+            step_fail "yay could not be built; the run will use pacman"
+            return 1
+        fi
+        rm -rf -- "$build_dir"
+        if ! command -v yay >/dev/null 2>&1; then
+            step_fail "yay was built but is not on PATH; the run will use pacman"
+            return 1
+        fi
+    fi
+    if [ "$want" -eq 0 ]; then
+        step_note "yay is already installed; the repositories stay on pacman and yay takes the AUR names"
+        return 0
+    fi
+    if ! packages_use_yay "$ACTUAL_USER"; then
+        step_fail "yay could not be used; the run will install with pacman"
+        return 1
+    fi
+    # yay resolves a name that exists in both sources to the repository package, which
+    # is the same answer pacman gives, so the plan every later step prints is unchanged.
+    step_note "repositories and AUR names both go through yay, as $ACTUAL_USER"
+}
+
+
 # preflight_collect writes the report if this run has not written it yet and
 # prints its path. It is read-only by construction: tools/preflight.py reads
 # /proc, /sys, four reporting commands and nothing else, which is what makes it
@@ -247,11 +451,17 @@ preflight_collect() {
     printf '%s\n' "$path"
 }
 
-# preflight_field NAME prints one field of the report, lower-cased so a JSON
-# boolean reads as the y/n answer a prompt wants. Empty, and a failure, when
-# there is no report to read: a missing python3 must not become a claim about
-# the machine.
-preflight_field() {
+# --- The plan, the wizard, and the checks a machine must pass -----------------
+#
+# Three things live here, in the order a run meets them: the report's six-row status
+# table, the findings that can stop the run, and the plan file the wizard writes. The
+# plan is the only way a choice reaches the package steps, so `install_ui.py` and the
+# questionnaire below are answers to the same question rather than two installers.
+
+# report_field NAME prints one field of the report, lower-cased so a JSON boolean reads
+# as the y/n a prompt wants. Empty, and a failure, when there is no report: a missing
+# python3 must not become a claim about the machine.
+report_field() {
     local path
     path="$(preflight_collect)" || return 1
     python3 - "$path" "$1" <<'PY' 2>/dev/null
@@ -259,6 +469,359 @@ import json, sys
 value = json.load(open(sys.argv[1], encoding="utf-8")).get(sys.argv[2], "")
 print(str(value).lower() if isinstance(value, bool) else value)
 PY
+}
+
+# preflight_status_table prints the six rows, and is a thin shell around the one Python
+# function that also serves `tools/preflight.py --status`: a terminal and a log must not
+# disagree about the same machine, so the widths are computed once.
+preflight_status_table() {
+    local path
+    if ! path="$(preflight_collect)"; then
+        step_note "the report could not be collected, so there is no table to print"
+        return 0
+    fi
+    # The rows go to stdout, where `--status` also prints them, and the findings go
+    # through step_note to stderr: the two streams keep their order per stream, so a
+    # terminal shows table first because that is the order they are written in.
+    python3 - "$REPO_DIR" "$path" <<'PY' 2>/dev/null || true
+import json, sys
+sys.path.insert(0, sys.argv[1])
+from tools import preflight
+report = json.load(open(sys.argv[2], encoding="utf-8"))
+print("")
+print("  Checks before anything changes (read-only):")
+for label, state, detail in preflight.status_table(report):
+    print(f"    {label:<16} {state.lower():<8} {detail}")
+print("")
+PY
+}
+
+# preflight_gate is the part of the report that can stop this run, and it runs before the
+# first question. A blocker is a machine this installer cannot install on: no pacman, a
+# locked database, Fedora on the Arch installer. An Arch-based derivative is not one -- it
+# is a warning with a question, because BlackArch, EndeavourOS, Manjaro and CachyOS all
+# install from the same repositories this script asks for, with service names and a
+# greeter that are the same until they are not.
+preflight_gate() {
+    local blockers derivative
+    blockers=$(preflight_blockers) || return 0
+    if [ -n "$blockers" ]; then
+        echo ""
+        echo "This machine cannot take this install, and nothing has been changed:"
+        echo "$blockers" | sed 's/^/  - /'
+        echo ""
+        echo "The full report is at: $(preflight_collect)"
+        echo "The report alone needs neither root nor a decision: ./install.sh --preflight-only"
+        return 1
+    fi
+    derivative=$(preflight_derivatives) || return 0
+    if [ -n "$derivative" ]; then
+        echo ""
+        echo "Warning: $(echo "$derivative" | head -n1)"
+        if ! confirm_derivative; then
+            return 1
+        fi
+        if plan_answers && [ "${PLAN_ALLOW_DERIVATIVE:-0}" -ne 1 ] && [ "$ALLOW_DERIVATIVE" -eq 0 ]; then
+            step_note "the plan itself did not accept the derivative; --allow-derivative accepts it"
+            return 1
+        fi
+    fi
+    confirm_live_media || return 1
+    return 0
+}
+
+# preflight_blockers prints one line per finding that stops a run, or nothing.
+preflight_blockers() {
+    local path
+    if ! path="$(preflight_collect)"; then
+        return 1
+    fi
+    python3 - "$REPO_DIR" "$path" <<'PY' 2>/dev/null
+import json, sys
+sys.path.insert(0, sys.argv[1])
+from tools import preflight
+report = json.load(open(sys.argv[2], encoding="utf-8"))
+# The derivative decision is the gate's, not this helper's: `findings()` keeps the raw
+# kinds, so a DERIVATIVE finding is not printed here as a blocker whichever flag is set.
+found = preflight.findings(report)
+for kind, text in found:
+    if kind == preflight.BLOCKER:
+        print(text)
+PY
+}
+
+# preflight_derivatives prints the derivative warning, or nothing.
+preflight_derivatives() {
+    local path
+    if ! path="$(preflight_collect)"; then
+        return 1
+    fi
+    python3 - "$REPO_DIR" "$path" <<'PY' 2>/dev/null
+import json, sys
+sys.path.insert(0, sys.argv[1])
+from tools import preflight
+report = json.load(open(sys.argv[2], encoding="utf-8"))
+# With the allowance a derivative is a warning; the gate below asks about it with its own
+# question, so it must not also arrive here as a blocker.
+for kind, text in preflight.findings(report):
+    if kind == preflight.DERIVATIVE:
+        print(text)
+PY
+}
+
+# confirm_derivative is the one question a derivative gets. --allow-derivative is the
+# same yes written down before the run; a run that cannot ask (--yes, or no terminal) does
+# not get to assume it, which is why it says so and stops rather than continuing.
+confirm_derivative() {
+    local answer
+    if [ "$ALLOW_DERIVATIVE" -eq 1 ] || [ "${PLAN_ALLOW_DERIVATIVE:-0}" -eq 1 ]; then
+        step_note "this is an Arch-based derivative, and --allow-derivative or the plan accepted it"
+        return 0
+    fi
+    if [ "$ASSUME_YES" -eq 1 ] || [ ! -t 0 ]; then
+        step_note "this is an Arch-based derivative and this run cannot ask; pass --allow-derivative to accept it"
+        return 1
+    fi
+    echo ""
+    echo "  Packages come from the Arch repositories and the AUR, so the names this"
+    echo "  installer asks for are the same ones. Service names, the greeter and the"
+    echo "  mirrorlist are unverified here."
+    echo ""
+    answer=$(read_answer "Continue on this Arch-based derivative? (y/N): " n)
+    case "$answer" in
+        y|Y|yes|YES)
+            step_note "derivative accepted at the prompt"
+            return 0
+            ;;
+        *)
+            step_note "derivative not accepted; nothing was changed"
+            return 1
+            ;;
+    esac
+}
+
+# confirm_live_media is the live session's three answers, and the middle one is why it
+# exists: a person on an ISO may only want to read the report. The default is stop.
+confirm_live_media() {
+    local answer
+    if [ "$(report_field live_media)" != "true" ]; then
+        return 0
+    fi
+    echo ""
+    echo "  ${BOLD}This is a live session.${ALL_OFF}"
+    echo "  Everything installed now is lost at reboot: the root filesystem is in RAM."
+    echo "  Packages are unpacked into memory, so a large install can fail on space."
+    echo "  A Wayland session may not start while an X11 desktop holds the GPU."
+    echo ""
+    echo "  1) continue anyway    2) preflight only    3) cancel"
+    answer=$(read_answer "  Choose [1-3, default 3]: " 3)
+    case "$answer" in
+        1)
+            step_note "live session accepted; changes are lost at reboot"
+            return 0
+            ;;
+        2)
+            echo ""
+            echo "The report is at: $(preflight_collect)"
+            echo "Nothing was changed."
+            exit 0
+            ;;
+        *)
+            echo "Cancelled. Nothing was changed."
+            exit 0
+            ;;
+    esac
+}
+
+# plan_path prints where the plan belongs: in the session user's state directory, beside
+# the installed-files manifest, so an uninstall and a bug report both find it.
+plan_path() {
+    printf '%s\n' "$ACTUAL_USER_HOME/.local/state/iarch/install-plan.json"
+}
+
+# plan_answers says whether this run already has its answers.
+plan_answers() {
+    [ "${PLAN_LOADED:-0}" -eq 1 ]
+}
+
+# plan_validate refuses a plan that names something this installer cannot install. A plan
+# is a file a person may edit, so it is read as data and checked against the same names
+# the questionnaire offers -- not trusted because it has the right version number.
+plan_validate() {
+    local path=$1 name
+    case " $PLAN_PRESETS " in
+        *" $PLAN_PRESET "*) ;;
+        *) echo "ERROR: the plan at $path names preset '$PLAN_PRESET', which this installer does not have." >&2; exit 2 ;;
+    esac
+    case " $PLAN_BROWSERS " in
+        *" $PLAN_BROWSER "*) ;;
+        *) echo "ERROR: the plan at $path names browser '$PLAN_BROWSER', which this installer does not install." >&2; exit 2 ;;
+    esac
+    case " $PLAN_AUDIO_MODES " in
+        *" $PLAN_AUDIO_MODE "*) ;;
+        *) echo "ERROR: the plan at $path names audio mode '$PLAN_AUDIO_MODE', which this installer does not have." >&2; exit 2 ;;
+    esac
+    for name in "${PLAN_GAMING_SELECTED[@]}"; do
+        case " $PLAN_GAMING " in
+            *" $name "*) ;;
+            *) echo "ERROR: the plan at $path asks for '$name', which this installer does not install." >&2; exit 2 ;;
+        esac
+    done
+    for name in "${PLAN_PLAYERS_SELECTED[@]}"; do
+        case " $PLAN_PLAYERS " in
+            *" $name "*) ;;
+            *) echo "ERROR: the plan at $path asks for '$name', which this installer does not install." >&2; exit 2 ;;
+        esac
+    done
+}
+
+# plan_read PATH loads a plan into the PLAN_* variables.
+#
+# The JSON is turned into assignments by python3 and then evaluated, rather than parsed
+# with grep, because every value is quoted with shlex: nothing in the file can execute. The
+# variables are read by the same branches the questionnaire writes, so a plan that says
+# "custom, wine and mpv, no printer" installs exactly what a person who answered that way
+# would get -- and if the two ever disagree, plan_answers() means the questions never run.
+plan_read() {
+    local path=$1 body
+    [ -f "$path" ] || return 1
+    if ! body=$(python3 - "$path" <<'PY'
+import json, shlex, sys
+try:
+    with open(sys.argv[1], encoding="utf-8") as handle:
+        plan = json.load(handle)
+except (OSError, ValueError) as exc:
+    print(f"plan: could not read {sys.argv[1]}: {exc}", file=sys.stderr)
+    raise SystemExit(2)
+if not isinstance(plan, dict) or plan.get("version") != 1:
+    print(f"plan: {sys.argv[1]} is not a plan this installer wrote", file=sys.stderr)
+    raise SystemExit(2)
+def name(key, as_key=None):
+    variable = (as_key or key).upper()
+    print(f"PLAN_{variable}={shlex.quote(str(plan.get(key, '')))}")
+name("preset")
+name("browser")
+# The plan calls it `audio`; the installer's variable is PLAN_AUDIO_MODE, because
+# AUDIO_MODE is the variable the questionnaire sets.
+name("audio", as_key="audio_mode")
+for key in ("gaming", "players"):
+    values = plan.get(key) or []
+    if isinstance(values, str):
+        values = values.split()
+    print(f"PLAN_{key.upper()}_SELECTED=({' '.join(shlex.quote(str(v)) for v in values)})")
+for key in ("optional_all", "printer", "bluetooth", "vlc_plugins", "nvidia",
+            "allow_derivative"):
+    print(f"PLAN_{key.upper()}={1 if plan.get(key) else 0}")
+name("theme")
+print(f"PLAN_PROVENANCE={shlex.quote(str(plan.get('made_by', 'plan')))}")
+PY
+    ); then
+        echo "ERROR: the plan at $path could not be read; nothing was changed." >&2
+        exit 2
+    fi
+    eval "$body"
+    plan_validate "$path"
+    PLAN_FILE=$path
+    PLAN_LOADED=1
+}
+
+# plan_is_default_output_only keeps the loudest promise the summary makes: a run with no
+# screen writes the Recommended plan and nothing else, so a flag-driven run installs what
+# it always installed and --plain is still there for a person who wants the prompts.
+plan_is_default_output_only() {
+    [ "${PLAN_LOADED:-0}" -eq 1 ] && [ "$PLAN_PRESET" = "recommended" ]
+}
+
+# plan_write_runs writes the plan a run with no screen would have chosen, by asking the
+# front end for it. It goes through install_ui.py rather than being spelled out here
+# because "the default" must have one definition: two tables would drift, and the one that
+# drifted would be the unattended one.
+plan_write_for_run() {
+    local path tool reason
+    path=$(plan_path)
+    tool="$REPO_DIR/install_ui.py"
+    if ! command -v python3 >/dev/null 2>&1; then
+        echo "ERROR: python3 is not installed, and the installer needs it for its plan." >&2
+        exit 127
+    fi
+    if [ ! -f "$tool" ]; then
+        echo "ERROR: install_ui.py is missing; this checkout is incomplete." >&2
+        exit 2
+    fi
+    if [ -n "$ANSWERS_FILE" ]; then
+        reason="the answers file"
+        if ! python3 "$tool" --answers "$ANSWERS_FILE" --plan "$path" \
+                --report "$(preflight_collect)" >/dev/null; then
+            echo "ERROR: the answers file was refused; nothing was changed." >&2
+            exit 2
+        fi
+    else
+        reason="--yes"
+        if ! python3 "$tool" --plan "$path" --report "$(preflight_collect)" >/dev/null; then
+            echo "ERROR: the default plan could not be written; nothing was changed." >&2
+            exit 2
+        fi
+    fi
+    plan_read "$path" || { echo "ERROR: the plan at $path could not be read back." >&2; exit 2; }
+    chown "$ACTUAL_USER:$ACTUAL_USER" -- "$path" 2>/dev/null || true
+    step_note "plan ($reason): preset $PLAN_PRESET, browser $PLAN_BROWSER"
+}
+
+# plan_run_wizard opens the front end on this terminal and reads what it wrote.
+plan_run_wizard() {
+    local path tool
+    path=$(plan_path)
+    tool="$REPO_DIR/install_ui.py"
+    if ! command -v python3 >/dev/null 2>&1 || [ ! -f "$tool" ]; then
+        step_note "no python3 or no install_ui.py in this checkout; the questions will be asked"
+        return 1
+    fi
+    mkdir -p -- "$(dirname -- "$path")"
+    local -a flags=(--plan "$path" --report "$(preflight_collect)")
+    if [ "$ALLOW_DERIVATIVE" -eq 1 ]; then
+        flags+=(--allow-derivative)
+    fi
+    if ! python3 "$tool" "${flags[@]}"; then
+        step_fail "the wizard did not finish; nothing was changed"
+        echo "Nothing was changed. Run ./install.sh again when you are ready." >&2
+        exit 1
+    fi
+    chown "$ACTUAL_USER:$ACTUAL_USER" -- "$path" 2>/dev/null || true
+    plan_read "$path" || { step_fail "the plan the wizard wrote could not be read"; exit 2; }
+    step_note "plan (wizard, $PLAN_PROVENANCE): preset $PLAN_PRESET"
+    if [ "$PLAN_PRESET" = "preflight" ]; then
+        echo ""
+        echo "You chose preflight only, so this run stops here. The report is at:"
+        echo "  $(preflight_collect)"
+        echo "Nothing was changed."
+        exit 0
+    fi
+    return 0
+}
+
+# choose_how_to_answer decides, once, where this run's answers come from: a file, the
+# wizard, or the questions. It runs inside the Preflight step, after the checks and before
+# the first package step, so nothing is asked on a machine that cannot install.
+choose_how_to_answer() {
+    if [ -n "$ANSWERS_FILE" ] || [ "$ASSUME_YES" -eq 1 ]; then
+        plan_write_for_run
+        return 0
+    fi
+    if [ "$PLAIN_UI" -eq 1 ]; then
+        step_note "asking the questions, as --plain asks"
+        ask_the_questions
+        return 0
+    fi
+    if [ ! -t 0 ]; then
+        step_note "stdin is not a terminal, so the questions are not asked"
+        plan_write_for_run
+        return 0
+    fi
+    if ! plan_run_wizard; then
+        step_note "asking the questions in the terminal instead"
+        ask_the_questions
+        return 0
+    fi
 }
 
 # Turn the shell's DDC/CI switch on in a configuration file this installer
@@ -300,11 +863,59 @@ enable_noctalia_ddc() {
 # bus or it is not. Under --yes the answer comes from there; interactively the
 # question is still asked, because a person may know something lspci does not.
 nvidia_default() {
-    if [ "${ASSUME_YES-0}" -eq 1 ] && [ "$(preflight_field nvidia)" = "true" ]; then
+    if [ "${ASSUME_YES-0}" -eq 1 ] && [ "$(report_field nvidia)" = "true" ]; then
         printf 'y\n'
     else
         printf 'n\n'
     fi
+}
+
+# prompt_nvidia asks the one question the report usually answers. The PCI bus either
+# carries an NVIDIA controller or it does not, so a report that read it has already
+# answered: only a machine with two vendors on the bus -- an Intel laptop with an NVIDIA
+# discrete card, a desktop with an AMD card and one from NVIDIA -- is asked, and even the
+# default offered there is the report's best guess.
+prompt_nvidia() {
+    local nvidia_choice
+    INSTALL_NVIDIA_OPTIONAL=0
+    if plan_answers; then
+        INSTALL_NVIDIA_OPTIONAL=$PLAN_NVIDIA
+        if [ "$INSTALL_NVIDIA_OPTIONAL" -eq 1 ]; then
+            echo "Nvidia-specific Hyprland options will be enabled (the plan says so)."
+        else
+            echo "Skipping Nvidia-specific Hyprland options (the plan says so)."
+        fi
+        return 0
+    fi
+    if [ "$(report_field gpu_vendor_ambiguous)" != "true" ] \
+            && [ "$(report_field graphics_status)" = "Detected" ]; then
+        if [ "$(report_field nvidia)" = "true" ]; then
+            INSTALL_NVIDIA_OPTIONAL=1
+            echo "The checks found an NVIDIA controller; its Hyprland options will be enabled."
+        else
+            echo "The checks found no NVIDIA controller; its Hyprland options stay off."
+        fi
+        return 0
+    fi
+    while true; do
+        echo ""
+        nvidia_choice=$(read_answer "Are you using an Nvidia GPU? (y/n): " "$(nvidia_default)")
+        case "$nvidia_choice" in
+            y|Y|yes|YES)
+                INSTALL_NVIDIA_OPTIONAL=1
+                echo "Nvidia-specific Hyprland options will be enabled."
+                return 0
+                ;;
+            n|N|no|NO)
+                INSTALL_NVIDIA_OPTIONAL=0
+                echo "Skipping Nvidia-specific Hyprland options."
+                return 0
+                ;;
+            *)
+                echo "Please answer 'y' or 'n'."
+                ;;
+        esac
+    done
 }
 
 # Validate repo directory
@@ -325,76 +936,57 @@ fi
 # bash` feeds the rest of the script to the first prompt -- and a run with stdin
 # closed reads nothing at all. Both are refused here, before anything privileged
 # happens, rather than discovered halfway through a package transaction.
-if [ ! -t 0 ] && [ "$ASSUME_YES" -ne 1 ]; then
+#
+# --answers is the second way through, and it answers every question at once without a
+# terminal: a run whose choices are in a file has nothing to ask.
+if [ ! -t 0 ] && [ "$ASSUME_YES" -ne 1 ] && [ -z "$ANSWERS_FILE" ]; then
     echo "ERROR: this installer asks questions and stdin is not a terminal." >&2
     echo "       Run it from a terminal, or pass --yes to take the default each" >&2
-    echo "       prompt advertises. The report needs neither: --preflight-only." >&2
+    echo "       prompt advertises, or --answers FILE to answer them all at once." >&2
+    echo "       The report needs none of these: --preflight-only." >&2
     exit 2
 fi
 
-print_product_banner
-echo "This script installs the ${IARCH_PRODUCT_NAME} dotfiles for Hyprland and enables the Chaotic AUR repository. Use only with a fresh install of Hyprland (vanilla Arch Linux). Use at your own risk."
-while true; do
-    proceed=$(read_answer "Install ${IARCH_PRODUCT_NAME} now? (y/n): " n)
-    case "$proceed" in
-        y|Y|yes|YES)
-            echo "Great! Proceeding with the ${IARCH_PRODUCT_NAME} installation..."
-            break
-            ;;
-        n|N|no|NO)
-            echo "Fair enough, Have a nice day."
-            exit 0
-            ;;
-        *)
-            echo "Please answer 'y' or 'n'."
-            ;;
-    esac
-done
+# The plan, as the questionnaire reads it. Each PLAN_* mirrors one variable the questions
+# set, so a plan is read into the same names the answers are typed into. The lists are the
+# names install_ui.py may write and this script will act on: a plan is a file, so it is
+# data, and a name that is not here is refused by plan_validate rather than installed.
+PLAN_FILE=''
+PLAN_LOADED=0
+PLAN_PRESETS='recommended minimal custom preflight'
+PLAN_AUDIO_MODES='none easyeffects dolby'
+PLAN_BROWSERS='skip vivaldi brave zen firefox librewolf'
+PLAN_GAMING='steam mangohud protonplus wine winetricks protontricks lutris heroic-games-launcher-bin prismlauncher goverlay mangojuice'
+PLAN_PLAYERS='mpv vlc dragon haruna deadbeef rhythmbox elisa'
+PLAN_PRESET=''
+PLAN_BROWSER='skip'
+PLAN_AUDIO_MODE='none'
+PLAN_GAMING_SELECTED=()
+PLAN_PLAYERS_SELECTED=()
+PLAN_OPTIONAL_ALL=0
+PLAN_PRINTER=0
+PLAN_BLUETOOTH=0
+PLAN_VLC_PLUGINS=0
+PLAN_NVIDIA=0
+PLAN_ALLOW_DERIVATIVE=0
+PLAN_PROVENANCE=''
 
-INSTALL_NVIDIA_OPTIONAL=0
-while true; do
-    echo ""
-    nvidia_choice=$(read_answer "Are you using an Nvidia GPU? (y/n): " "$(nvidia_default)")
-    case "$nvidia_choice" in
-        y|Y|yes|YES)
-            INSTALL_NVIDIA_OPTIONAL=1
-            echo "Nvidia-specific Hyprland options will be enabled."
-            break
-            ;;
-        n|N|no|NO)
-            INSTALL_NVIDIA_OPTIONAL=0
-            echo "Skipping Nvidia-specific Hyprland options."
-            break
-            ;;
-        *)
-            echo "Please answer 'y' or 'n'."
-            ;;
-    esac
-done
-
-DEFAULT_INSTALL=0
-while true; do
-    echo ""
-    default_install_choice=$(read_answer "Would you like to use the default installation options? (y/n): " n)
-    case "$default_install_choice" in
-        y|Y|yes|YES)
-            DEFAULT_INSTALL=1
-            echo "Using default installation options."
-            break
-            ;;
-        n|N|no|NO)
-            echo "Continuing with custom installation options."
-            break
-            ;;
-        *)
-            echo "Please answer 'y' or 'n'."
-            ;;
-    esac
-done
-
+# ask_the_questions is the whole questionnaire, and it is a function rather than the
+# top-level code it used to be for one reason: a run that already has its answers -- from
+# the wizard, from --answers, or from --yes -- must not ask them again. The questions
+# themselves are unchanged, so a person who passes --plain gets exactly the install that
+# existed before the wizard did.
+# ask_package_groups is the package half of the questionnaire: printer support, the
+# gaming menu, Bluetooth, the audio mode and the players. It is a function so that the
+# Minimal preset can return before calling it -- "Minimal" that still walked these menus
+# would be asking questions it had just promised not to ask, even if every answer it took
+# ended up installing nothing.
+ask_package_groups() {
 # --- Printer support selection ---
 INSTALL_PRINTER_SUPPORT=0
-if [ "$DEFAULT_INSTALL" -eq 1 ]; then
+if plan_answers; then
+    INSTALL_PRINTER_SUPPORT=$PLAN_PRINTER
+elif [ "$DEFAULT_INSTALL" -eq 1 ]; then
     echo "Default selection: skipping printer support."
 else
 while true; do
@@ -420,7 +1012,16 @@ fi
 
 # --- Gaming package selection ---
 GAMING_SELECTED_PACKAGES=()
-if [ "$DEFAULT_INSTALL" -eq 1 ]; then
+if plan_answers; then
+    for pkg in "${PLAN_GAMING_SELECTED[@]}"; do
+        append_unique_package GAMING_SELECTED_PACKAGES "$pkg"
+    done
+    if [ "${#GAMING_SELECTED_PACKAGES[@]}" -eq 0 ]; then
+        echo "The plan asks for no gaming packages."
+    else
+        echo "The plan asks for: ${GAMING_SELECTED_PACKAGES[*]}"
+    fi
+elif [ "$DEFAULT_INSTALL" -eq 1 ]; then
     GAMING_SELECTED_PACKAGES=(
         steam mangohud protonplus wine winetricks protontricks lutris
         heroic-games-launcher-bin prismlauncher
@@ -491,7 +1092,14 @@ fi
 
 # --- Bluetooth package selection ---
 INSTALL_BLUETOOTH_PACKAGES=0
-if [ "$DEFAULT_INSTALL" -eq 1 ]; then
+if plan_answers; then
+    INSTALL_BLUETOOTH_PACKAGES=$PLAN_BLUETOOTH
+    if [ "$INSTALL_BLUETOOTH_PACKAGES" -eq 1 ]; then
+        echo "The plan asks for the Bluetooth packages."
+    else
+        echo "The plan asks for no Bluetooth packages."
+    fi
+elif [ "$DEFAULT_INSTALL" -eq 1 ]; then
     INSTALL_BLUETOOTH_PACKAGES=1
     echo "Default selection: installing Bluetooth packages."
 else
@@ -518,7 +1126,14 @@ fi
 
 # --- Audio mode selection ---
 AUDIO_MODE="easyeffects"
-if [ "$DEFAULT_INSTALL" -eq 1 ]; then
+if plan_answers; then
+    AUDIO_MODE=$PLAN_AUDIO_MODE
+    case "$AUDIO_MODE" in
+        easyeffects) echo "Audio: EasyEffects, as the plan asks." ;;
+        dolby) echo "Audio: the Dolby Atmos profile, as the plan asks." ;;
+        *) echo "Audio: nothing extra, as the plan asks." ;;
+    esac
+elif [ "$DEFAULT_INSTALL" -eq 1 ]; then
     echo "Default selection: using EasyEffects setup."
 else
 while true; do
@@ -554,7 +1169,17 @@ fi
 # --- Audio/Video player selection ---
 AUDIO_VIDEO_PACKAGES=()
 INSTALL_VLC_PLUGINS_ALL=0
-if [ "$DEFAULT_INSTALL" -eq 1 ]; then
+if plan_answers; then
+    for pkg in "${PLAN_PLAYERS_SELECTED[@]}"; do
+        append_unique_package AUDIO_VIDEO_PACKAGES "$pkg"
+    done
+    INSTALL_VLC_PLUGINS_ALL=$PLAN_VLC_PLUGINS
+    if [ "${#AUDIO_VIDEO_PACKAGES[@]}" -eq 0 ]; then
+        echo "The plan asks for no audio or video players."
+    else
+        echo "The plan asks for: ${AUDIO_VIDEO_PACKAGES[*]}"
+    fi
+elif [ "$DEFAULT_INSTALL" -eq 1 ]; then
     AUDIO_VIDEO_PACKAGES=(mpv)
     echo "Default audio/video player selected: mpv"
 else
@@ -638,6 +1263,105 @@ while true; do
     AUDIO_VIDEO_PACKAGES=()
 done
 fi
+}
+
+ask_the_questions() {
+print_product_banner
+echo "This script installs the ${IARCH_PRODUCT_NAME} dotfiles for Hyprland and enables the Chaotic AUR repository. Use only with a fresh install of Hyprland (vanilla Arch Linux). Use at your own risk."
+while true; do
+    proceed=$(read_answer "Install ${IARCH_PRODUCT_NAME} now? (y/n): " n)
+    case "$proceed" in
+        y|Y|yes|YES)
+            echo "Great! Proceeding with the ${IARCH_PRODUCT_NAME} installation..."
+            break
+            ;;
+        n|N|no|NO)
+            echo "Fair enough, Have a nice day."
+            exit 0
+            ;;
+        *)
+            echo "Please answer 'y' or 'n'."
+            ;;
+    esac
+done
+
+prompt_nvidia
+
+DEFAULT_INSTALL=0
+# Minimal is not "the same menus with nothing ticked": it installs the session and its
+# dependencies and stops before any package question, which is what the preset promises
+# on the screen that asked. Every package list below stays empty and the browser unset.
+MINIMAL_INSTALL=0
+if plan_answers; then
+    # One question instead of eight: the preset decided which of the groups below runs,
+    # and a Custom plan gets the menus with its own answers already ticked.
+    case "$PLAN_PRESET" in
+        recommended|preflight) DEFAULT_INSTALL=1 ;;
+        minimal) MINIMAL_INSTALL=1 ;;
+        custom) ;;  # Custom is "neither of the two below", decided where they are read.
+    esac
+    echo "Preset: $PLAN_PRESET."
+else
+# The one question that replaces eight. Everything below is decided by the answer: a
+# Recommended run installs the session, a browser and the six optional apps and asks
+# nothing else; a Minimal run installs the session and stops; a Custom run walks the
+# package menus. The old question was "use the default installation options? (y/n)",
+# which asked a person to predict what the default was.
+while true; do
+    echo ""
+    echo "Choose one install option:"
+    echo "  1. Recommended (default)  the session, a browser, the six optional apps"
+    echo "  2. Minimal                the session and its dependencies only"
+    echo "  3. Custom                 choose every package group yourself"
+    preset_choice=$(read_answer "Option [1-3, default 1]: " 1)
+    case "$preset_choice" in
+        1|"")
+            DEFAULT_INSTALL=1
+            echo "Recommended: the session, a browser and the six optional apps."
+            echo "Nothing below is asked; the options not listed are declined, not assumed."
+            break
+            ;;
+        2)
+            MINIMAL_INSTALL=1
+            echo "Minimal: the session and its dependencies, and nothing else."
+            break
+            ;;
+        3)
+            echo "Custom: every group is yours to choose."
+            break
+            ;;
+        *)
+            echo "Please enter 1, 2 or 3."
+            ;;
+    esac
+done
+fi
+
+# Minimal installs the session and its dependencies and stops: no menus, no extras,
+# no browser, and the audio stack left alone. The preset screen promised exactly this.
+if [ "$MINIMAL_INSTALL" -eq 1 ]; then
+    AUDIO_MODE="none"
+    AUDIO_VIDEO_PACKAGES=()
+    SELECTED_OPTIONAL_PACKAGES=()
+    BROWSER_CHOICE=6
+    echo "Minimal: the session and its dependencies only; no package group is chosen."
+    return 0
+fi
+
+ask_package_groups
+prompt_optional_packages
+# Recommended's browser is Brave, and it is named here rather than asked: the preset
+# screen already said "a browser". A plan or a Custom run gets the menu, and both of
+# those paths answer inside prompt_browser_installation.
+if plan_answers; then
+    prompt_browser_installation
+elif [ "$DEFAULT_INSTALL" -eq 1 ]; then
+    BROWSER_CHOICE=2
+    echo "Default selection: Brave Browser."
+else
+    prompt_browser_installation
+fi
+} # ask_the_questions
 
 #: Two of the names below are here because a key binds them, and a bind that calls a
 #: program nothing installs is a key that does nothing. The failure is quiet by design of
@@ -907,7 +1631,7 @@ error() {
 #
 # STEP_TOTAL is a literal, and tests/test_installer_wizard.py counts the
 # step_begin calls in this file and refuses to let the two disagree.
-STEP_TOTAL=29
+STEP_TOTAL=30
 STEP_NUMBER=0
 STEP_TITLE=''
 STEP_VERDICT='ok'
@@ -941,6 +1665,10 @@ step_note() {
     printf '%s   •%s %s\n' "$BLUE" "$ALL_OFF" "$1" >&2
 }
 
+#: Why each failed step failed, keyed by its title. `step_fail` writes one; the summary
+#: reads them so the reason survives as far as the person who has to act on it.
+declare -A STEP_FAILURE_REASONS=()
+
 finish_step() {
     case "$STEP_VERDICT" in
         ok)
@@ -953,6 +1681,7 @@ finish_step() {
             ;;
         *)
             STEP_FAILED_STEPS+=("$STEP_TITLE")
+            STEP_FAILURE_REASONS["$STEP_TITLE"]=$STEP_REASON
             printf '%s   ✗%s failed: %s\n' "$RED" "$ALL_OFF" "$STEP_REASON" >&2
             ;;
     esac
@@ -975,6 +1704,36 @@ wizard_banner() {
     printf '%s  ╰%s╯%s\n\n' "$CYAN" "$rule" "$ALL_OFF" >&2
 }
 
+# next_command NAME prints the one command that retries a failed step, or nothing when
+# the step has no safe retry. The point of it is that a failure summary ending in "these
+# steps did not finish" tells a person what happened and leaves them to work out what to
+# do; a summary that names the command does the second half too.
+#
+# The commands are the step's own, not a copy: `run_step "X" install_y` is retried by
+# running `install.sh` again, because every step is idempotent (`--needed`, the backups,
+# the manifest) and a second full run is the one sequence this installer has tested. The
+# two exceptions are the ones a rerun cannot fix on its own, and they say what to do
+# instead.
+next_command() {
+    case "$1" in
+        Preflight)
+            printf './install.sh --preflight-only\n'
+            ;;
+        "yay (package path)"|"Chaotic-AUR repository")
+            printf 'check the network, then ./install.sh again\n'
+            ;;
+        "Core packages")
+            printf 'sudo pacman -Syu, then ./install.sh again\n'
+            ;;
+        "Login manager")
+            printf 'sudo systemctl status greetd, then ./install.sh again\n'
+            ;;
+        *)
+            printf './install.sh again (every step is safe to re-run)\n'
+            ;;
+    esac
+}
+
 wizard_summary() {
     printf '\n%s  the run, in numbers%s\n' "$BOLD" "$ALL_OFF" >&2
     printf '   %s✓%s %d done   %s–%s %d skipped   %s✗%s %d failed\n' \
@@ -984,11 +1743,20 @@ wizard_summary() {
     if ((${#STEP_FAILED_STEPS[@]})); then
         local name
         printf '\n  %sThese steps did not finish:%s\n' "$RED" "$ALL_OFF" >&2
+        # Each failure gets four lines and no more: what failed, why (the step's own
+        # reason, verbatim, because it was written by the thing that knows), what is
+        # still safe, and the command that retries it. A list of names is not a summary.
         for name in "${STEP_FAILED_STEPS[@]}"; do
-            printf '    ✗ %s\n' "$name" >&2
+            printf '\n  %s✗ %s%s\n' "$RED" "$name" "$ALL_OFF" >&2
+            if [ -n "${STEP_FAILURE_REASONS[$name]:-}" ]; then
+                printf '      why: %s\n' "${STEP_FAILURE_REASONS[$name]}" >&2
+            fi
+            printf '      safe: nothing this step half-wrote was left in place; the files\n' >&2
+            printf '            and services that were already working are untouched.\n' >&2
+            printf '      next: %s' "$(next_command "$name")" >&2
         done
-        printf '\n  Configuration already deployed stays deployed. The steps\n' >&2
-        printf '  listed above are the ones to re-run once the cause is fixed.\n' >&2
+        printf '\n  Configuration already deployed stays deployed. A second run installs\n' >&2
+        printf '  nothing that is already current, and backs up anything it replaces.\n' >&2
         # A run that stopped is the run whose paperwork matters most, and this is
         # the only place a stopped run can print it: the manifest path at the end
         # of the main flow is never reached when a fatal step exits first.
@@ -1067,15 +1835,17 @@ install_chaotic_aur() {
 
     printf "${CYAN}${BOLD}  📦 Installing Chaotic-AUR packages...${ALL_OFF}\n"
     info "Installing Chaotic-AUR keyring and mirrorlist"
-    if ! pacman -U --noconfirm 'https://cdn-mirror.chaotic.cx/chaotic-aur/chaotic-keyring.pkg.tar.zst'; then
-        error "Failed to install chaotic-keyring"
-        return 1
-    fi
-
-    if ! pacman -U --noconfirm 'https://cdn-mirror.chaotic.cx/chaotic-aur/chaotic-mirrorlist.pkg.tar.zst'; then
-        error "Failed to install chaotic-mirrorlist"
-        return 1
-    fi
+    # The two packages come from the Chaotic CDN by URL, which is the one place in this
+    # script a target is not a name in an array -- so it cannot go through
+    # lib/packages.sh, whose whole premise is that it reads the state of a name. The
+    # loop is here because the two installs are the same install twice.
+    local pkg
+    for pkg in chaotic-keyring chaotic-mirrorlist; do
+        if ! pacman -U --noconfirm "https://cdn-mirror.chaotic.cx/chaotic-aur/$pkg.pkg.tar.zst"; then
+            error "Failed to install $pkg"
+            return 1
+        fi
+    done
 
     msg "Done installing Chaotic-AUR repository."
 }
@@ -1252,6 +2022,18 @@ prompt_optional_packages() {
     local menu_index
 
     echo -e "\n--- Optional Packages Installation ---"
+
+    if plan_answers; then
+        SELECTED_OPTIONAL_PACKAGES=()
+        if [ "$PLAN_OPTIONAL_ALL" -eq 1 ]; then
+            SELECTED_OPTIONAL_PACKAGES=("${OPTIONALPKG[@]}")
+            append_unique_package SELECTED_OPTIONAL_PACKAGES luajit
+            echo "The plan asks for all six optional apps."
+        else
+            echo "The plan asks for no optional apps."
+        fi
+        return 0
+    fi
 
     if [ "$DEFAULT_INSTALL" -eq 1 ]; then
         SELECTED_OPTIONAL_PACKAGES=("${OPTIONALPKG[@]}")
@@ -1452,6 +2234,19 @@ set_permissions() {
 
 # Browser selection prompt
 prompt_browser_installation() {
+    if plan_answers; then
+        case "$PLAN_BROWSER" in
+            skip) BROWSER_CHOICE=6 ;;
+            vivaldi) BROWSER_CHOICE=1 ;;
+            brave) BROWSER_CHOICE=2 ;;
+            zen) BROWSER_CHOICE=3 ;;
+            firefox) BROWSER_CHOICE=4 ;;
+            librewolf) BROWSER_CHOICE=5 ;;
+        esac
+        echo -e "\n--- Browser Installation ---"
+        echo "The plan asks for $PLAN_BROWSER."
+        return 0
+    fi
     echo -e "\n--- Browser Installation ---"
     echo "Which browser would you like to install?"
     echo "  1. Vivaldi"
@@ -1850,7 +2645,7 @@ record_installed_file() {
 #: keyserver.ubuntu.com and cdn-mirror.chaotic.cx, and a machine behind an
 #: allowlist can fail one and serve the other.
 preflight_report() {
-    local tool="$REPO_DIR/tools/preflight.py" path findings status line
+    local tool="$REPO_DIR/tools/preflight.py" path findings line
     if ! command -v python3 >/dev/null 2>&1; then
         step_fail "python3 is not installed, and both the report and the DDC step need it"
         return 1
@@ -1865,8 +2660,29 @@ preflight_report() {
     fi
     record_installed_file "$path" || true
     step_note "the report is at $path"
-    findings="$(python3 "$tool" --blockers --from-report "$path")"
-    status=$?
+    local family=''
+    if family="$(preflight_family)"; then
+        case "$family" in
+            blackarch) step_note "this machine is BlackArch: supported, as the Arch path with extra repositories" ;;
+            arch)      ;;
+            fedora)    step_note "this is Fedora; install.sh is the Arch path" ;;
+            *)         step_note "unrecognised distribution family: $family" ;;
+        esac
+    fi
+    # The table comes first: six rows, one per thing that can stop an install, so the
+    # answer to "can this machine take it" is readable without the prose below it.
+    preflight_status_table
+    # A derivative is a warning with a question, not a blocker, once --allow-derivative
+    # (or the plan) says so -- and the same finding is printed either way.
+    #
+    # `preflight_gate` below is what decides whether this run continues, from the same
+    # report through its own reader. A failure *here* is a printer that could not run, so
+    # it is said out loud rather than left to the gate to find again: the two used to
+    # disagree about which of them owned the verdict, and the exit status of this line
+    # was read by nobody.
+    if ! findings="$(python3 "$tool" --blockers --from-report "$path" --allow-derivative)"; then
+        step_note "warning: the findings for this report could not be printed"
+    fi
     while IFS= read -r line; do
         case "$line" in
             'BLOCKER: '*) step_note "$line" ;;
@@ -1875,10 +2691,18 @@ preflight_report() {
             *)            step_note "$line" ;;
         esac
     done <<< "$findings"
-    if [ "$status" -ne 0 ]; then
-        step_fail "this machine cannot run the steps that follow, and the lines above say why"
+    # --allow-derivative turns the derivative finding into a warning for the exit code
+    # only. Whether this run may continue is decided below, by the one question that
+    # finding asks, so a derivative is never silently accepted and never silently
+    # refused.
+    if ! preflight_gate; then
+        step_fail "these checks stopped the run, and the lines above say why nothing was changed"
         return 1
     fi
+    # Last, and only after the machine is allowed: where the answers come from. A run
+    # with a plan or a file has already answered; otherwise the wizard opens here, on
+    # this terminal, before the first package is touched.
+    choose_how_to_answer
 }
 
 install_core_packages() {
@@ -2345,17 +3169,14 @@ deploy_dynamic_themes() {
 
 wizard_banner
 
-# Choices first, so each package step can report a complete plan rather than
+# The questions are not here any more: they belong to the Preflight step, because a
+# machine that cannot take this install should answer none of them. The step below
+# prints the six-row table, stops on a blocker, asks about a derivative and a live
+# session, and only then opens the wizard or runs ask_the_questions. Every package step
+# after it reads the plan those wrote, so it can report a complete plan rather than
 # discovering halfway through that it has nothing to install.
-prompt_optional_packages
-if [ "$DEFAULT_INSTALL" -eq 1 ]; then
-    BROWSER_CHOICE=2
-    step_note "default install: the browser is Brave"
-else
-    prompt_browser_installation
-fi
-
 fatal_step "Preflight"                   preflight_report
+run_step   "yay (package path)"           prepare_yay
 fatal_step "Chaotic-AUR repository"      setup_chaotic_aur
 run_step   "Conflicting packages"        remove_conflicting_packages
 fatal_step "Core packages"               install_core_packages
@@ -2392,6 +3213,10 @@ printf 'Check this machine at any time, as yourself, with:\n'
 printf '  %s/scripts/iarch-check.sh%s\n' "$REPO_DIR" "$ALL_OFF"
 echo "The manifest of files this installer created is at:"
 echo "  $(install_manifest_path)"
+if [ -n "$PLAN_FILE" ] && [ -f "$PLAN_FILE" ]; then
+    echo "The choices this run made are at:"
+    echo "  $PLAN_FILE"
+fi
 echo "--------------------------------------------------------"
 
 wizard_summary

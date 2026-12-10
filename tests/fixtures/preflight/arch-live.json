@@ -1,0 +1,34 @@
+{
+  "_why": "An Arch ISO's live session: overlay root, /run/archiso, no ID_LIKE of its own until archiso copies one in. Everything installed vanishes at reboot.",
+  "os": "Arch Linux",
+  "os_id": "arch",
+  "distro_like": "",
+  "official_arch": true,
+  "arch_based": true,
+  "pacman_repos": [
+    "core",
+    "extra"
+  ],
+  "blackarch": false,
+  "official_fedora": false,
+  "pacman": "Local package database readable",
+  "pacman_lock": false,
+  "live_media": true,
+  "live_reasons": [
+    "/run/archiso exists",
+    "the root filesystem is overlay"
+  ],
+  "gpu_vendor": "intel",
+  "gpu_vendor_ambiguous": false,
+  "network": "GitHub reachable",
+  "sudo": "Available",
+  "hyprland_command": "Not found",
+  "nvidia": false,
+  "nvidia_module_loaded": false,
+  "root_free_bytes": 2147483648,
+  "home_free_bytes": 2147483648,
+  "graphics_status": "Detected",
+  "graphics": [
+    "00:02.0 VGA compatible controller [0300]: Example controller"
+  ]
+}
