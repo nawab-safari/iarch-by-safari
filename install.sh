@@ -969,7 +969,6 @@ PLAN_BLUETOOTH=0
 PLAN_VLC_PLUGINS=0
 PLAN_NVIDIA=0
 PLAN_ALLOW_DERIVATIVE=0
-PLAN_THEME=''
 PLAN_PROVENANCE=''
 
 # ask_the_questions is the whole questionnaire, and it is a function rather than the
@@ -1289,7 +1288,6 @@ done
 prompt_nvidia
 
 DEFAULT_INSTALL=0
-CUSTOM_INSTALL=0
 # Minimal is not "the same menus with nothing ticked": it installs the session and its
 # dependencies and stops before any package question, which is what the preset promises
 # on the screen that asked. Every package list below stays empty and the browser unset.
@@ -1300,7 +1298,7 @@ if plan_answers; then
     case "$PLAN_PRESET" in
         recommended|preflight) DEFAULT_INSTALL=1 ;;
         minimal) MINIMAL_INSTALL=1 ;;
-        custom) CUSTOM_INSTALL=1 ;;
+        custom) ;;  # Custom is "neither of the two below", decided where they are read.
     esac
     echo "Preset: $PLAN_PRESET."
 else
@@ -1329,8 +1327,6 @@ while true; do
             break
             ;;
         3)
-            DEFAULT_INSTALL=0
-            CUSTOM_INSTALL=1
             echo "Custom: every group is yours to choose."
             break
             ;;
@@ -2649,7 +2645,7 @@ record_installed_file() {
 #: keyserver.ubuntu.com and cdn-mirror.chaotic.cx, and a machine behind an
 #: allowlist can fail one and serve the other.
 preflight_report() {
-    local tool="$REPO_DIR/tools/preflight.py" path findings status line
+    local tool="$REPO_DIR/tools/preflight.py" path findings line
     if ! command -v python3 >/dev/null 2>&1; then
         step_fail "python3 is not installed, and both the report and the DDC step need it"
         return 1
@@ -2678,8 +2674,15 @@ preflight_report() {
     preflight_status_table
     # A derivative is a warning with a question, not a blocker, once --allow-derivative
     # (or the plan) says so -- and the same finding is printed either way.
-    findings="$(python3 "$tool" --blockers --from-report "$path" --allow-derivative)"
-    status=$?
+    #
+    # `preflight_gate` below is what decides whether this run continues, from the same
+    # report through its own reader. A failure *here* is a printer that could not run, so
+    # it is said out loud rather than left to the gate to find again: the two used to
+    # disagree about which of them owned the verdict, and the exit status of this line
+    # was read by nobody.
+    if ! findings="$(python3 "$tool" --blockers --from-report "$path" --allow-derivative)"; then
+        step_note "warning: the findings for this report could not be printed"
+    fi
     while IFS= read -r line; do
         case "$line" in
             'BLOCKER: '*) step_note "$line" ;;

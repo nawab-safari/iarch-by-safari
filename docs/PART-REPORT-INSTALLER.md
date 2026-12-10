@@ -109,7 +109,7 @@ facts are stubbed — the uid check, `pacman.conf`, and the three report readers
 
 **One assertion was narrowed, and the reason matters.** The startup-Lua test pinned
 `install.sh:2182-2184` for the two lines that flip `enable_nvidia_optional`; the anchor is
-now `install.sh:2218-2220`. Every citation in the repository moved when the questionnaire
+now `install.sh:2216-2218`. Every citation in the repository moved when the questionnaire
 was restructured, and all of them were remapped by finding the line that still carries the
 token in `tests/test_citations.py`'s expectation table — never by adding an offset. The
 table is the source of truth, so a wrong citation is caught rather than carried.

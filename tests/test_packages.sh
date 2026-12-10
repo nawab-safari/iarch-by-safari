@@ -174,17 +174,16 @@ assert_eq "$(transactions)" '' 'choosing yay must not change the do-nothing case
 reset_mocks
 packages_set_installer pacman
 mkdir -p "$tmp/empty-bin"
-saved_path=$PATH
 # A PATH with no yay *or pacman*: the question is only whether yay resolves, and the
-# library must not need pacman to answer it.
-PATH="$tmp/empty-bin"
-if out=$(packages_use_yay 'safari' 2>&1); then
+# library must not need pacman to answer it. The assignment is scoped to the two
+# commands that ask rather than saved and restored around them, so a failure between
+# the two cannot leave the rest of this suite running without a shell search path.
+if out=$(PATH="$tmp/empty-bin" packages_use_yay 'safari' 2>&1); then
     failures=$((failures + 1)); printf 'FAIL asking for a missing yay must return 1\n' >&2
 fi
-PATH=$saved_path
 assert_eq "$out" 'yay is not installed, so the repositories are installed with pacman.' \
     'a missing yay must say what it fell back to'
-assert_eq "$(packages_using_yay && printf yes || printf no)" 'no' \
+assert_eq "$(PATH="$tmp/empty-bin" packages_using_yay && printf yes || printf no)" 'no' \
     'a missing yay must leave pacman in place'
 
 # 12. An empty user or an unknown installer is refused rather than silently used.
