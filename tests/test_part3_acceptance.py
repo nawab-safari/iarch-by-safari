@@ -50,7 +50,11 @@ UNVERIFIED = ROOT / "docs" / "UNVERIFIED.md"
 # tokens.json is the design's own source rather than an upstream surface, but the
 # compositor half of it is a record of Hyprland's leaves and carries the same pin.
 HYPRLAND_RELEASE = "v0.57.2"
-SHELL_RELEASE = "v5.4.1"
+#: Raised from v5.4.1 when the shell moved ``control_center.circular_avatar`` into
+#: ``[shell]`` in v5.5.0: a record claiming the earlier release is a record whose
+#: section for that key is the one upstream migrated away from, and the session says
+#: so in a legacy-setting banner on every load. The record now carries both sources.
+SHELL_RELEASE = "v5.7.0"
 COMPOSITOR_RECORDS = ("animations.json", "startup.json", "monitors.json")
 SHELL_RECORDS = ("noctalia.json",)
 

@@ -809,17 +809,20 @@ class ControlCenterPanel(unittest.TestCase):
 
     Noctalia's control centre is a fixed set of tabs and a row of at most six
     shortcut buttons drawn from a closed vocabulary. There is no custom tile and no
-    custom slider in v5.4.1, so the honest work is to fill the six slots with the
+    custom slider, so the honest work is to fill the six slots with the
     types that really exist, to refuse a type that would render no button at all,
     and to record the one place a config file *can* add a button that runs a
     command of ours -- ``[[shell.session.actions]]`` -- without emitting a command
     line this project has no business inventing.
     """
 
-    # config_schema.cpp:551-569 controlCenterSchema(), in declaration order.
+    # controlCenterSchema(), in declaration order, at the release the record names.
+    # v5.5.0 moved circular_avatar out of this table and into [shell]; listing it here
+    # is what a v5.4.1 record looked like, and writing it back is a legacy-setting
+    # banner on every load (see KeysUpstreamMoved).
     UPSTREAM_KEYS = [
         "sidebar", "sidebar_section", "width", "show_shortcut_labels",
-        "show_session_button", "circular_avatar", "show_avatar_border",
+        "show_session_button", "show_avatar_border",
         "hidden_tabs", "calendar", "media", "shortcuts",
     ]
 
@@ -1790,3 +1793,64 @@ class TheBarWidgetVocabulary(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class KeysUpstreamMoved(unittest.TestCase):
+    """A key Noctalia relocated is written where it now lives, not where it used to.
+
+    Noctalia v5.5.0 moved ``control_center.circular_avatar`` to
+    ``[shell] circular_avatar`` (``migrateCircularAvatar`` in
+    ``src/config/config_migrations.cpp``): on load the old entry is copied to the new
+    one, the old one is erased, and every load prints
+
+        Legacy setting: ~/.config/noctalia/config.toml:… control_center.circular_avatar:
+        … moved to shell.circular_avatar. Edit this source entry; Noctalia is applying
+        the replacement only temporarily.
+
+    That banner is what a session showed, in red, above Settings. The cause was in the
+    record rather than the renderer: ``data/design/noctalia.json`` listed the key under
+    ``control_center`` at v5.4.1, the renderer refuses a key the record does not list,
+    so it wrote the old section faithfully. These tests pin the section.
+    """
+
+    #: Section -> key, for the relocations this repository has had to follow. One row
+    #: today; the shape is here because the next move should be a one-line addition.
+    MOVED = {("shell", "circular_avatar"): "control_center"}
+
+    @classmethod
+    def setUpClass(cls):
+        cls.config_path = noctalia.REPO_CONFIG
+        cls.config = tomllib.loads(cls.config_path.read_text(encoding="utf-8"))
+
+    def test_each_moved_key_is_emitted_in_its_new_section_and_not_the_old_one(self):
+        for (section, key), old in self.MOVED.items():
+            with self.subTest(key=key):
+                self.assertIn(key, self.config.get(section, {}),
+                              f"{section}.{key} is missing from the shipped config")
+                self.assertNotIn(key, self.config.get(old, {}),
+                                 f"{old}.{key} is where upstream moved it *from*; a shell "
+                                 f"that reads it prints a legacy-setting banner on every load")
+
+    def test_the_record_lists_it_there_and_not_where_it_was(self):
+        record = SURFACE["sections"]
+        for (section, key), old in self.MOVED.items():
+            with self.subTest(key=key):
+                self.assertIn(key, record[section]["keys"],
+                              f"the record must list {section}.{key}, or the renderer "
+                              f"refuses to emit it")
+                self.assertNotIn(key, record[old]["keys"],
+                                 f"a key left in {old} in the record is a key validate() "
+                                 f"will keep accepting there")
+
+    def test_validate_refuses_the_old_section(self):
+        """The gate is real: putting the key back under control_center is a finding."""
+        broken = json.loads(json.dumps(self.config))
+        broken["control_center"]["circular_avatar"] = True
+        problems = [str(p) for p in noctalia.validate(broken, SURFACE)]
+        self.assertTrue(problems, "validate() accepted a key in the section upstream moved it out of")
+        self.assertTrue(any("circular_avatar" in text for text in problems),
+                        f"the finding must name the key: {problems}")
+
+    def test_the_record_says_which_release_it_was_read_from(self):
+        self.assertNotEqual("v5.4.1", SURFACE["verified_against"],
+                            "the record still claims the release before the move")

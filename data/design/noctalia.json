@@ -1,8 +1,8 @@
 {
   "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
   "_note": "The Noctalia settings this project writes, with the type, range and enum upstream declares for each. Derived from the sources named below at the tag in verified_against, by reading the Schema<> declarations in config_schema.cpp (field/enumField/colorField/subTable/custom and their optional* variants), the Range<> constants in ranges.h and config_schema.cpp, and the enum tables in config_types.h. render_noctalia.py refuses to emit a key that is not listed here.",
-  "verified_against": "v5.4.1",
-  "source": "src/config/schema/config_schema.cpp, src/config/schema/ranges.h, src/config/config_types.h, src/config/config_validate.cpp, src/theme/custom_palettes.cpp, docs/user/theming/palette.mdx",
+  "verified_against": "v5.7.0",
+  "source": "src/config/schema/config_schema.cpp (v5.4.1) and src/config/schema/config_schema_shell.cpp (v5.7.0), src/config/schema/ranges.h, src/config/config_types.h, src/config/config_validate.cpp, src/theme/custom_palettes.cpp, docs/user/theming/palette.mdx",
   "diagnostics": {
     "unknown_key": "warning: config_validate.cpp reports diag.warn(path, \"unknown setting\") and the parser ignores the key",
     "out_of_range": "warning: the parser clamps and continues, so a bad number is silently changed",
@@ -712,6 +712,10 @@
               "note": "Keep the list to the workspace shown on each monitor. An open Hyprland special workspace takes over from the regular one it covers."
             }
           }
+        },
+        "circular_avatar": {
+          "type": "bool",
+          "note": ""
         }
       },
       "withheld": {
@@ -1103,10 +1107,6 @@
           "type": "bool",
           "note": "The session-actions button in the Home tab header. Independent of a type = \"session\" shortcut and of the bar's session widget."
         },
-        "circular_avatar": {
-          "type": "bool",
-          "note": "Off, the avatar follows the shell's corner roundness."
-        },
         "show_avatar_border": {
           "type": "bool",
           "note": "The accent ring around the Home avatar, including on hover and keyboard focus."
@@ -1440,7 +1440,7 @@
         }
       }
     },
-    "wallpaper":     {
+    "wallpaper": {
       "schema": "wallpaperSchema",
       "note": "The desktop wallpaper: what the shell scans, how an image fills an output, and the transition between two images. Two things set this section apart from the appearance ones. First, [wallpaper] also carries app-managed state -- wallpaper.default, wallpaper.last, wallpaper.monitors and wallpaper.favorite are accepted as unknown paths so the shell can remember what somebody picked (src/config/schema/config_sections.cpp:44-49) -- and this repository writes none of them, because a chosen wallpaper is not repository state. Second, the transition is the one animation in the session that neither motion switch reaches. Hyprland's animations:enabled governs the compositor's own animated config values and nothing inside another process; and the shell's own [shell.animation] is ignored by this one on purpose -- animateTimer takes neither the animation-speed multiplier nor the animations-enabled toggle, in upstream's words because 'disabling animations must not skip the crossfade' (src/shell/wallpaper/wallpaper.cpp:1516-1518). A Performance intensity that only turned off animation would therefore still crossfade every wallpaper change, which is why transition is emitted as an empty list at that intensity instead of being left to a switch that cannot see it.",
       "keys": {

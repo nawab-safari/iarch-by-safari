@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.7.9 — the first session after 0.7.8, and what it said
+
+Three defects a real Hyprland session reported that no test here could, each fixed at
+the line that caused it and each now guarded by a test that fails on the old form.
+
+- **`SUPER + SHIFT + F` did nothing, and printed two errors.** It was emitted as
+  `hl.dsp.window.fullscreen_state()`; upstream requires a table with `internal` and
+  `client`, so Hyprland reported *expected a table {internal, client, action?, window?}*
+  and then *hl.bind: expected a dispatcher* on the same line — `configError` returns a
+  non-dispatcher, which is why one wrong call is two messages. It now sends
+  `{ internal = 1, client = 2, action = "set" }` (maximized internal, fullscreen client,
+  the two `Fullscreen::eFullscreenMode` numbers), and the record carries the source.
+- **`hl.layer_rule: argument must be a table`, four times, and no surface had blur.** The
+  generator passed the rule name as a first string argument; `hlLayerRule` accepts one
+  table and reads `name` out of it. Every rule was dropped. The module now emits one
+  table per rule, and a test asserts the argument shape rather than the syntax — which is
+  why this passed CI for a release: the file was valid Lua.
+- **Settings showed a red legacy-setting banner on every load.** Noctalia v5.5.0 moved
+  `control_center.circular_avatar` to `[shell] circular_avatar` and migrates the old entry
+  with a warning that says the fix is in *this* file. The record in
+  `data/design/noctalia.json` still listed it under the old section at v5.4.1 — and the
+  renderer refuses a key the record does not list, so it wrote the old location
+  faithfully. The key moved in the record and the output, and the record now names
+  v5.7.0 with both schema sources. `tests/test_noctalia.py::KeysUpstreamMoved` pins the
+  section, the record row, and that `validate()` refuses the old one.
+
+Also: the record's claims are now tested for *shape* where a parser could not help —
+`EveryDispatcherIsCalledWithArgumentsItAccepts` and `TheCallShapeIsTheOneHyprlandAccepts`.
+`docs/UNVERIFIED.md` gains `UI-09` (a rule reaching a surface), and `KB-12` and `TP-09`
+carry what the session corrected.
+
 ## 0.7.8 — an installer that checks first and asks less
 
 - **The checks come before the questions.** The read-only report is the first step and

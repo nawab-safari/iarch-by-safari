@@ -74,7 +74,24 @@ class QualityTests(unittest.TestCase):
         with self.assertRaises(OSError): shell_quality.set_preference('low', self.env)
         self.assertEqual(target.read_text(), 'untouched')
 
+    def need_python_with_jsonschema(self):
+        """The launcher is a subprocess; `python3` is not necessarily this interpreter's.
+
+        The suite is run both as `python -m unittest` and as `python3 -m unittest`, and
+        the two can be different environments -- one with jsonschema and one without.
+        The launcher calls `python3`, so a machine where that name resolves to an
+        interpreter without jsonschema fails here with "No module named 'jsonschema'",
+        which reads like a broken launcher and is a broken PATH. Skipping with the
+        reason says which.
+        """
+        probe = subprocess.run(['python3', '-c', 'import jsonschema'],
+                               capture_output=True, text=True)
+        if probe.returncode != 0:
+            self.skipTest('the `python3` the launcher resolves has no jsonschema '
+                          f'({probe.stderr.strip().splitlines()[-1] if probe.stderr else probe.returncode})')
+
     def test_launcher_saves_without_reload_and_reads_back(self):
+        self.need_python_with_jsonschema()
         env = dict(os.environ, **self.env)
         command = [str(ROOT / 'scripts/iarch-shell.sh'), 'quality']
         result = subprocess.run(command + ['ultra', '--no-reload'], env=env, capture_output=True, text=True)

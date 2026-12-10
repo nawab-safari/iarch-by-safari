@@ -586,13 +586,18 @@
       "key": "F",
       "action": {
         "type": "dispatch",
-        "dispatcher": "hl.dsp.window.fullscreen_state"
+        "dispatcher": "hl.dsp.window.fullscreen_state",
+        "args": {
+          "internal": 1,
+          "client": 2,
+          "action": "set"
+        }
       },
       "description": "Fullscreen, keeping the bar",
       "category": "Window Management",
       "enabled": true,
       "locked": false,
-      "unverified": "`hl.dsp.window.fullscreen_state` is a leaf of the verified dispatcher tree (src/config/lua/bindings/LuaBindingsDispatchers.cpp:1339-1361) recorded with a maximum of one argument, so calling it with none is the form the shipped config already uses for hl.dsp.window.close. data/design/keybinds.json records what the state means -- fullscreen while keeping the bar, which is the state the shell draws around -- and that is the counterpart of SUPER + F rather than a second spelling of it. No compositor exists here, so no window ever changed state and which kind of fullscreen a window was already in when the key went down was not observed. TODO(verify) KB-12."
+      "unverified": "The argument shape is read out of Hyprland v0.57.2 rather than remembered: `hl.window.fullscreen_state` refuses anything but a table and requires both `internal` and `client` (src/config/lua/bindings/LuaBindingsDispatchers.cpp, hlWindowFullscreenState), and the two numbers are Fullscreen::eFullscreenMode -- 0 none, 1 maximized, 2 fullscreen (src/managers/fullscreen/FullscreenTypes.hpp). This binding shipped as a bare call for one release and Hyprland refused it, printing \"hl.window.fullscreen_state: expected a table {internal,client,action?,window?}\" and an invalid-dispatcher error on the bind line itself, so the key did nothing. What is still unobserved is the window: no compositor here, so whether internal maximized plus client fullscreen draws the bar where the shell expects it was never seen on a screen. TODO(verify) KB-12."
     },
     {
       "id": "window.kill",
