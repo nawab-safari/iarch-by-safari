@@ -10,11 +10,12 @@ existing steps, and every existing safety rule (preflight gate, `lib/packages.sh
 
 - [x] **1. Check first.** Preflight runs before any prompt and prints a short status
       table (OK / warning / problem per line: system, package manager, live session,
-      graphics, network, free space). Questions come after. *(report side committed:
-      `status_table()`, `--status`; the installer calls it as its first screen.)*
-- [x] **2. Derivatives.** *(committed: the report's `arch_based`, the DERIVATIVE
-      finding, `--allow-derivative`, and nine fixtures with 26 tests. The installer's
-      confirmation prompt is wired in task 4.)*
+      graphics, network, free space). Questions come after, and a blocker stops the run
+      before one is asked.
+- [x] **2. Derivatives.** "Arch-based" is a warning and one question, or
+      `--allow-derivative`; real blockers kept (no pacman, `db.lck`, Fedora on the Arch
+      installer). Nine fixtures with 26 tests, plus the installer's own tests for the
+      four named distributions. **BlackArch's own repository is never written.**
 - [x] **3. Live session.** Detect archiso / overlayfs or tmpfs root / `/run/archiso`,
       warn about lost changes, RAM packages and X11-to-Wayland, and offer continue /
       preflight only / cancel. *(the report tells the installer, the installer asks.)*
@@ -23,17 +24,19 @@ existing steps, and every existing safety rule (preflight gate, `lib/packages.sh
       deprecated with a one-line pointer at `./install.sh`. *(sudo re-exec done;
       `legacy/legacy-install.sh` still resolves `REPO_DIR` from its own path -- the
       self-locating part is checked by `tests/session-install.sh`.)*
-- [ ] **5. No useless questions.** GPU detected (Intel / AMD / NVIDIA), asked only when
+- [x] **5. No useless questions.** GPU detected (Intel / AMD / NVIDIA), asked only when
       ambiguous. One preset question first — Recommended / Minimal / Custom — and only
-      Custom shows the package menus. *(the GPU half is done: the NVIDIA question is
-      skipped when the report read the PCI bus. The preset question is next.)*
+      Custom shows the package menus. *(the NVIDIA question is gone unless the bus has
+      two vendors; Recommended asks nothing else, Minimal stops, Custom walks the menus.)*
 - [x] **6. New look.** `install_ui.py`, a curses wizard (stdlib only): arrow keys, space
       for checkboxes, progress bar, and the screens Welcome-and-checks, Choose preset,
       Summary and confirm, Progress, Done. It writes a plan file and nothing else. Plain
       text mode for non-terminals and `--yes`; `NO_COLOR`; 80x24; readable without unicode.
-      *(57 tests; `install.sh` does not call it yet -- that is task 4's wiring)*.
-- [ ] **7. Honest errors.** A failed step shows what failed, why, what is safe, and the
-      exact next command — never only a list of failed steps.
+      *(57 tests of its own; `install.sh` opens it as part of the Preflight step and
+      reads the plan it wrote.)*.
+- [x] **7. Honest errors.** A failed step shows what failed, why, what is safe, and the
+      exact next command — never only a list of failed steps. *(four lines per failure:
+      the step, its own reason, the promise about what was not touched, and `next:`.)*
 - [ ] **8. Tests and gates.** Fixtures per distribution, live-session detection,
       elevation, the answers file, the plan the wizard writes (not the drawing). Whole
       suite and every repo gate green; no test deleted.
