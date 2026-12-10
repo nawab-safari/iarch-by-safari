@@ -28,6 +28,35 @@
   libwebp version and a file written at the ceiling lands over it elsewhere.
 - The CI workflow runs `dynamic_packs.py --check` beside the other generators.
 
+### 0.7.7 continued — BlackArch, and yay as the package path
+
+- **BlackArch is supported.** `tools/preflight.py` now reports whether the machine
+  carries BlackArch (`ID=blackarch`, or its repositories in `/etc/pacman.conf`, or
+  `/etc/pacman.d/blackarch-mirrorlist`), and that answer exempts it from the
+  vanilla-Arch gate: its package manager is pacman, its repositories sit beside core
+  and extra, and the names this installer asks for resolve the same way. Every other
+  derivative is still a blocker, and `EndeavourOS`, `CachyOS` and `Manjaro` are
+  asserted in `tests/test_preflight.py` so the exemption cannot widen by accident.
+- **A package path step.** `prepare_yay` is step 2, before anything installs a
+  package: with `--yay`, or on BlackArch, it installs `yay` from the AUR (through
+  `lib/packages.sh`, with `base-devel`, `git`, `python-setuptools` and `python-wheel`
+  first) and hands the repositories to it. Without either, a machine with yay keeps
+  `pacman` for repositories and yay for AUR names, which is what Arch's guidelines ask.
+  A machine without yay and without `--yay` is told and left alone. Every failure is a
+  `✗` on that step and the run continues on pacman — a preference is not a reason to
+  refuse to install.
+- **`lib/packages.sh` grew an installer.** `packages_set_installer`, `packages_use_yay`
+  and `packages_using_yay` decide who runs the transaction, and the plan printed before
+  it is unchanged: `yay -S --noconfirm --needed --answerclean None --answerdiff None`
+  with the same missing-then-outdated list. `packages_install_aur_first` names the
+  entry point the AUR-only path uses. `tests/test_packages.sh` asserts the exact
+  command line for both installers, and `tests/test_installer_yay.py` runs
+  `prepare_yay` against stub `pacman`, `yay`, `git`, `makepkg` and `sudo` for its eight
+  branches.
+- **Nothing here ran on BlackArch.** The gate, the commands and the fallbacks are
+  tested; the machine is not (`INS-10`, `INS-11` in `docs/UNVERIFIED.md`). The wizard
+  is 30 steps and `STEP_TOTAL` follows it.
+
 ### 0.7.7 continued — sounds, panels, a self-check and an install path
 
 - **Per-theme sounds.** `iarch/cli/gen_sounds.py` synthesizes `notification`,
@@ -52,10 +81,11 @@
   each warning. `--json` prints the same findings for a bug report. 18 tests run
   it against an intact checkout, a missing document, an invalid document, a
   44.1 kHz sound, a missing sound, a corrupt theme record and an uninstalled pack.
-- **`install.sh` step 29.** "Dynamic theme packs" validates all six packs on the
+- **`install.sh` step 30.** "Dynamic theme packs" validates all six packs on the
   machine, reads every sound with `wave` to confirm 48 kHz/16-bit/mono, and
-  prints the two commands that pick a theme. The wizard now runs 29 steps, and
-  `STEP_TOTAL` follows it rather than being recounted in prose.
+  prints the two commands that pick a theme. The wizard was 29 steps when this was
+  written and is 30 now that the package path has a step of its own; `STEP_TOTAL`
+  follows it rather than being recounted in prose.
 - **`docs/LIVE-TEST.md`.** A followable path from a bare Arch install to a
   verified session: what each step should print, how to close one theme's
   `partial` status with its 25-row checklist, and what to attach to a bug report.
@@ -457,7 +487,7 @@ manifest nothing consumed.
   and asserted the diff was the edit it was supposed to be before trusting the map. An offset
   assumes nothing else moved, which is the mistake that produced the drift that file exists to
   catch. Reading the diff afterwards caught three numbers that were never `install.sh` citations at
-  all — `legacy-install.sh:444` and `session-install.sh:71` and `:73` — which a hyphen in a filename
+  all — `legacy-install.sh:862` and `session-install.sh:110` and `:73` — which a hyphen in a filename
   had made look like one.
 - **`docs/ROADMAP.md`'s Part 6 section now separates what landed from what did not.** The
   provisional scope stays as it was written; under it, the slice this entry describes, and then what
@@ -507,7 +537,7 @@ manifest nothing consumed.
   file indexes every finding this repository silences by the line the silence is on, and both of its
   installer numbers were already stale before this pass: the `SC2034` entry named a comment about
   the cursor-theme package in `install.sh` and a closing brace in `fedora_install.sh`, where the two
-  silences really sit at `install.sh:858` and `fedora_install.sh:541`. The reason nothing caught it
+  silences really sit at `install.sh:1550` and `fedora_install.sh:541`. The reason nothing caught it
   is the part worth keeping: the file has no suffix in `SCANNED_SUFFIXES` and sits in no directory
   in `SCANNED_ROOTS`, so `tests/test_citations.py` never read it, and a faithful remap then carried
   a wrong number to a new wrong line. It is scanned now, both numbers have an expectation, and

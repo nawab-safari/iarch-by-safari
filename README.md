@@ -60,8 +60,9 @@ repositories, services and the login manager.
 - **Arch Linux:** a fresh vanilla Arch install made with `archinstall`, choosing the
   **Hyprland** profile. Keep NetworkManager (the default backend) and leave **sddm**
   as the greeter — the installer replaces it with the Noctalia greeter on greetd.
-  Derivatives such as CachyOS or Manjaro are likely to conflict with the package
-  and configuration sets this session expects.
+  **BlackArch** works too: same `install.sh`, its repositories kept, packages through
+  `yay`. CachyOS, Manjaro and EndeavourOS conflict with what this session expects, and
+  `--preflight-only` says so before anything changes.
 - **Fedora:** a fresh Fedora install from the Everything ISO, with the selections shown in
   [`assets/screenshots/fedora-install-selection.png`](assets/screenshots/fedora-install-selection.png).
   The installer enables three COPR repositories.
@@ -83,26 +84,26 @@ sudo ./install.sh                                   # the install itself, from a
 On Fedora, the same three steps with `sudo dnf install git -y` and
 `sudo ./fedora_install.sh`.
 
-The step-by-step path from a bare install to a verified session — every command, what
-it should print, and the one test only you can do — is [`docs/LIVE-TEST.md`](docs/LIVE-TEST.md).
+The path from a bare install to a verified session, with what each command should
+print, is [`docs/LIVE-TEST.md`](docs/LIVE-TEST.md).
 
-`install.sh` takes three switches. `--preflight-only` prints the read-only report from
+`install.sh` takes four switches. `--preflight-only` prints the read-only report from
 `tools/preflight.py` and stops: no root, no changes. `--yes` takes the default every prompt
-advertises and asks nothing — *not* "answer yes to everything", and the difference matters at
-the prompt that removes packages, whose advertised default is no. `--help` prints that text;
-an unknown argument is a refusal with exit status 2.
+advertises — *not* "yes to everything": the removal prompt's default is no. `--yay` fetches
+repository packages through `yay` (installing it first if missing); BlackArch does this by
+default, while plain Arch keeps `pacman` for repositories and `yay` for AUR names only.
+`--help` prints that text; an unknown argument is a refusal with exit status 2.
 
-Both scripts are interactive: they ask about a default install, NVIDIA,
-printer support, gaming packages, which packages to remove, browser, audio
-stack and whether to reboot. A prompt out of input takes the default it
-advertises and says so. `install.sh` then runs **29 numbered steps** — the
-read-only report first, then repositories, packages, the configuration
-payload, the session commands on `PATH`, the wallpapers, the six Dynamic
-theme packs and the login manager — and each one prints `✓ done`,
-`– skipped: <reason>` or `✗ failed: <reason>`, with a summary at the end. The report is the one step whose
-failure stops the run before anything changed: on a machine that is not
-Arch, or one whose package database a transaction holds, every later step
-fails. Its JSON goes to `~/.local/state/iarch/preflight.json`. Every file it
+Both scripts are interactive: they ask about a default install, NVIDIA, printer
+support, gaming packages, removals, browser, audio and reboot. A prompt out of
+input takes its advertised default and says so. `install.sh` then runs **30
+numbered steps** — report, repositories, package path, packages, configuration
+payload, session commands on `PATH`, wallpapers, the six Dynamic theme packs and
+the login manager — and each prints `✓ done`, `– skipped: <reason>` or
+`✗ failed: <reason>`, with a summary at the end. The report is the one step whose
+failure stops the run before anything changed: on a machine that is not Arch, or
+one whose package database a transaction holds, every later step fails. Its JSON
+goes to `~/.local/state/iarch/preflight.json`. Every file it
 replaces is backed up first with a `.bak.<timestamp>` suffix, and every file
 it creates outside the repository is recorded in
 `~/.local/state/iarch/install-manifest.txt`.

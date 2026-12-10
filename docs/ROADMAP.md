@@ -63,7 +63,8 @@ License data was verified against upstream on 2026-11-09; the verification metho
 `THIRD_PARTY_NOTICES.md` and the open items in [UNVERIFIED.md](UNVERIFIED.md).
 
 **Explicitly not done in Part 1:** no installer behaviour was changed. `install.sh` still runs
-`pacman -S --noconfirm`, `pacman -Syu --noconfirm` and `yay -S --noconfirm` for an AUR greeter
+`pacman -S --noconfirm`, `pacman -Syu --noconfirm` and `yay -S --noconfirm` for an AUR greeter,
+and with `--yay` (or on BlackArch) the repository transaction too
 package, and still switches the display manager. Those are `INS-01` to `INS-03` and belong to
 Part 6, where they can be changed with tests around them.
 

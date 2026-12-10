@@ -1,0 +1,29 @@
+{
+  "_why": "Fedora asked on behalf of the Arch installer: a blocker that names fedora_install.sh.",
+  "os": "Fedora Linux 41",
+  "os_id": "fedora",
+  "distro_like": "fedora",
+  "official_arch": false,
+  "arch_based": false,
+  "pacman_repos": [],
+  "blackarch": false,
+  "official_fedora": true,
+  "dnf": "Available",
+  "pacman": "Missing or local database query failed",
+  "pacman_lock": false,
+  "live_media": false,
+  "live_reasons": [],
+  "gpu_vendor": "intel",
+  "gpu_vendor_ambiguous": false,
+  "network": "GitHub reachable",
+  "sudo": "Available",
+  "hyprland_command": "Not found",
+  "nvidia": false,
+  "nvidia_module_loaded": false,
+  "root_free_bytes": 42949672960,
+  "home_free_bytes": 42949672960,
+  "graphics_status": "Detected",
+  "graphics": [
+    "00:02.0 VGA compatible controller [0300]: Example controller"
+  ]
+}

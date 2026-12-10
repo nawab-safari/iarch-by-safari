@@ -1,0 +1,28 @@
+{
+  "_why": "The machine this repository's tests run on. Neither Arch nor Fedora: no installer here applies.",
+  "os": "Debian GNU/Linux 12 (bookworm)",
+  "os_id": "debian",
+  "distro_like": "",
+  "official_arch": false,
+  "arch_based": false,
+  "pacman_repos": [],
+  "blackarch": false,
+  "official_fedora": false,
+  "pacman": "Missing or local database query failed",
+  "pacman_lock": false,
+  "live_media": false,
+  "live_reasons": [],
+  "gpu_vendor": "unknown",
+  "gpu_vendor_ambiguous": false,
+  "network": "GitHub reachable",
+  "sudo": "Available",
+  "hyprland_command": "Not found",
+  "nvidia": false,
+  "nvidia_module_loaded": false,
+  "root_free_bytes": 42949672960,
+  "home_free_bytes": 42949672960,
+  "graphics_status": "Unknown (lspci missing or failed)",
+  "graphics": [
+    "00:02.0 VGA compatible controller [0300]: Example controller"
+  ]
+}

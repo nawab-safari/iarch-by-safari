@@ -1,0 +1,285 @@
+#!/usr/bin/env python3
+# Copyright (C) 2026 Safari — GPL-3.0-or-later
+"""The installer's half of the plan: reading it, refusing it, and the two questions.
+
+`install_ui.py` writes a plan and `install.sh` acts on it. The interesting failures are
+all in the acting, because the plan is a file a person can edit and the script runs as
+root: a plan that names a package this installer does not know has to be refused, not
+installed; a plan that says "custom, wine and mpv" has to produce exactly what a person
+who answered that way produces; and a plan that says nothing at all has to produce the
+Recommended install rather than an empty one.
+
+These tests execute the installer's own functions out of the file, the way
+`tests/test_installer_wizard.py` does, rather than re-implementing them.
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import tempfile
+import textwrap
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+INSTALLER = ROOT / "install.sh"
+TEXT = INSTALLER.read_text(encoding="utf-8")
+FIXTURES = ROOT / "tests" / "fixtures" / "preflight"
+
+#: One report the fixtures do not have: an Intel and an NVIDIA controller, which is the
+#: only graphics answer the installer still has to ask about.
+MIXED_GPU = dict(json.loads((FIXTURES / "arch-vanilla.json").read_text(encoding="utf-8")),
+                 graphics=["00:02.0 VGA compatible controller: Intel Corporation HD 520",
+                           "01:00.0 3D controller: NVIDIA Corporation GM107M"],
+                 nvidia=True, gpu_vendor="mixed", gpu_vendor_ambiguous=True)
+
+
+def function(name: str) -> str:
+    """One whole shell function, closing brace included."""
+    start = TEXT.index(f"{name}() {{\n")
+    end = TEXT.index("\n}\n", start) + 3
+    return TEXT[start:end]
+
+
+#: The plan's own variable declarations, read from the installer so this harness and the
+#: shipped program cannot disagree about a default.
+PLAN_VARS = TEXT[TEXT.index("PLAN_FILE=''"):TEXT.index("# ask_the_questions is the whole")]
+
+#: Everything a plan read needs, plus a `step_note` that is visible to the test.
+HARNESS = """#!/usr/bin/env bash
+set -uo pipefail
+REPO_DIR=__REPO__
+ACTUAL_USER=tester
+ACTUAL_USER_HOME=__HOME__
+ALL_OFF=''; BOLD=''
+step_note() { printf '%s\\n' "$*" >&2; }
+step_fail() { printf 'FAIL: %s\\n' "$*" >&2; }
+preflight_collect() { printf '%s\\n' "$REPORT"; }
+"""
+
+
+def run(body: str, *, plan: dict | None = None, report: str = "arch-vanilla",
+        answers: str = "") -> tuple[int, str]:
+    directory = Path(tempfile.mkdtemp(prefix="iarch-plan-"))
+    try:
+        script = directory / "harness.sh"
+        if report == "arch-mixed-gpu":
+            report_path = directory / "arch-mixed-gpu.json"
+            report_path.write_text(json.dumps(MIXED_GPU, indent=2), encoding="utf-8")
+        else:
+            report_path = FIXTURES / f"{report}.json"
+        plan_path = directory / "install-plan.json"
+        if plan is not None:
+            plan_path.write_text(json.dumps(plan, indent=2), encoding="utf-8")
+        harness = (HARNESS.replace("__REPO__", str(ROOT))
+                   .replace("__HOME__", str(directory)))
+        source = (harness
+                  + PLAN_VARS
+                  + "ANSWERS_FILE=''; ASSUME_YES=0; PLAIN_UI=0; ALLOW_DERIVATIVE=0\n"
+                  + "DEFAULT_INSTALL=0; CUSTOM_INSTALL=0; BROWSER_CHOICE=0\n"
+                  + 'REPORT=%r\n' % str(report_path)
+                  + 'PLAN_PATH=%r\n' % str(plan_path)
+                  + "".join(function(name) for name in (
+                      "report_field", "preflight_blockers", "preflight_derivatives",
+                      "confirm_derivative", "confirm_live_media", "plan_answers",
+                      "plan_path", "plan_validate", "plan_read", "prompt_optional_packages",
+                      "prompt_browser_installation", "prompt_nvidia", "nvidia_default",
+                      "read_answer", "append_unique_package"))
+                  + COMMON
+                  + body)
+        script.write_text(source, encoding="utf-8")
+        completed = subprocess.run(["bash", str(script)], capture_output=True, text=True,
+                                   input=answers, timeout=60,
+                                   env={**os.environ, "HOME": str(directory)})
+        return completed.returncode, completed.stdout + completed.stderr
+    finally:
+        subprocess.run(["rm", "-rf", str(directory)], check=False)
+
+
+COMMON = (ROOT / "lib" / "iarch-common.sh").read_text(encoding="utf-8")
+
+#: A plan as install_ui.py writes one. The keys are what the two programs agree about.
+RECOMMENDED = {
+    "version": 1, "preset": "recommended", "browser": "brave", "gaming": [],
+    "players": ["mpv"], "optional_all": True, "printer": False, "bluetooth": False,
+    "audio": "easyeffects", "vlc_plugins": False, "nvidia": False,
+    "allow_derivative": False, "theme": "", "made_by": "defaults", "warnings": [],
+}
+
+
+def plan(**changes):
+    return dict(RECOMMENDED, **changes)
+
+
+class APlanIsDataAndIsReadAsData(unittest.TestCase):
+    def test_a_plan_is_read_into_the_variables_the_questions_write(self):
+        status, out = run('plan_read "$PLAN_PATH"\n'
+                          'printf "preset=%s browser=%s audio=%s nvidia=%s\\n" '
+                          '"$PLAN_PRESET" "$PLAN_BROWSER" "$PLAN_AUDIO" "$PLAN_NVIDIA"\n'
+                          'printf "players=%s gaming=%s\\n" '
+                          '"${PLAN_PLAYERS_SELECTED[*]}" "${PLAN_GAMING_SELECTED[*]}"\n',
+                          plan=RECOMMENDED)
+        self.assertEqual(0, status, out)
+        self.assertIn("preset=recommended browser=brave audio=easyeffects nvidia=0", out)
+        self.assertIn("players=mpv gaming=", out)
+
+    def test_a_list_comes_back_as_an_array_and_not_as_one_word(self):
+        status, out = run('plan_read "$PLAN_PATH"\n'
+                          'printf "count=%s first=%s\\n" "${#PLAN_GAMING_SELECTED[@]}" '
+                          '"${PLAN_GAMING_SELECTED[0]}"\n',
+                          plan=plan(preset="custom", gaming=["steam", "wine"]))
+        self.assertEqual(0, status, out)
+        self.assertIn("count=2 first=steam", out)
+
+    def test_a_plan_that_names_a_package_this_installer_does_not_have_is_refused(self):
+        status, out = run('plan_read "$PLAN_PATH"\n', plan=plan(gaming=["vivaldi-launcher"]))
+        self.assertEqual(2, status, "a plan naming an unknown package was accepted")
+        self.assertIn("vivaldi-launcher", out)
+        self.assertIn("does not install", out)
+
+    def test_a_preset_that_does_not_exist_is_refused(self):
+        status, out = run('plan_read "$PLAN_PATH"\n', plan=plan(preset="everything"))
+        self.assertEqual(2, status)
+        self.assertIn("everything", out)
+
+    def test_a_browser_this_installer_does_not_install_is_refused(self):
+        status, out = run('plan_read "$PLAN_PATH"\n', plan=plan(browser="netsurf"))
+        self.assertEqual(2, status)
+        self.assertIn("netsurf", out)
+
+    def test_a_plan_from_a_different_version_is_refused(self):
+        status, out = run('plan_read "$PLAN_PATH"\n', plan=plan(version=2))
+        self.assertEqual(2, status)
+        self.assertIn("not a plan this installer wrote", out)
+
+    def test_a_plan_is_never_sourced_as_shell(self):
+        """The values are quoted, so a plan cannot carry a command into the install."""
+        hostile = plan(theme='$(touch /tmp/iarch-should-not-exist)')
+        status, out = run('plan_read "$PLAN_PATH"\n'
+                          'printf "theme=%s\\n" "$PLAN_THEME"\n', plan=hostile)
+        self.assertEqual(0, status, out)
+        self.assertIn("theme=$(touch /tmp/iarch-should-not-exist)", out,
+                      "the plan's text was executed instead of read")
+        self.assertFalse(Path("/tmp/iarch-should-not-exist").exists())
+
+    def test_a_missing_plan_is_a_failure_and_not_an_empty_one(self):
+        status, out = run('if plan_read /nonexistent/plan.json; then echo read; else '
+                          'echo missing; fi\n')
+        self.assertEqual(0, status, out)
+        self.assertIn("missing", out, "a plan that is not there was reported as read")
+
+
+class TheQuestionsAnswerThemselvesWhenThereIsAPlan(unittest.TestCase):
+    def test_the_browser_question_takes_the_plans_browser(self):
+        status, out = run('plan_read "$PLAN_PATH"\nprompt_browser_installation\n'
+                          'printf "choice=%s\\n" "$BROWSER_CHOICE"\n',
+                          plan=plan(browser="firefox"))
+        self.assertEqual(0, status, out)
+        self.assertIn("choice=4", out, "the plan's browser was not the one chosen")
+
+    def test_a_plan_that_skips_the_browser_chooses_the_skip_branch(self):
+        status, out = run('plan_read "$PLAN_PATH"\nprompt_browser_installation\n'
+                          'printf "choice=%s\\n" "$BROWSER_CHOICE"\n',
+                          plan=plan(browser="skip"))
+        self.assertEqual(0, status, out)
+        self.assertIn("choice=6", out)
+
+    def test_the_optional_packages_question_takes_the_plans_answer(self):
+        status, out = run('OPTIONALPKG=(a b c)\nplan_read "$PLAN_PATH"\nprompt_optional_packages\n'
+                          'printf "selected=%s\\n" "${SELECTED_OPTIONAL_PACKAGES[*]}"\n',
+                          plan=plan(optional_all=False))
+        self.assertEqual(0, status, out)
+        self.assertIn("selected=\n", out + "\n",
+                      "a plan that asks for no optional apps selected some")
+
+    def test_the_optional_packages_question_still_installs_luajit_with_them(self):
+        status, out = run('OPTIONALPKG=(a b c)\nplan_read "$PLAN_PATH"\nprompt_optional_packages\n'
+                          'printf "selected=%s\\n" "${SELECTED_OPTIONAL_PACKAGES[*]}"\n',
+                          plan=plan(optional_all=True))
+        self.assertEqual(0, status, out)
+        self.assertIn("a b c luajit", out)
+
+
+class TheNvidiaQuestionAnswersItself(unittest.TestCase):
+    def test_a_machine_with_no_nvidia_card_is_never_asked(self):
+        """The report read the PCI bus; asking again is the useless question."""
+        status, out = run('DEFAULT_INSTALL=0; CUSTOM_INSTALL=0\n'
+                          'prompt_nvidia 2>/dev/null || true\n', report="arch-vanilla")
+        self.assertEqual(0, status, out)
+        self.assertNotIn("Are you using an Nvidia GPU", out,
+                         "the installer asked a question its own report had answered")
+
+    def test_an_ambiguous_machine_is_still_asked(self):
+        """Two vendors on the bus is the one case the report cannot answer."""
+        status, out = run('DEFAULT_INSTALL=0; CUSTOM_INSTALL=0\n'
+                          'prompt_nvidia\n', report="arch-mixed-gpu")
+        self.assertEqual(0, status, out)
+        self.assertIn("Are you using an Nvidia GPU", out,
+                      "a machine with two GPU vendors was answered from a guess")
+
+
+class ADerivativeIsAWarningAndAQuestion(unittest.TestCase):
+    DERIVATIVE = "endeavouros"
+
+    def blocker_lines(self, report, allow=""):
+        body = ('preflight_blockers\n')
+        status, out = run(body, report=report)
+        return out
+
+    def test_a_derivative_is_not_a_blocker(self):
+        """BlackArch, EndeavourOS, Manjaro and CachyOS install from the same repos."""
+        for report in ("endeavouros", "manjaro", "cachyos", "blackarch"):
+            with self.subTest(report=report):
+                status, out = run('preflight_blockers\n', report=report)
+                self.assertEqual(0, status, out)
+                self.assertNotIn("derivative", out.lower(),
+                                 f"{report} was reported as a blocker")
+
+    def test_a_real_blocker_is_still_a_blocker_on_a_derivative(self):
+        status, out = run('preflight_blockers\n', report="blocked-pacman-lock")
+        self.assertIn("db.lck", out, "a locked database was forgiven because of the distro")
+
+    def test_the_derivative_question_names_what_is_unverified(self):
+        status, out = run('preflight_derivatives\n', report=self.DERIVATIVE)
+        self.assertEqual(0, status, out)
+        self.assertIn("unverified", out)
+        self.assertIn("Arch repositories", out)
+
+    def test_allow_derivative_is_the_same_yes_without_the_prompt(self):
+        status, out = run('ALLOW_DERIVATIVE=1\nconfirm_derivative\n'
+                          'printf "accepted=%s\\n" "$?"\n', report=self.DERIVATIVE)
+        self.assertEqual(0, status, out)
+        self.assertIn("accepted=0", out)
+        self.assertNotIn("Continue on this Arch-based derivative", out)
+
+    def test_a_run_that_cannot_ask_does_not_assume_yes(self):
+        status, out = run('ASSUME_YES=1\nif confirm_derivative; then echo accepted; '
+                          'else echo refused; fi\n', report=self.DERIVATIVE)
+        self.assertEqual(0, status, out)
+        self.assertIn("refused", out,
+                      "--yes accepted a derivative nobody said yes to")
+        self.assertIn("--allow-derivative", out, "the refusal does not name the way past it")
+
+
+class ALiveSessionOffersThreeAnswers(unittest.TestCase):
+    def test_the_default_is_to_stop(self):
+        status, out = run('confirm_live_media\n', report="arch-live", answers="\n")
+        self.assertEqual(0, status, out)
+        self.assertIn("Cancelled. Nothing was changed.", out,
+                      "an empty answer to the live-session question started an install "
+                      "into RAM")
+
+    def test_preflight_only_prints_the_report_and_stops(self):
+        status, out = run('confirm_live_media\n', report="arch-live", answers="2\n")
+        self.assertEqual(0, status, out)
+        self.assertIn("Nothing was changed.", out)
+
+    def test_an_installed_system_is_not_asked_anything(self):
+        status, out = run('confirm_live_media\nprintf "asked\\n"\n', report="arch-vanilla")
+        self.assertEqual(0, status, out)
+        self.assertNotIn("live session", out.lower())
+
+
+if __name__ == "__main__":
+    unittest.main()

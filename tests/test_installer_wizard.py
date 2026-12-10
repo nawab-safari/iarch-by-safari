@@ -93,6 +93,10 @@ MAIN_FLOW = TEXT[TEXT.index("# --- Main Installation Flow ---"):]
 #: The variables the scaffolding reads and the installer defines earlier. A
 #: harness that forgot one would still run, and would be testing a different
 #: program than the one that ships.
+#: Copied from the installer, not retyped: the block between the plan's first variable
+#: and the questionnaire that reads it.
+PLAN_VARS = TEXT[TEXT.index("PLAN_FILE=''"):TEXT.index("# ask_the_questions is the whole")]
+
 PREAMBLE = """#!/usr/bin/env bash
 set -uo pipefail
 ALL_OFF=''; BOLD=''; RED=''; GREEN=''; YELLOW=''; BLUE=''; CYAN=''; MAGENTA=''
@@ -505,19 +509,60 @@ class TheQuestionsAndTheReport(unittest.TestCase):
         "hyprland_command": "/usr/bin/Hyprland",
     }
 
-    def run_preflight_step(self, report):
-        """Execute the real step against a report this test wrote."""
-        body = "".join([
+    #: The step now prints the six-row table, decides whether a derivative is acceptable,
+    #: asks about live media and chooses where the answers come from. All of that is the
+    #: step, so the harness runs it from the file rather than stubbing it: a stub here
+    #: would be a test of the stub.
+    REPORT_STEP = "".join(
+            function(name) for name in (
+                "preflight_report", "preflight_collect", "report_field",
+                "preflight_status_table", "preflight_gate", "preflight_blockers",
+                "preflight_derivatives", "confirm_derivative", "confirm_live_media",
+                "plan_answers", "plan_path", "plan_validate", "plan_read",
+                "plan_write_for_run", "plan_run_wizard", "choose_how_to_answer",
+                "ask_the_questions", "prompt_optional_packages",
+                "prompt_browser_installation", "nvidia_default"))
+
+    def run_preflight_step(self, report, extra="", body="", answers="", use_pty=False,
+                           fatal=False):
+        """Execute the real step against a report this test wrote.
+
+        `preflight_family` is the one stub: it reports the family of a Fedora/Ubuntu
+        machine and this harness has no /etc to read. Everything else is the file's own
+        code, including the answer path -- which this test points at a plan so that a
+        real report does not open a wizard inside a test.
+        """
+        script = "".join([
             "stub=$(mktemp -d)\n",
             'cat > "$stub/report.json" <<\'EOS\'\n',
             json.dumps(report, indent=2), "\n",
             "EOS\n",
             'preflight_collect() { printf \'%s\\n\' "$stub/report.json"; }\n',
             "record_installed_file() { return 0; }\n",
+            # The plan's own variables, as the installer defines them. A harness that
+            # left one out would test a different program: `set -u` would stop the step
+            # halfway and the verdict would be this list's fault, not the step's.
+            PLAN_VARS,
+            "ANSWERS_FILE=''; ASSUME_YES=0; PLAIN_UI=0; ALLOW_DERIVATIVE=0\n",
+            'preflight_family() { printf \'arch\\n\'; }\n',
+            'PLAN_LOADED=1; PLAN_PRESET=recommended; DEFAULT_INSTALL=1; CUSTOM_INSTALL=0\n',
+            "PLAN_BROWSER=brave\n",
+            'prompt_optional_packages() { :; }\n',
+            extra,
+            'fatal_step "Preflight" preflight_report\n' if fatal else
             'run_step "Preflight" preflight_report\n',
             'printf \'verdict=%s\\n\' "$STEP_VERDICT"\n',
+            body,
         ])
-        return run_harness(body, extra=RUNNERS + function("preflight_report"))
+        # RUNNERS is the file's own run_step, which is what sets STEP_VERDICT; without it
+        # the harness would define `verdict=ok` for every report and test nothing.
+        return run_harness(script, extra=RUNNERS + self.REPORT_STEP + self.ASK_STUB,
+                           answers=answers, use_pty=use_pty)
+
+    #: ask_the_questions is not run by these tests: it is the questionnaire, and the
+    #: harness's stdin is a pipe. The point here is that the step decides *not* to run it
+    #: when the run already has answers, and that is a fact about `choose_how_to_answer`.
+    ASK_STUB = "\nanswer_from=\nplan_answers() { [ \"${PLAN_LOADED:-0}\" -eq 1 ]; }\n"
 
     # --- the prompts --------------------------------------------------------
 
@@ -529,7 +574,10 @@ class TheQuestionsAndTheReport(unittest.TestCase):
                          "leaves its variable empty and the loop asks again forever: "
                          + "; ".join(bare))
         answered = re.findall(r"^\s*\w+=\$\(read_answer ", TEXT, re.MULTILINE)
-        self.assertEqual(14, len(answered),
+        # Fourteen questions until this part, plus the derivative and live-media ones
+        # (the live one is `answer=$(read_answer ...)`) -- and the preset question that
+        # will replace eight of the fourteen is not written yet.
+        self.assertEqual(16, len(answered),
                          "the number of prompts changed without this test being told. "
                          "Each one needs an advertised default, because that default is "
                          "what an end of input and --yes both take")
@@ -584,7 +632,7 @@ class TheQuestionsAndTheReport(unittest.TestCase):
     def test_an_argument_nobody_defined_is_a_refusal(self):
         self.assertIn('echo "ERROR: unknown argument \'$1\'." >&2', TEXT)
         self.assertLess(TEXT.index("while [ $# -gt 0 ]; do"),
-                        TEXT.index("if [[ $EUID -ne 0 ]]; then"),
+                        TEXT.index('if [ "$(id -u)" -ne 0 ]; then'),
                         "arguments are parsed after the root check, so --help needs root")
         usage = region("usage() {", "\n}")
         for switch in ("--yes", "--preflight-only", "--help"):
@@ -593,7 +641,7 @@ class TheQuestionsAndTheReport(unittest.TestCase):
     def test_the_report_needs_neither_root_nor_a_terminal(self):
         """`--preflight-only` is a question about an install, not an install."""
         early = TEXT.index('if [ "$PREFLIGHT_ONLY" -eq 1 ]; then')
-        self.assertLess(early, TEXT.index("if [[ $EUID -ne 0 ]]; then"),
+        self.assertLess(early, TEXT.index('if [ "$(id -u)" -ne 0 ]; then'),
                         "the read-only report is behind the root check, so asking whether "
                         "an install would work needs the privilege it is a question about")
         self.assertLess(early, TEXT.index("if [ ! -t 0 ]"),
@@ -626,12 +674,22 @@ class TheQuestionsAndTheReport(unittest.TestCase):
 
     def test_a_blocker_fails_the_step(self):
         """A blocker means the machine cannot run what follows, and the step stops here."""
-        status, out, _ = self.run_preflight_step(self.BLOCKED_REPORT)
-        self.assertEqual(0, status)
-        self.assertIn("verdict=fail", out)
+        status, out, _ = self.run_preflight_step(self.BLOCKED_REPORT, fatal=True)
+        self.assertEqual(1, status,
+                         "a fatal step that returns instead of exiting lets the install "
+                         "walk on to the package transactions minutes later")
+        # A fatal step exits rather than returning, so there is no verdict line to read:
+        # the exit code and the stop message are what a caller sees.
+        self.assertIn("ERROR: Preflight failed; stopping the installation.", out)
         self.assertIn("neither Arch Linux nor Fedora", out)
         self.assertIn("db.lck exists", out)
-        self.assertIn("this machine cannot run the steps that follow", out)
+        # And it says what that means for the person reading it, before the step's own
+        # one-line verdict, because the verdict is written for a log.
+        self.assertIn("This machine cannot take this install, and nothing has been "
+                      "changed", out)
+        self.assertIn("--preflight-only", out,
+                      "a stopped run must name the command that answers the question "
+                      "without needing the privilege it was just refused")
 
     def test_a_warning_is_printed_and_walked_past(self):
         status, out, _ = self.run_preflight_step(self.WARNED_REPORT)

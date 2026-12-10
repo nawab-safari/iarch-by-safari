@@ -110,7 +110,8 @@ the map. Read it before changing anything.
 │   ├── managed-files.sh      Classifies an installed system file before touching it.
 │   ├── package-audit.sh      Records which packages an install added. Never removes any.
 │   ├── packages.sh           Decides what a package step installs: one -Sy per run, a
-│   │                         printed plan, and --needed so current packages are skipped.
+│   │                         printed plan, --needed so current packages are skipped,
+│   │                         and which tool runs it -- pacman, or yay when asked.
 │   └── stage-v5-config.sh    Builds the v5-only payload in a caller-owned empty directory.
 │
 ├── tools/                    Python helpers. Stdlib only; no desktop is started by tests.
@@ -120,7 +121,8 @@ the map. Read it before changing anything.
 │   ├── naming_audit.py       Repo-wide search for previous names, against a reasoned allowlist.
 │   ├── render_shortcuts.py   Renders docs/SHORTCUTS.md out of the keybind record and the A to Z table.
 │   ├── profile_preset.py     Applies or reverts an effect preset, backup first.
-│   ├── preflight.py          Read-only host checks before an install.
+│   ├── preflight.py          Read-only host checks before an install: the Arch/Fedora
+│   │                         gate, with BlackArch read as Arch.
 │   ├── toml_set_flag.py      Sets one boolean in one TOML table, comments intact.
 │   ├── render_theme.py       Renders the saved session theme pack; install.sh calls it.
 │   ├── diagnose.py           Read-only session diagnostics (legacy v4 session).
@@ -369,7 +371,8 @@ Every visual effect must be switchable, and a lower-cost preset must always exis
 | `./tests/session-install.sh` | The legacy session installer against a mocked filesystem and mocked sudo |
 | `./tests/managed-files.sh` | System-file classification (absent, identical, symlink, unmanaged, modified) |
 | `./tests/package-audit.sh` | Package-addition recording, with no removal path |
-| `./tests/test_packages.sh` | `lib/packages.sh` against a stubbed pacman, yay and sudo: classification, the one `-Sy`, `--needed`, and that an up-to-date machine opens no transaction |
+| `./tests/test_packages.sh` | `lib/packages.sh` against a stubbed pacman, yay and sudo: classification, the one `-Sy`, `--needed`, an up-to-date machine opening no transaction, and the exact `yay` command line when the repository path is handed over |
+| `./tests/test_installer_yay.py` | `install.sh`'s `prepare_yay` step, run for real with stub `pacman`, `yay`, `git`, `makepkg` and `sudo`: the eight branches, including BlackArch asking for yay without a flag and a failed build that leaves the run on pacman |
 | `python3 tools/notices.py --check` | Both credit files match `branding/notices.json` |
 | `python3 tools/iarch_brand.py --check` | Product naming is consistent and referenced files exist |
 | `python3 tools/branding_lint.py` | Everyday-UI surfaces carry no previous product or upstream shell name |

@@ -41,6 +41,50 @@ PACKAGES_OUTDATED=()
 PACKAGES_CURRENT=()
 PACKAGES_INSTALLED=()
 
+# Which tool performs a repository transaction: `pacman`, or `yay` when the run was
+# asked for the AUR path. Nothing else in this file changes -- classification, the
+# plan and --needed are identical -- because yay is a pacman-compatible front end and
+# prints the same transaction for a name that exists in the repositories.
+# shellcheck disable=SC2034  # read by the installer and by tests/test_packages.sh
+PACKAGES_INSTALLER='pacman'
+# The unprivileged user yay runs as. Empty means "do not use yay", and that is the
+# default: a machine whose yay is not installed must still install the repositories,
+# so the fallback is a decision this file can make rather than a failure.
+PACKAGES_AUR_USER=''
+
+# packages_set_installer TOOL -> pacman|yay, anything else is refused.
+packages_set_installer() {
+    case ${1-} in
+        pacman|yay) PACKAGES_INSTALLER=$1 ;;
+        *)
+            printf 'Refusing an unknown package installer: %s\n' "${1-<empty>}" >&2
+            return 2
+            ;;
+    esac
+}
+
+# packages_use_yay USER turns the repository path over to yay as USER, when that
+# user can actually run it. Returns 1 and leaves pacman in place when yay is not on
+# PATH, so a caller can say "yay was asked for but is missing" and still install.
+packages_use_yay() {
+    local user=${1-}
+    if [[ -z $user ]]; then
+        printf 'No unprivileged user was given, so yay cannot run.\n' >&2
+        return 1
+    fi
+    if ! command -v yay >/dev/null 2>&1; then
+        printf 'yay is not installed, so the repositories are installed with pacman.\n' >&2
+        return 1
+    fi
+    PACKAGES_AUR_USER=$user
+    PACKAGES_INSTALLER=yay
+}
+
+# packages_using_yay -> true when the repository path runs through yay.
+packages_using_yay() {
+    [[ $PACKAGES_INSTALLER == yay ]]
+}
+
 # Refresh the sync databases once per run. `pacman -Qu` only reports what those
 # databases know about, so without this an outdated package reads as current.
 packages_refresh_sync_db() {
@@ -176,6 +220,14 @@ aur_report() {
 # _packages_pacman_install CONFIRM runs the transaction the plan asked for.
 # CONFIRM=1 adds --noconfirm; the one list that stays interactive is the gaming
 # list, which the installer has always left to pacman's own review prompt.
+#
+# When the run asked for the yay path this is the same transaction performed by
+# yay as an unprivileged user. yay is a pacman-compatible front end: it resolves a
+# repository name to the repository package and prints the same summary, so the
+# plan above is unchanged and only the tool that executes it differs. Two flags are
+# added for yay only. `--answerclean None` and `--answerdiff None` (yay(8):258,
+# :264) stop a package that has never been built here from stalling on a prompt
+# nobody is reading, which is the same reason packages_aur_install passes them.
 _packages_pacman_install() {
     local confirm=$1
     local flags=(--needed)
@@ -186,7 +238,24 @@ _packages_pacman_install() {
     # syntax pacman(8) documents. The targets are names out of this
     # repository's own arrays, never text a person typed, so none can begin with
     # a hyphen and be read as an option.
+    if packages_using_yay; then
+        sudo -u "$PACKAGES_AUR_USER" yay -S "${flags[@]}" \
+            --answerclean None --answerdiff None \
+            "${PACKAGES_MISSING[@]}" "${PACKAGES_OUTDATED[@]}"
+        return
+    fi
     pacman -S "${flags[@]}" "${PACKAGES_MISSING[@]}" "${PACKAGES_OUTDATED[@]}"
+}
+
+# packages_install_aur_first LABEL NAME... is packages_install with one preference
+# in front of it: when this run chose the yay path, a name in the repositories and in
+# the AUR resolves to the repository package, which is what yay does by default. So
+# there is no second call here -- the difference is that a person who chose yay
+# normally wants the AUR answer for names that only exist there, and those are the
+# ones packages_aur_install already takes. It exists as a named entry point so a
+# caller can say which behaviour it intends instead of relying on the default.
+packages_install_aur_first() {
+    packages_install "$@"
 }
 
 # packages_install LABEL NAME... installs only what is not already current.

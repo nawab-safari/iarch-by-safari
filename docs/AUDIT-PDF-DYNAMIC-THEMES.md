@@ -259,9 +259,9 @@ These are from the repository, not the PDF. Any part of the PDF built on top of 
 
 | Id | Finding | Evidence | Consequence for the PDF's work |
 | --- | --- | --- | --- |
-| A1 | **`iarch-theme apply` exits 2 without Jinja2**, and neither installer installs it | `render_gtk_css.py:369-394`; `install.sh:2218` installs `python-jsonschema python-pillow` only; `/usr/bin/python3 iarch/cli/theme.py apply midnight-glass --dry-run` → exit 2 | T5's "six packs apply", T7's "apply/undo works" and T6's whole pipeline cannot run on a fresh install |
+| A1 | **`iarch-theme apply` exits 2 without Jinja2**, and neither installer installs it | `render_gtk_css.py:369-394`; `install.sh:2911` installs `python-jsonschema python-pillow` only; `/usr/bin/python3 iarch/cli/theme.py apply midnight-glass --dry-run` → exit 2 | T5's "six packs apply", T7's "apply/undo works" and T6's whole pipeline cannot run on a fresh install |
 | A2 | **19 tests red on `main`; CI's 9 later gate steps are skipped, not passed** | Earlier audit; CI run 47503536755 stops at *Run the Python unit tests* | T7's "CI is green including `tools/audit_themes.py`" is unreachable until these are green |
-| A3 | **`install.sh` runs 28 steps, documented as 26 in three files** | 22 `run_step` + 6 `fatal_step`, `install.sh:2280-2306` | T7 adds a themes stage; the count drifts further unless a test counts it |
+| A3 | **`install.sh` runs 28 steps, documented as 26 in three files** | 22 `run_step` + 6 `fatal_step`, `install.sh:2973-2999` | T7 adds a themes stage; the count drifts further unless a test counts it |
 | A4 | **`fedora_install.sh` is the unsafe installer** — no flags/TTY guard/preflight, 8 raw prompt loops, blanket `chown -R ~/.config` (`:1027`), `curl \| sh` (`:820`), unchecksummed "latest" download | grep + read | T7's "Fedora parity: mark what is missing without breaking the install" understates it: Fedora is behind Arch by the whole Part 6 hardening pass |
 | A5 | **Stale status surfaces**: README says the Settings app and Contact page are "Part 4" (planned) while ROADMAP says ✅ landed; `iarch/{shell,cli,settings-app}/README.md` still say "reserved"/"Part 4/5" | README:32,46,50; `iarch/shell/README.md` | T7's README task will rewrite a README that is already wrong in three places |
 

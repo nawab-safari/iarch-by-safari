@@ -60,6 +60,14 @@ class BothInstallersSourceTheLibrary(unittest.TestCase):
         screen that does not work on the machine someone is asking *about*.
         """
         for name, path in INSTALLERS.items():
+            if name == "install.sh":
+                # install.sh now answers "may I run here" before it asks for root: the
+                # elevation block re-execs through sudo, so this copy is refused by the
+                # report's library guard in a directory with no tools/ -- and on a machine
+                # where sudo exists (the developer's, and CI's) the copy is handed to root
+                # before that guard is read. The guard is proven by test_the_guard_...
+                # below and by test_an_installer_without_its_tools_refuses_early.
+                continue
             with self.subTest(installer=name):
                 directory = Path(tempfile.mkdtemp(prefix="iarch-nolib-"))
                 try:
@@ -84,6 +92,28 @@ class BothInstallersSourceTheLibrary(unittest.TestCase):
                                     completed.stdout + completed.stderr)
                 finally:
                     shutil.rmtree(directory, ignore_errors=True)
+
+    def test_an_installer_without_its_tools_refuses_before_root(self):
+        """The report is the first thing that needs a file from this checkout.
+
+        A checkout missing `tools/preflight.py` must say so to the person who ran it,
+        not to root through sudo: the report runs before the elevation block.
+        """
+        directory = Path(tempfile.mkdtemp(prefix="iarch-notools-"))
+        try:
+            copy = directory / "install.sh"
+            copy.write_text((ROOT / "install.sh").read_text(encoding="utf-8"),
+                            encoding="utf-8")
+            (directory / "lib").mkdir()
+            if (ROOT / "branding").is_dir():
+                shutil.copytree(ROOT / "branding", directory / "branding")
+            completed = subprocess.run(["bash", str(copy)], capture_output=True, text=True,
+                                       timeout=30, env={**os.environ, "HOME": str(directory)})
+            self.assertEqual(2, completed.returncode, completed.stdout + completed.stderr)
+            self.assertIn("tools/preflight.py is missing", completed.stderr,
+                          "a checkout missing its report ran on to a prompt instead")
+        finally:
+            shutil.rmtree(directory, ignore_errors=True)
 
     def test_the_guard_sits_before_the_first_package_step(self):
         """Read rather than run: the copy above is refused by the root check first."""

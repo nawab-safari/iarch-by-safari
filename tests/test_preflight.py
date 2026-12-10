@@ -60,7 +60,7 @@ def report(**over):
         'display_session': 'tty', 'desktop': '', 'hyprland_command': '/usr/bin/Hyprland',
         'pacman': 'Local package database readable', 'pacman_lock': False,
         'os_id': 'arch', 'distro_like': '', 'official_fedora': False, 'dnf': 'Not found',
-        'sudo': 'Available', 'network': 'GitHub reachable',
+        'sudo': 'Available', 'network': 'GitHub reachable', 'blackarch': False,
     }
     base.update(over)
     return base
@@ -130,6 +130,77 @@ class TheSecondFamilyIsAWholeAnswerAndNotASubtraction(unittest.TestCase):
             with self.subTest(target=target):
                 kinds = [kind for kind, _ in preflight.findings(debian, target)]
                 self.assertIn('BLOCKER', kinds)
+
+
+class BlackArchIsTheOneDerivativeThisInstallerSupports(unittest.TestCase):
+    """BlackArch is an Arch install with extra repositories, so it is not excluded.
+
+    The gate exists to stop a machine whose package manager is not pacman, and a
+    BlackArch machine's package manager is pacman. Refusing it was the bug: its own
+    repositories sit in /etc/pacman.conf beside core and extra, and the same
+    package names resolve. What changed here is the answer, not the gate -- every
+    other derivative is still a blocker, and that is asserted below so this class
+    cannot be satisfied by removing the check.
+    """
+
+    def test_a_blackarch_iso_reaches_the_arch_path(self):
+        report_of_iso = report(os='BlackArch Linux', os_id='blackarch', official_arch=False,
+                               blackarch=True, distro_like='arch')
+        self.assertEqual('arch', preflight.family(report_of_iso))
+        self.assertTrue(preflight.is_blackarch(report_of_iso))
+        self.assertEqual([], preflight.findings(report_of_iso))
+
+    def test_blackarch_repositories_added_to_arch_are_recognised(self):
+        """The other way a machine becomes BlackArch: it was Arch first."""
+        layered = report(official_arch=True, blackarch=True)
+        self.assertTrue(preflight.is_blackarch(layered))
+        self.assertEqual([], preflight.findings(layered))
+
+    def test_the_other_derivatives_are_still_blocked(self):
+        for os_id, name in (('endeavouros', 'EndeavourOS'), ('cachyos', 'CachyOS'),
+                            ('manjaro', 'Manjaro Linux')):
+            with self.subTest(derivative=name):
+                kinds = [kind for kind, _ in preflight.findings(
+                    report(os=name, os_id=os_id, official_arch=False, distro_like='arch'))]
+                self.assertIn('BLOCKER', kinds,
+                              f'{name} was let through; only BlackArch is supported')
+
+    def printed_for(self, report_of_machine):
+        buffer = io.StringIO()
+        with patch.object(preflight, 'collect', return_value=report_of_machine), \
+                contextlib.redirect_stdout(buffer):
+            preflight.main([])
+        return buffer.getvalue()
+
+    def test_the_summary_says_blackarch_is_supported(self):
+        """The summary is what a person reads first, so the answer is in it."""
+        printed = self.printed_for(report(os='BlackArch Linux', os_id='blackarch',
+                                          official_arch=False, blackarch=True))
+        self.assertIn('BlackArch: supported', printed)
+
+    def test_the_blocked_summary_says_which_derivative_is_the_exception(self):
+        printed = self.printed_for(report(os='EndeavourOS', os_id='endeavouros',
+                                          official_arch=False))
+        self.assertIn('except BlackArch', printed,
+                      'a blocked derivative user is told the exception exists, or the '
+                      'message reads as a rule with no way to check it')
+
+    def test_a_blackarch_report_without_the_key_is_read_from_its_id(self):
+        """preflight.json written by an older build has no `blackarch` field."""
+        older = report(os='BlackArch Linux', os_id='blackarch', official_arch=False)
+        del older['blackarch']
+        self.assertTrue(preflight.is_blackarch(older))
+        self.assertEqual([], preflight.findings(older))
+
+    def test_require_arch_accepts_blackarch_and_refuses_endeavouros(self):
+        def exit_for(report_of_machine):
+            with patch.object(preflight, 'collect', return_value=report_of_machine), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                return preflight.main(['--require-arch'])
+        self.assertEqual(0, exit_for(report(os='BlackArch Linux', os_id='blackarch',
+                                            official_arch=False, blackarch=True)))
+        self.assertEqual(1, exit_for(report(os='EndeavourOS', os_id='endeavouros',
+                                            official_arch=False)))
 
 
 class FindingsTest(unittest.TestCase):
