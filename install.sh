@@ -977,78 +977,12 @@ PLAN_PROVENANCE=''
 # the wizard, from --answers, or from --yes -- must not ask them again. The questions
 # themselves are unchanged, so a person who passes --plain gets exactly the install that
 # existed before the wizard did.
-ask_the_questions() {
-print_product_banner
-echo "This script installs the ${IARCH_PRODUCT_NAME} dotfiles for Hyprland and enables the Chaotic AUR repository. Use only with a fresh install of Hyprland (vanilla Arch Linux). Use at your own risk."
-while true; do
-    proceed=$(read_answer "Install ${IARCH_PRODUCT_NAME} now? (y/n): " n)
-    case "$proceed" in
-        y|Y|yes|YES)
-            echo "Great! Proceeding with the ${IARCH_PRODUCT_NAME} installation..."
-            break
-            ;;
-        n|N|no|NO)
-            echo "Fair enough, Have a nice day."
-            exit 0
-            ;;
-        *)
-            echo "Please answer 'y' or 'n'."
-            ;;
-    esac
-done
-
-prompt_nvidia
-
-DEFAULT_INSTALL=0
-CUSTOM_INSTALL=0
-if plan_answers; then
-    # One question instead of eight: the preset decided which of the groups below runs,
-    # and a Custom plan gets the menus with its own answers already ticked.
-    case "$PLAN_PRESET" in
-        recommended|preflight) DEFAULT_INSTALL=1 ;;
-        minimal) CUSTOM_INSTALL=0 ;;
-        custom) CUSTOM_INSTALL=1 ;;
-    esac
-    echo "Preset: $PLAN_PRESET."
-else
-# The one question that replaces eight. Everything below is decided by the answer: a
-# Recommended run installs the session, a browser and the six optional apps and asks
-# nothing else; a Minimal run installs the session and stops; a Custom run walks the
-# package menus. The old question was "use the default installation options? (y/n)",
-# which asked a person to predict what the default was.
-while true; do
-    echo ""
-    echo "Choose one install option:"
-    echo "  1. Recommended (default)  the session, a browser, the six optional apps"
-    echo "  2. Minimal                the session and its dependencies only"
-    echo "  3. Custom                 choose every package group yourself"
-    preset_choice=$(read_answer "Option [1-3, default 1]: " 1)
-    case "$preset_choice" in
-        1|"")
-            DEFAULT_INSTALL=1
-            echo "Recommended: the session, a browser and the six optional apps."
-            echo "Nothing below is asked; the options not listed are declined, not assumed."
-            break
-            ;;
-        2)
-            DEFAULT_INSTALL=0
-            CUSTOM_INSTALL=0
-            echo "Minimal: the session and its dependencies, and nothing else."
-            break
-            ;;
-        3)
-            DEFAULT_INSTALL=0
-            CUSTOM_INSTALL=1
-            echo "Custom: every group is yours to choose."
-            break
-            ;;
-        *)
-            echo "Please enter 1, 2 or 3."
-            ;;
-    esac
-done
-fi
-
+# ask_package_groups is the package half of the questionnaire: printer support, the
+# gaming menu, Bluetooth, the audio mode and the players. It is a function so that the
+# Minimal preset can return before calling it -- "Minimal" that still walked these menus
+# would be asking questions it had just promised not to ask, even if every answer it took
+# ended up installing nothing.
+ask_package_groups() {
 # --- Printer support selection ---
 INSTALL_PRINTER_SUPPORT=0
 if plan_answers; then
@@ -1330,12 +1264,106 @@ while true; do
     AUDIO_VIDEO_PACKAGES=()
 done
 fi
+}
 
-# Minimal is not "the same menus with nothing ticked": it ends here, so a Minimal run
-# cannot reach a package question at all. Audio mode and browser are left at nothing
-# extra, which is what the preset says.
-if [ "$CUSTOM_INSTALL" -ne 1 ] && [ "$DEFAULT_INSTALL" -ne 1 ]; then
-    echo "Minimal: no package groups to choose."
+ask_the_questions() {
+print_product_banner
+echo "This script installs the ${IARCH_PRODUCT_NAME} dotfiles for Hyprland and enables the Chaotic AUR repository. Use only with a fresh install of Hyprland (vanilla Arch Linux). Use at your own risk."
+while true; do
+    proceed=$(read_answer "Install ${IARCH_PRODUCT_NAME} now? (y/n): " n)
+    case "$proceed" in
+        y|Y|yes|YES)
+            echo "Great! Proceeding with the ${IARCH_PRODUCT_NAME} installation..."
+            break
+            ;;
+        n|N|no|NO)
+            echo "Fair enough, Have a nice day."
+            exit 0
+            ;;
+        *)
+            echo "Please answer 'y' or 'n'."
+            ;;
+    esac
+done
+
+prompt_nvidia
+
+DEFAULT_INSTALL=0
+CUSTOM_INSTALL=0
+# Minimal is not "the same menus with nothing ticked": it installs the session and its
+# dependencies and stops before any package question, which is what the preset promises
+# on the screen that asked. Every package list below stays empty and the browser unset.
+MINIMAL_INSTALL=0
+if plan_answers; then
+    # One question instead of eight: the preset decided which of the groups below runs,
+    # and a Custom plan gets the menus with its own answers already ticked.
+    case "$PLAN_PRESET" in
+        recommended|preflight) DEFAULT_INSTALL=1 ;;
+        minimal) MINIMAL_INSTALL=1 ;;
+        custom) CUSTOM_INSTALL=1 ;;
+    esac
+    echo "Preset: $PLAN_PRESET."
+else
+# The one question that replaces eight. Everything below is decided by the answer: a
+# Recommended run installs the session, a browser and the six optional apps and asks
+# nothing else; a Minimal run installs the session and stops; a Custom run walks the
+# package menus. The old question was "use the default installation options? (y/n)",
+# which asked a person to predict what the default was.
+while true; do
+    echo ""
+    echo "Choose one install option:"
+    echo "  1. Recommended (default)  the session, a browser, the six optional apps"
+    echo "  2. Minimal                the session and its dependencies only"
+    echo "  3. Custom                 choose every package group yourself"
+    preset_choice=$(read_answer "Option [1-3, default 1]: " 1)
+    case "$preset_choice" in
+        1|"")
+            DEFAULT_INSTALL=1
+            echo "Recommended: the session, a browser and the six optional apps."
+            echo "Nothing below is asked; the options not listed are declined, not assumed."
+            break
+            ;;
+        2)
+            MINIMAL_INSTALL=1
+            echo "Minimal: the session and its dependencies, and nothing else."
+            break
+            ;;
+        3)
+            DEFAULT_INSTALL=0
+            CUSTOM_INSTALL=1
+            echo "Custom: every group is yours to choose."
+            break
+            ;;
+        *)
+            echo "Please enter 1, 2 or 3."
+            ;;
+    esac
+done
+fi
+
+# Minimal installs the session and its dependencies and stops: no menus, no extras,
+# no browser, and the audio stack left alone. The preset screen promised exactly this.
+if [ "$MINIMAL_INSTALL" -eq 1 ]; then
+    AUDIO_MODE="none"
+    AUDIO_VIDEO_PACKAGES=()
+    SELECTED_OPTIONAL_PACKAGES=()
+    BROWSER_CHOICE=6
+    echo "Minimal: the session and its dependencies only; no package group is chosen."
+    return 0
+fi
+
+ask_package_groups
+prompt_optional_packages
+# Recommended's browser is Brave, and it is named here rather than asked: the preset
+# screen already said "a browser". A plan or a Custom run gets the menu, and both of
+# those paths answer inside prompt_browser_installation.
+if plan_answers; then
+    prompt_browser_installation
+elif [ "$DEFAULT_INSTALL" -eq 1 ]; then
+    BROWSER_CHOICE=2
+    echo "Default selection: Brave Browser."
+else
+    prompt_browser_installation
 fi
 } # ask_the_questions
 

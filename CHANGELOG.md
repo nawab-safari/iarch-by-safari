@@ -20,9 +20,13 @@
 - **No root-shell demand.** `./install.sh` as a normal user says one line and re-runs
   itself through `sudo -- bash "$0" "$@"`, keeping `SUDO_USER`; `--preflight-only` still
   needs neither.
-- **One question instead of eight.** Recommended, Minimal or Custom, asked first. Only
-  Custom opens the package menus, and Recommended is exactly the set the old default
-  installed — it is generated from the same table the wizard and `--yes` read.
+- **One question instead of eight.** Recommended, Minimal or Custom, asked first.
+  Recommended is exactly the set the old default installed, Brave included, and asks
+  nothing after the preset; Minimal returns before the package menus rather than walking
+  them with nothing ticked, so it cannot ask a question it promised not to ask; only
+  Custom opens them, and a Custom run's answers are honoured one by one. Two bugs the
+  new preset tests found are fixed here: Recommended still prompted for a browser, and
+  Minimal fell through into all five package menus.
 - **The NVIDIA question answers itself.** The report reads the PCI bus; an NVIDIA
   controller is either there or not. Only two vendors on the bus reaches a prompt.
 - **A curses wizard, `install_ui.py`, standard library only.** Arrow keys, space to
@@ -576,7 +580,7 @@ manifest nothing consumed.
   file indexes every finding this repository silences by the line the silence is on, and both of its
   installer numbers were already stale before this pass: the `SC2034` entry named a comment about
   the cursor-theme package in `install.sh` and a closing brace in `fedora_install.sh`, where the two
-  silences really sit at `install.sh:1558` and `fedora_install.sh:541`. The reason nothing caught it
+  silences really sit at `install.sh:1586` and `fedora_install.sh:541`. The reason nothing caught it
   is the part worth keeping: the file has no suffix in `SCANNED_SUFFIXES` and sits in no directory
   in `SCANNED_ROOTS`, so `tests/test_citations.py` never read it, and a faithful remap then carried
   a wrong number to a new wrong line. It is scanned now, both numbers have an expectation, and

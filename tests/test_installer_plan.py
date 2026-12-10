@@ -60,7 +60,7 @@ preflight_collect() { printf '%s\\n' "$REPORT"; }
 
 
 def run(body: str, *, plan: dict | None = None, report: str = "arch-vanilla",
-        answers: str = "") -> tuple[int, str]:
+        answers: str = "", extra: str = "", extra_functions=()) -> tuple[int, str]:
     directory = Path(tempfile.mkdtemp(prefix="iarch-plan-"))
     try:
         script = directory / "harness.sh"
@@ -77,7 +77,14 @@ def run(body: str, *, plan: dict | None = None, report: str = "arch-vanilla",
         source = (harness
                   + PLAN_VARS
                   + "ANSWERS_FILE=''; ASSUME_YES=0; PLAIN_UI=0; ALLOW_DERIVATIVE=0\n"
-                  + "DEFAULT_INSTALL=0; CUSTOM_INSTALL=0; BROWSER_CHOICE=0\n"
+                  + "DEFAULT_INSTALL=0; CUSTOM_INSTALL=0; MINIMAL_INSTALL=0;\n"
+                  + "BROWSER_CHOICE=0; AUDIO_MODE=easyeffects; AUDIO_VIDEO_PACKAGES=();\n"
+                  + "OPTIONALPKG=(a b c); SELECTED_OPTIONAL_PACKAGES=();\n"
+                  + "GAMING_SELECTED_PACKAGES=(); INSTALL_PRINTER_SUPPORT=0;\n"
+                  + "INSTALL_BLUETOOTH_PACKAGES=0; INSTALL_VLC_PLUGINS_ALL=0;\n"
+                  + "INSTALL_NVIDIA_OPTIONAL=0; ASSUME_YES=0; DEFAULT_INSTALL=0\n"
+                  + "IARCH_PRODUCT_NAME='iArch by Safari'\n"
+                  + "print_product_banner() { :; }\n"
                   + 'REPORT=%r\n' % str(report_path)
                   + 'PLAN_PATH=%r\n' % str(plan_path)
                   + "".join(function(name) for name in (
@@ -86,7 +93,9 @@ def run(body: str, *, plan: dict | None = None, report: str = "arch-vanilla",
                       "plan_path", "plan_validate", "plan_read", "prompt_optional_packages",
                       "prompt_browser_installation", "prompt_nvidia", "nvidia_default",
                       "read_answer", "append_unique_package"))
+                  + "".join(function(name) for name in extra_functions)
                   + COMMON
+                  + extra
                   + body)
         script.write_text(source, encoding="utf-8")
         completed = subprocess.run(["bash", str(script)], capture_output=True, text=True,
@@ -385,3 +394,57 @@ class TheWholeRunTakesItsAnswersFromAFile(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TheThreePresetsChooseWhatTheySayTheyChoose(unittest.TestCase):
+    """Minimal stops, Recommended asks nothing, Custom asks everything.
+
+    Run against the questionnaire itself: the preset answer is typed in, and what the
+    run ends up holding is read out. A Minimal run that fell through to the package
+    menus would install nothing extra -- but it would still ask, which is the failure
+    this part exists to remove.
+    """
+
+    def questionnaire(self, answers, plan_extra=""):
+        extra = ""
+        body = (plan_extra +
+                "ask_the_questions\n"
+                "printf 'preset=%s/%s audio=%s browser=%s\n' "
+                "\"$DEFAULT_INSTALL\" \"$MINIMAL_INSTALL\" \"$AUDIO_MODE\" \"$BROWSER_CHOICE\"\n"
+                "printf 'players=%s optional=%s printer=%s bluetooth=%s gaming=%s\n' "
+                "\"${AUDIO_VIDEO_PACKAGES[*]}\" \"${SELECTED_OPTIONAL_PACKAGES[*]}\" "
+                "\"$INSTALL_PRINTER_SUPPORT\" \"$INSTALL_BLUETOOTH_PACKAGES\" "
+                "\"${GAMING_SELECTED_PACKAGES[*]}\"\n")
+        return run(body, extra=extra, answers=answers,
+                   extra_functions=("ask_package_groups", "ask_the_questions"))
+
+    def test_minimal_stops_before_the_menus(self):
+        status, out = self.questionnaire("y\nn\n2\n")
+        self.assertEqual(0, status, out)
+        self.assertIn("minimal", out.lower())
+        self.assertIn("preset=0/1 audio=none browser=6", out)
+        self.assertIn("players= optional= printer=0 bluetooth=0 gaming=", out)
+        # One preset question and the NVIDIA one; nothing about packages was asked.
+        self.assertNotIn("Gaming Packages (select one or more)", out)
+        self.assertNotIn("Audio/Video Players", out)
+        self.assertNotIn("Which browser would you like to install", out)
+
+    def test_recommended_installs_the_set_it_names(self):
+        status, out = self.questionnaire("y\nn\n1\n")
+        self.assertEqual(0, status, out)
+        self.assertIn("preset=1/0 audio=easyeffects browser=2", out)
+        self.assertIn("players=mpv", out)
+        self.assertIn("luajit", out.split("optional=")[1].split(" printer=")[0],
+                      "Recommended installs every optional app")
+        self.assertNotIn("Which browser would you like to install", out,
+                         "Recommended said it installs a browser, so it does not ask which")
+
+    def test_custom_asks_every_group_and_honours_the_answers(self):
+        # install now, no NVIDIA, preset=Custom, printer yes, no gaming packages,
+        # no Bluetooth, EasyEffects, mpv, no optional apps, browser Vivaldi.
+        status, out = self.questionnaire("y\nn\n3\ny\n0\nn\n1\n1\n0\n1\n")
+        self.assertEqual(0, status, out)
+        self.assertIn("preset=0/0 audio=easyeffects browser=1", out)
+        self.assertIn("players=mpv optional= printer=1 bluetooth=0 gaming=", out)
+        self.assertIn("Gaming Packages (select one or more)", out,
+                      "Custom is the preset that shows the menus")
