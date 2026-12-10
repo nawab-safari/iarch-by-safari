@@ -93,19 +93,78 @@ not Arch, Fedora or BlackArch, a running package transaction holding
 
 ---
 
+### 1c. The wizard, on a real terminal
+
+This is the one thing no test in this repository can do, because every screen is
+driven against a fake window (`INS-12`, `INS-13`). It takes two minutes and no
+root:
+
+```bash
+cd iarch-by-safari
+python3 install_ui.py --report ~/.local/state/iarch/preflight.json --plan /tmp/check-plan.json
+```
+
+Run it once in an **80x24** terminal and once in a large one, and once over a
+serial console or with `LANG=C TERM=dumb` if you have a way to. What to look for:
+
+* the six check rows are on the first screen, and `q` leaves the screen as it
+  found it (no leftover box drawing, the cursor back where it was);
+* arrow keys move the `>`; space ticks and unticks a box; `l` opens the log on the
+  progress screen and closes it again;
+* nothing wraps or is cut off at 80 columns, and in the plain terminal the marks
+  are `OK`/`!`/`X` rather than `✓`/`✗`;
+* the Summary screen names the preset, the browser, the players, the extras and
+  what will **not** happen;
+* `/tmp/check-plan.json` exists afterwards and `python3 -m json.tool` reads it.
+
+Then the same wizard through the installer's own entry point, which is what
+`INS-13` is about:
+
+```bash
+./install.sh --preflight-only     # read the checks first; no root, nothing changes
+sudo ./install.sh                 # the wizard opens inside step 1, then 30 steps run
+```
+
+Step 1 prints the same six rows, then opens the wizard. Apply one screen, press
+Enter on Install, and the rest of the run should install exactly what the Summary
+said: `Preset: Recommended` is the same set the old default installed, and
+`Preset: Custom` with nothing ticked installs the session and no extras. The plan
+survives the run at `~/.local/state/iarch/install-plan.json`; the installer says
+so at the end.
+
+If the wizard refuses to open at all, `--plain` gets you the old questionnaire:
+
+```bash
+sudo ./install.sh --plain
+```
+
+---
+
 ## 3. The install itself
 
 From a normal terminal, as your user:
 
 ```bash
-sudo ./install.sh
+./install.sh
 ```
 
-It asks about a default install, NVIDIA, printer support, gaming packages,
-browser, audio stack, and whether to restore a backup configuration. Every prompt
-prints the default it will take if you press Enter; `--yes` takes all of them and
-is *not* "answer yes to everything" — the prompt that removes packages keeps its
-`no`.
+**It does not need to be told to use sudo.** The first line says it is re-running
+itself as root and does it; `SUDO_USER` is kept, so the install still belongs to
+your account and not to root. `./install.sh --preflight-only` runs entirely as
+you and needs no privilege.
+
+The first thing it does is check the machine, before it asks anything: six rows
+(system, package manager, live session, graphics, network, free space) with a
+`problem` row stopping the run and naming the command that answers the question
+without root. On an Arch-based derivative — EndeavourOS, Manjaro, CachyOS,
+BlackArch — it prints the warning and asks once, or takes `--allow-derivative`.
+On live media it offers continue / preflight only / cancel, and *cancel is what
+Enter does*: a run on an ISO only continues when you say so.
+
+Then the wizard (or `--plain`, or `sudo ./install.sh --yes`, or
+`sudo ./install.sh --answers FILE`). `--yes` takes the default each prompt
+advertises and is *not* "answer yes to everything" — the prompt that removes
+packages keeps its `no`.
 
 It then runs **30 numbered steps**. Each prints `✓ done`, `– skipped: <reason>` or
 `✗ failed: <reason>`, and the last two lines of a finished run are the manifest

@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.7.8 — an installer that checks first and asks less
+
+- **The checks come before the questions.** The read-only report is the first step and
+  the first screen: six rows — system, package manager, live session, graphics, network,
+  free space — each `ok`, `warning` or `problem`, with a `problem` row stopping the run
+  before a single prompt. `tools/preflight.py --status` prints the same six rows, from
+  the same function, so a terminal and a log cannot disagree about a machine.
+- **Arch derivatives are supported with a warning.** `pacman`, `/etc/pacman.conf` and an
+  Arch-family `os-release` (or `/etc/arch-release`, or core and extra in pacman.conf)
+  means the machine can run this installer; EndeavourOS, Manjaro, CachyOS and BlackArch
+  get one question or `--allow-derivative`, and the warning still says what is unverified
+  — service names, a replaced greeter, a replaced mirrorlist. Real blockers stay blockers:
+  no pacman, a held `db.lck`, Fedora against the Arch installer. Nine fixtures, one per
+  machine shape, are asserted against the report and the table.
+- **Live media is a question with three answers**, and the default is to stop: continue,
+  preflight only, cancel. A run on an ISO that prints the report and exits is the common
+  case, and it used to require installing into RAM to find out.
+- **No root-shell demand.** `./install.sh` as a normal user says one line and re-runs
+  itself through `sudo -- bash "$0" "$@"`, keeping `SUDO_USER`; `--preflight-only` still
+  needs neither.
+- **One question instead of eight.** Recommended, Minimal or Custom, asked first. Only
+  Custom opens the package menus, and Recommended is exactly the set the old default
+  installed — it is generated from the same table the wizard and `--yes` read.
+- **The NVIDIA question answers itself.** The report reads the PCI bus; an NVIDIA
+  controller is either there or not. Only two vendors on the bus reaches a prompt.
+- **A curses wizard, `install_ui.py`, standard library only.** Arrow keys, space to
+  tick, a progress bar with a collapsible log, and five screens: Welcome and checks,
+  Choose preset, Summary and confirm, Progress, Done. `NO_COLOR`, 80x24, and an ASCII
+  fallback for a terminal that cannot carry `✓`. It **collects choices and writes a
+  plan**; every package transaction, backup, systemd unit and config write stays in
+  `install.sh`'s existing bash steps. `--plain` asks the old questions, `--answers FILE`
+  answers them all at once, `--yes` takes every default, and a plan that names a package
+  this installer does not know is refused with exit 2.
+- **A failed step now explains itself**: the step, its own reason, what is still safe,
+  and the exact command that retries it — including the four steps whose retry is not
+  simply a second run.
+- Not observed on a machine: the wizard on a real terminal (`INS-12`) and a whole
+  wizard-driven install (`INS-13`). `docs/LIVE-TEST.md` §1c is the two-minute path.
+
 ## 0.7.7 — the six Dynamic themes
 
 - Six directory packs: **Ember**, **Gold Noir**, **Violet Dusk**, **Forest Mist**,

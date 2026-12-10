@@ -148,8 +148,13 @@ the map. Read it before changing anything.
 ├── CHANGELOG.md              What changed, newest first.
 ├── SECURITY.md               How to report a problem, given privileged installers.
 │
-├── install.sh                Arch installer: system-wide, root, 26 numbered steps, the first
-│                             of them the read-only report from tools/preflight.py.
+├── install.sh                Arch installer: system-wide, root, 30 numbered steps, and the
+│                             first of them owns the questions: the read-only report from
+│                             tools/preflight.py, the six-row status table, the derivative and
+│                             live-session questions, then the wizard or --plain.
+├── install_ui.py             The wizard the first step opens: standard library, curses, five
+│                             screens. It collects choices and writes install-plan.json; it
+│                             installs nothing and spawns nothing.
 ├── fedora_install.sh         Fedora installer: system-wide, root, fresh install.
 ├── uninstall.sh              Restores timestamped backups and removes the files the install
 │                             manifest records; never deletes an active config.
@@ -349,7 +354,12 @@ Rules every script in this repository is held to. Deviations that exist today ar
 7. **Refuse ambiguous targets.** Symlinks, files whose content differs from the shipped source, and
    unmanaged paths are reported and left alone rather than overwritten.
 8. **Fail closed and say where the backup is.** A partial operation must tell the user what changed
-   and how to get back.
+   and how to get back. A failed step reports four things: what failed, its own reason, the promise
+   about what it did not touch, and the command that retries it.
+9. **Check before asking.** No prompt precedes the read-only report, and a problem row stops the run
+   before one is asked. A question whose answer is on the PCI bus is not asked.
+10. **A plan is data.** `install-plan.json` is read with `shlex`-quoted assignments and checked
+    against fixed name lists; nothing in it is executed, and an unknown name exits 2.
 
 ## Performance contract
 
