@@ -116,7 +116,7 @@ class APlanIsDataAndIsReadAsData(unittest.TestCase):
     def test_a_plan_is_read_into_the_variables_the_questions_write(self):
         status, out = run('plan_read "$PLAN_PATH"\n'
                           'printf "preset=%s browser=%s audio=%s nvidia=%s\\n" '
-                          '"$PLAN_PRESET" "$PLAN_BROWSER" "$PLAN_AUDIO" "$PLAN_NVIDIA"\n'
+                          '"$PLAN_PRESET" "$PLAN_BROWSER" "$PLAN_AUDIO_MODE" "$PLAN_NVIDIA"\n'
                           'printf "players=%s gaming=%s\\n" '
                           '"${PLAN_PLAYERS_SELECTED[*]}" "${PLAN_GAMING_SELECTED[*]}"\n',
                           plan=RECOMMENDED)
@@ -279,6 +279,108 @@ class ALiveSessionOffersThreeAnswers(unittest.TestCase):
         status, out = run('confirm_live_media\nprintf "asked\\n"\n', report="arch-vanilla")
         self.assertEqual(0, status, out)
         self.assertNotIn("live session", out.lower())
+
+
+
+
+class TheWholeRunTakesItsAnswersFromAFile(unittest.TestCase):
+    """`--answers` through the real argument parser, ending at the real plan reader.
+
+    The steps after the Preflight one install packages, so this drives the run to the
+    point where the plan has been read and then stops: what is asserted is the plan the
+    installer holds, which is the whole of what a file is for.
+    """
+
+    def run_installer(self, args, answers_text=None):
+        """The real argument parser and the real plan path, with the machine stubbed.
+
+        The machine facts are stubs because this test is about the plan, not about the
+        host it runs on: `/etc/pacman.conf` does not exist on the machine running the
+        suite, and the elevation block would hand a copy of the installer to root. What
+        is *not* stubbed is everything between the two: `--answers` parsing, plan
+        validation, the writing of the plan by install_ui.py, and the read back into
+        the variables the questions write.
+        """
+        directory = Path(tempfile.mkdtemp(prefix="iarch-run-"))
+        temp_plan = directory / "install-plan.json"
+        if answers_text is not None:
+            (directory / "answers").write_text(answers_text, encoding="utf-8")
+        body = TEXT[:TEXT.index("# --- Main Installation Flow ---")]
+        # The host's own facts are replaced, not faked: this sandbox has no pacman and no
+        # Arch release file, and the elevation block would otherwise hand the copy to
+        # sudo. Everything below these lines -- the arguments, the answers file, the plan
+        # install_ui.py writes, and the read back of it -- is the shipped code.
+        body = (body
+                .replace('[ "$(id -u)" -ne 0 ]', '[ 0 -ne 0 ]')
+                .replace('[ ! -f /etc/pacman.conf ]', '[ 1 -eq 2 ]')
+                .replace('ACTUAL_USER=$(logname 2>/dev/null)',
+                         'ACTUAL_USER=$(id -un 2>/dev/null)'))
+        script = directory / "install.sh"
+        # The machine this suite runs on is Debian, so the real report refuses it -- which
+        # is the behaviour tools/preflight.py's own tests cover. What is under test here
+        # is the step *after* the refusal: reading the arguments, writing the plan from
+        # whatever the run was told, and reading it back.
+        script.write_text(body + textwrap.dedent("""
+            preflight_status_table() { :; }
+            preflight_blockers() { return 0; }
+            preflight_derivatives() { return 0; }
+            choose_how_to_answer
+            printf 'loaded=%s\\n' "$PLAN_LOADED"
+            printf 'plan=%s\\n' "$PLAN_FILE"
+            printf 'preset=%s browser=%s audio=%s gaming=%s\\n' \\
+                "$PLAN_PRESET" "$PLAN_BROWSER" "$PLAN_AUDIO_MODE" "${PLAN_GAMING_SELECTED[*]}"
+            printf 'printer=%s optional=%s nvidia=%s\\n' \\
+                "$PLAN_PRINTER" "$PLAN_OPTIONAL_ALL" "$PLAN_NVIDIA"
+            """), encoding="utf-8")
+        for name in ("tools", "lib", "branding", ".config"):
+            (directory / name).symlink_to(ROOT / name)
+        (directory / "install_ui.py").symlink_to(ROOT / "install_ui.py")
+        extra = list(args)
+        if answers_text is not None:
+            extra = [part.replace("ANSWERS", str(directory / "answers")) for part in extra]
+        # A pty, because a real run has a terminal and the installer refuses a pipe
+        # without --yes. This is the same technique tests/test_installer_wizard.py uses
+        # for its prompts, and it means the run under test is the shipped one.
+        master, slave = os.openpty()
+        try:
+            process = subprocess.Popen(["bash", str(script)] + extra, stdin=slave,
+                                       stdout=slave, stderr=slave,
+                                       env={**os.environ, "HOME": str(directory),
+                                            "TERM": "dumb"}, start_new_session=True)
+            os.close(slave)
+            chunks = []
+            while True:
+                try:
+                    chunk = os.read(master, 4096)
+                except OSError:
+                    break
+                if not chunk:
+                    break
+                chunks.append(chunk.decode("utf-8", "replace"))
+            status = process.wait(timeout=120)
+        finally:
+            os.close(master)
+        return status, "".join(chunks), temp_plan
+
+    def test_a_file_answers_the_questions_and_the_run_reads_a_plan(self):
+        status, out, _ = self.run_installer(
+            ["--answers", "ANSWERS"],
+            "preset=custom\nbrowser=firefox\naudio=dolby\ngaming=wine steam\n"
+            "printer=yes\noptional_all=no\n")
+        self.assertEqual(0, status, out)
+        self.assertIn("preset=custom browser=firefox audio=dolby gaming=wine steam", out)
+        self.assertIn("printer=1 optional=0", out)
+
+    def test_a_bad_file_is_refused_with_exit_two_and_no_plan(self):
+        status, out, plan = self.run_installer(["--answers", "ANSWERS"], "preset=nonsense\n")
+        self.assertEqual(2, status, out)
+        self.assertFalse(plan.exists(), "a refused answers file still wrote a plan")
+        self.assertIn("preset", out, "the refusal does not name the key that was wrong")
+
+    def test_yes_and_answers_together_are_refused_before_anything_runs(self):
+        status, out, _ = self.run_installer(["--yes", "--answers", "ANSWERS"], "preset=custom\n")
+        self.assertEqual(2, status, out)
+        self.assertIn("answer the same questions", out)
 
 
 if __name__ == "__main__":

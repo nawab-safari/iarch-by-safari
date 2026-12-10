@@ -74,8 +74,12 @@ Usage: ./install.sh [--yes] [--plain] [--answers FILE] [--allow-derivative]
                     tools/preflight.py and exit. Needs no root, changes nothing.
   --help            This text.
 
-Without --yes the installer needs a terminal to ask its questions on, and
-refuses to start without one rather than reading answers from a pipe.
+Without --yes or --answers the installer needs a terminal: it opens the wizard
+there, or asks the questions with --plain. It refuses to start without one
+rather than reading answers out of a pipe. --preflight-only needs nothing.
+
+The wizard's answers are written to ~/.local/state/iarch/install-plan.json and
+read back by this script; nothing in the plan is executed.
 USAGE
 }
 
@@ -692,10 +696,14 @@ except (OSError, ValueError) as exc:
 if not isinstance(plan, dict) or plan.get("version") != 1:
     print(f"plan: {sys.argv[1]} is not a plan this installer wrote", file=sys.stderr)
     raise SystemExit(2)
-def name(key):
-    print(f"PLAN_{key.upper()}={shlex.quote(str(plan.get(key, '')))}")
-for key in ("preset", "browser", "audio"):
-    name(key)
+def name(key, as_key=None):
+    variable = (as_key or key).upper()
+    print(f"PLAN_{variable}={shlex.quote(str(plan.get(key, '')))}")
+name("preset")
+name("browser")
+# The plan calls it `audio`; the installer's variable is PLAN_AUDIO_MODE, because
+# AUDIO_MODE is the variable the questionnaire sets.
+name("audio", as_key="audio_mode")
 for key in ("gaming", "players"):
     values = plan.get(key) or []
     if isinstance(values, str):

@@ -537,7 +537,7 @@ manifest nothing consumed.
   file indexes every finding this repository silences by the line the silence is on, and both of its
   installer numbers were already stale before this pass: the `SC2034` entry named a comment about
   the cursor-theme package in `install.sh` and a closing brace in `fedora_install.sh`, where the two
-  silences really sit at `install.sh:1550` and `fedora_install.sh:541`. The reason nothing caught it
+  silences really sit at `install.sh:1558` and `fedora_install.sh:541`. The reason nothing caught it
   is the part worth keeping: the file has no suffix in `SCANNED_SUFFIXES` and sits in no directory
   in `SCANNED_ROOTS`, so `tests/test_citations.py` never read it, and a faithful remap then carried
   a wrong number to a new wrong line. It is scanned now, both numbers have an expectation, and
