@@ -94,7 +94,22 @@
   },
   "modifiers": {
     "declared_at": "src/keybinds/Resolver.cpp:17-20",
-    "names": ["SHIFT", "CAPS", "CTRL", "CONTROL", "ALT", "MOD1", "MOD2", "MOD3", "SUPER", "WIN", "LOGO", "MOD4", "META", "MOD5"],
+    "names": [
+      "SHIFT",
+      "CAPS",
+      "CTRL",
+      "CONTROL",
+      "ALT",
+      "MOD1",
+      "MOD2",
+      "MOD3",
+      "SUPER",
+      "WIN",
+      "LOGO",
+      "MOD4",
+      "META",
+      "MOD5"
+    ],
     "equivalences": {
       "CTRL": "CONTROL",
       "ALT": "MOD1",
@@ -139,14 +154,20 @@
         "flag": "BIND_FLAG_REPEAT",
         "source": "src/config/lua/bindings/LuaBindingsToplevel.cpp:130, :142",
         "meaning": "Fires again while the key is held. This is the classic 'e' flag, and it is what a resize or a volume step needs.",
-        "incompatible_with": ["release", "long_press", "mouse"]
+        "incompatible_with": [
+          "release",
+          "long_press",
+          "mouse"
+        ]
       },
       "locked": {
         "type": "boolean",
         "flag": "BIND_FLAG_LOCKED",
         "source": "src/config/lua/bindings/LuaBindingsToplevel.cpp:131, :143",
         "meaning": "Works while the session is locked or inhibited. This is the classic 'l' flag, and it is why a media key still changes volume on the lock screen.",
-        "incompatible_with": ["mouse"],
+        "incompatible_with": [
+          "mouse"
+        ],
         "note": "Not the same thing as this project's locked field. Upstream's locked says the bind keeps working when the session is locked; this project's locked says a person may rebind the entry but not delete it. The two are recorded separately and the generated file only ever emits the upstream one."
       },
       "release": {
@@ -154,7 +175,11 @@
         "flag": "BIND_FLAG_RELEASE",
         "source": "src/config/lua/bindings/LuaBindingsToplevel.cpp:132, :144",
         "meaning": "Fires on key release instead of press. The classic 'r' flag.",
-        "incompatible_with": ["repeating", "long_press", "mouse"]
+        "incompatible_with": [
+          "repeating",
+          "long_press",
+          "mouse"
+        ]
       },
       "non_consuming": {
         "type": "boolean",
@@ -188,7 +213,10 @@
         "type": "boolean",
         "flag": "BIND_FLAG_LONG_PRESS",
         "source": "src/config/lua/bindings/LuaBindingsToplevel.cpp:138, :150",
-        "incompatible_with": ["repeating", "release"]
+        "incompatible_with": [
+          "repeating",
+          "release"
+        ]
       },
       "submap_universal": {
         "type": "boolean",
@@ -201,7 +229,11 @@
         "flag": "BIND_FLAG_MOUSE",
         "source": "src/config/lua/bindings/LuaBindingsToplevel.cpp:140, :152",
         "meaning": "The key string is a mouse button rather than a key. The classic 'm' flag.",
-        "incompatible_with": ["repeating", "release", "locked"],
+        "incompatible_with": [
+          "repeating",
+          "release",
+          "locked"
+        ],
         "note": "Upstream refuses the combination outright (:179-180), so a mouse bind cannot also repeat and cannot work on the lock screen. The two drag binds in the shipped config carry mouse = true and nothing else."
       },
       "click": {
@@ -209,14 +241,18 @@
         "flag": "BIND_FLAG_CLICK",
         "source": "src/config/lua/bindings/LuaBindingsToplevel.cpp:163-166, :185",
         "meaning": "A mouse click rather than a hold. Sets release as well, because a click is a press and a release.",
-        "incompatible_with": ["drag"]
+        "incompatible_with": [
+          "drag"
+        ]
       },
       "drag": {
         "type": "boolean",
         "flag": "BIND_FLAG_DRAG",
         "source": "src/config/lua/bindings/LuaBindingsToplevel.cpp:168-171, :186",
         "meaning": "A mouse hold and move. Sets release as well.",
-        "incompatible_with": ["click"]
+        "incompatible_with": [
+          "click"
+        ]
       },
       "allow_input_capture": {
         "type": "boolean",
@@ -510,12 +546,25 @@
     "note": "The read side of the API, recorded because a keybind that has to ask the compositor a question should ask it in Lua rather than spawn a program to scrape the answer out of JSON. The shipped move-or-swap binds do the latter today, and need jq and bash to do it.",
     "registered_at": "src/config/lua/bindings/LuaBindingsQuery.cpp:450-471",
     "members": [
-      "hl.get_devices", "hl.get_windows", "hl.get_window", "hl.get_active_window",
-      "hl.get_urgent_window", "hl.get_workspaces", "hl.get_workspace",
-      "hl.get_active_workspace", "hl.get_active_special_workspace", "hl.get_monitors",
-      "hl.get_monitor", "hl.get_active_monitor", "hl.get_monitor_at",
-      "hl.get_monitor_at_cursor", "hl.get_layers", "hl.get_workspace_windows",
-      "hl.get_cursor_pos", "hl.get_last_window", "hl.get_last_workspace",
+      "hl.get_devices",
+      "hl.get_windows",
+      "hl.get_window",
+      "hl.get_active_window",
+      "hl.get_urgent_window",
+      "hl.get_workspaces",
+      "hl.get_workspace",
+      "hl.get_active_workspace",
+      "hl.get_active_special_workspace",
+      "hl.get_monitors",
+      "hl.get_monitor",
+      "hl.get_active_monitor",
+      "hl.get_monitor_at",
+      "hl.get_monitor_at_cursor",
+      "hl.get_layers",
+      "hl.get_workspace_windows",
+      "hl.get_cursor_pos",
+      "hl.get_last_window",
+      "hl.get_last_workspace",
       "hl.get_current_submap"
     ],
     "used_by_this_project": {
@@ -523,8 +572,20 @@
     },
     "window_fields": {
       "source": "src/config/lua/objects/LuaWindow.cpp",
-      "fields": ["floating", "name", "x", "y", "width", "column", "index",
-                 "index_in_column", "is_master", "perc_master", "perc_size", "windows"],
+      "fields": [
+        "floating",
+        "name",
+        "x",
+        "y",
+        "width",
+        "column",
+        "index",
+        "index_in_column",
+        "is_master",
+        "perc_master",
+        "perc_size",
+        "windows"
+      ],
       "note": "Read by name off the window object, so window.floating is a boolean (:101-102). get_windows takes a query table and floating is one of the fields it filters on (LuaBindingsQuery.cpp:31, :54, :91-92), which is how a bind could act on every floating window at once rather than only the focused one."
     },
     "not_used_and_why": {
@@ -620,20 +681,106 @@
     "on_the_duplicates": "The header declares 2590 XKB_KEY_ names of which 2577 are distinct, because eleven are declared more than once with different codes -- space, KP_Space, quoteleft, guillemetleft and the misspelled guillemotleft among them. A name is therefore enough to resolve a key and the code is not needed to validate one, which is what makes the committed list a sound thing to check a keybind against: xkb_keysym_from_name answers from the name alone. The list is the distinct names, sorted, and a test checks every keysym the defaults bind against it.",
     "resolution": "XKB_KEYSYM_CASE_INSENSITIVE, so any of these names in any case is accepted (Resolver.cpp:58)",
     "used_by_this_project": [
-      "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z",
-      "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
-      "Left", "Right", "Up", "Down",
-      "Return", "space", "Tab", "Escape", "Print", "Menu",
-      "BackSpace", "Delete", "Home", "End", "Page_Up", "Page_Down", "Insert",
-      "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12",
-      "period", "comma", "slash", "semicolon", "apostrophe",
-      "bracketleft", "bracketright", "backslash", "grave", "minus", "equal",
-      "XF86AudioRaiseVolume", "XF86AudioLowerVolume", "XF86AudioMute", "XF86AudioMicMute",
-      "XF86AudioPlay", "XF86AudioPause", "XF86AudioNext", "XF86AudioPrev", "XF86AudioStop",
-      "XF86MonBrightnessUp", "XF86MonBrightnessDown", "XF86MonBrightnessCycle",
-      "XF86KbdBrightnessUp", "XF86KbdBrightnessDown",
-      "XF86ScreenSaver", "XF86Display", "XF86Search", "XF86Explorer", "XF86Calculator", "XF86Eject",
-      "XF86TouchpadToggle", "XF86Copy", "XF86Paste", "XF86Cut"
+      "a",
+      "b",
+      "c",
+      "d",
+      "e",
+      "f",
+      "g",
+      "h",
+      "i",
+      "j",
+      "k",
+      "l",
+      "m",
+      "n",
+      "o",
+      "p",
+      "q",
+      "r",
+      "s",
+      "t",
+      "u",
+      "v",
+      "w",
+      "x",
+      "y",
+      "z",
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      "Left",
+      "Right",
+      "Up",
+      "Down",
+      "Return",
+      "space",
+      "Tab",
+      "Escape",
+      "Print",
+      "Menu",
+      "BackSpace",
+      "Delete",
+      "Home",
+      "End",
+      "Page_Up",
+      "Page_Down",
+      "Insert",
+      "F1",
+      "F2",
+      "F3",
+      "F4",
+      "F5",
+      "F6",
+      "F7",
+      "F8",
+      "F9",
+      "F10",
+      "F11",
+      "F12",
+      "period",
+      "comma",
+      "slash",
+      "semicolon",
+      "apostrophe",
+      "bracketleft",
+      "bracketright",
+      "backslash",
+      "grave",
+      "minus",
+      "equal",
+      "XF86AudioRaiseVolume",
+      "XF86AudioLowerVolume",
+      "XF86AudioMute",
+      "XF86AudioMicMute",
+      "XF86AudioPlay",
+      "XF86AudioPause",
+      "XF86AudioNext",
+      "XF86AudioPrev",
+      "XF86AudioStop",
+      "XF86MonBrightnessUp",
+      "XF86MonBrightnessDown",
+      "XF86MonBrightnessCycle",
+      "XF86KbdBrightnessUp",
+      "XF86KbdBrightnessDown",
+      "XF86ScreenSaver",
+      "XF86Display",
+      "XF86Search",
+      "XF86Explorer",
+      "XF86Calculator",
+      "XF86Eject",
+      "XF86TouchpadToggle",
+      "XF86Copy",
+      "XF86Paste",
+      "XF86Cut"
     ],
     "mouse_buttons": {
       "mouse:272": "left button, used for the drag-to-move bind",
@@ -674,105 +821,425 @@
     },
     "layers": [
       {
-        "mods": ["SUPER"],
+        "mods": [
+          "SUPER"
+        ],
         "name": "primary",
         "purpose": "What a person reaches for constantly: the applications this session installs, launched by name; the window actions in use all day (close on Q, float on W, fullscreen on F, resize mode on X, the gaps on G, the switcher on J); the surfaces that answer a question about the session itself or hand one to it (the shortcut overlay on H, the control centre on I, the clipboard history on Y, the run prompt on R, the reload on U); and the four switches that change the state of the session rather than of a window in it (the power profile on P, the keyboard layout on K, the shell's popups on O, zen on Z).",
         "free_reason": "This layer is full: all twenty-six cells are bound, and that is a decision with a cost worth writing down rather than a tidy outcome. A new application or a new switch now has to take a key away from one of these instead of landing in an empty cell, which is the argument the whole Super+Alt layer makes by staying empty. What made filling it defensible is that every one of the ten cells that were empty got a mechanism this repository can cite -- eight launchers under scripts/, six verbs re-read out of the shell's own command table, and one compositor configuration call whose leaves data/design/tokens.json already records -- and not a placeholder. A letter that could only have been filled with a guess would have stayed reserved with a reason naming the mechanism it is waiting for, the way the Super+Ctrl layer's seven refusals do.",
         "cells": [
-          { "key": "A", "status": "bound", "binding": "screenshots.annotate-screenshot" },
-          { "key": "B", "status": "bound", "binding": "applications.browser" },
-          { "key": "C", "status": "bound", "binding": "applications.code-editor" },
-          { "key": "D", "status": "bound", "binding": "applications.launcher" },
-          { "key": "E", "status": "bound", "binding": "applications.file-manager" },
-          { "key": "F", "status": "bound", "binding": "window.fullscreen" },
-          { "key": "G", "status": "bound", "binding": "layout.gaps" },
-          { "key": "H", "status": "bound", "binding": "overlay.cheatsheet" },
-          { "key": "I", "status": "bound", "binding": "applications.control-center" },
-          { "key": "J", "status": "bound", "binding": "window.switcher" },
-          { "key": "K", "status": "bound", "binding": "input.keyboard-layout" },
-          { "key": "L", "status": "bound", "binding": "applications.lock-screen" },
-          { "key": "M", "status": "bound", "binding": "applications.music-player" },
-          { "key": "N", "status": "bound", "binding": "notifications.clear" },
-          { "key": "O", "status": "bound", "binding": "appearance.osd" },
-          { "key": "P", "status": "bound", "binding": "modes.power-profile" },
-          { "key": "Q", "status": "bound", "binding": "window.close" },
-          { "key": "R", "status": "bound", "binding": "applications.run" },
-          { "key": "S", "status": "bound", "binding": "applications.steam" },
-          { "key": "T", "status": "bound", "binding": "applications.settings" },
-          { "key": "U", "status": "bound", "binding": "session.reload" },
-          { "key": "V", "status": "bound", "binding": "applications.video-player" },
-          { "key": "W", "status": "bound", "binding": "window.floating" },
-          { "key": "X", "status": "bound", "binding": "mouse.resize-2" },
-          { "key": "Y", "status": "bound", "binding": "applications.clipboard" },
-          { "key": "Z", "status": "bound", "binding": "modes.zen" }
+          {
+            "key": "A",
+            "status": "bound",
+            "binding": "screenshots.annotate-screenshot"
+          },
+          {
+            "key": "B",
+            "status": "bound",
+            "binding": "applications.browser"
+          },
+          {
+            "key": "C",
+            "status": "bound",
+            "binding": "applications.code-editor"
+          },
+          {
+            "key": "D",
+            "status": "bound",
+            "binding": "applications.launcher"
+          },
+          {
+            "key": "E",
+            "status": "bound",
+            "binding": "applications.file-manager"
+          },
+          {
+            "key": "F",
+            "status": "bound",
+            "binding": "window.fullscreen"
+          },
+          {
+            "key": "G",
+            "status": "bound",
+            "binding": "layout.gaps"
+          },
+          {
+            "key": "H",
+            "status": "bound",
+            "binding": "overlay.cheatsheet"
+          },
+          {
+            "key": "I",
+            "status": "bound",
+            "binding": "applications.control-center"
+          },
+          {
+            "key": "J",
+            "status": "bound",
+            "binding": "window.switcher"
+          },
+          {
+            "key": "K",
+            "status": "bound",
+            "binding": "input.keyboard-layout"
+          },
+          {
+            "key": "L",
+            "status": "bound",
+            "binding": "applications.lock-screen"
+          },
+          {
+            "key": "M",
+            "status": "bound",
+            "binding": "applications.music-player"
+          },
+          {
+            "key": "N",
+            "status": "bound",
+            "binding": "notifications.clear"
+          },
+          {
+            "key": "O",
+            "status": "bound",
+            "binding": "appearance.osd"
+          },
+          {
+            "key": "P",
+            "status": "bound",
+            "binding": "modes.power-profile"
+          },
+          {
+            "key": "Q",
+            "status": "bound",
+            "binding": "window.close"
+          },
+          {
+            "key": "R",
+            "status": "bound",
+            "binding": "applications.run"
+          },
+          {
+            "key": "S",
+            "status": "bound",
+            "binding": "applications.steam"
+          },
+          {
+            "key": "T",
+            "status": "bound",
+            "binding": "applications.settings"
+          },
+          {
+            "key": "U",
+            "status": "bound",
+            "binding": "session.reload"
+          },
+          {
+            "key": "V",
+            "status": "bound",
+            "binding": "applications.video-player"
+          },
+          {
+            "key": "W",
+            "status": "bound",
+            "binding": "window.floating"
+          },
+          {
+            "key": "X",
+            "status": "bound",
+            "binding": "mouse.resize-2"
+          },
+          {
+            "key": "Y",
+            "status": "bound",
+            "binding": "applications.clipboard"
+          },
+          {
+            "key": "Z",
+            "status": "bound",
+            "binding": "modes.zen"
+          }
         ]
       },
       {
-        "mods": ["SUPER", "SHIFT"],
+        "mods": [
+          "SUPER",
+          "SHIFT"
+        ],
         "name": "secondary",
         "purpose": "The second surface for the letter beside it, and it never launches a program. Five of its rows were already the control-centre tab behind an application launcher (audio, Bluetooth, network, notifications, power) and this pass added four more of the twelve tabs the shell declares (calendar, media, monitor, screen time); the rest are the counterpart of a primary action rather than a repeat of one -- force close beside close on Q, the compositor's own fullscreen state beside fullscreen on F, the compositor's cycle beside the shell's switcher on J -- plus the shell's chrome switches (dock, bar reserve, desktop widgets, the lock screen's widgets, theme templates), the glass cycle this repository's own CLI owns, the reload that re-renders before it re-reads on U, and the two keys that stand between a person and something they cannot undo: the session menu on E and the question in front of clearing the clipboard on Y.",
         "free_reason": "This layer is full: twenty-five cells bound and one declared, and the eighteen that were empty got a mechanism rather than a guess. What made filling it defensible is the test the Super layer's third pass applied -- every cell names something this repository can cite, which here means seven verbs out of the shell's own command table at v5.4.1, six of them recorded for the first time in this pass; four control-centre tabs out of the twelve the shell declares; four leaves of the verified hl.dsp tree; three subcommands of scripts this repository already shipped; and one new launcher, scripts/iarch-clipboard.sh, which exists because two of the shell's three clipboard verbs need a step between the key and the verb. The cost is the one the full Super layer already carries: a new counterpart now has to take a key away from one of these instead of landing in an empty cell. A letter whose only candidate was a second spelling of a key that already exists was not filled here, and the eight refusals in the layer below say which mechanism each one names.",
         "cells": [
-          { "key": "A", "status": "bound", "binding": "applications.audio-controls" },
-          { "key": "B", "status": "bound", "binding": "applications.bluetooth-controls" },
-          { "key": "C", "status": "bound", "binding": "applications.calendar-controls" },
-          { "key": "D", "status": "bound", "binding": "appearance.dock" },
-          { "key": "E", "status": "bound", "binding": "session.exit-menu" },
-          { "key": "F", "status": "bound", "binding": "window.fullscreen-state" },
-          { "key": "G", "status": "bound", "binding": "appearance.glass" },
-          { "key": "H", "status": "declared", "binding": "planned.refresh-overlay" },
-          { "key": "I", "status": "bound", "binding": "applications.settings-2" },
-          { "key": "J", "status": "bound", "binding": "window.cycle-next" },
-          { "key": "K", "status": "bound", "binding": "brightness.keyboard-backlight" },
-          { "key": "L", "status": "bound", "binding": "appearance.lockscreen-widgets-edit" },
-          { "key": "M", "status": "bound", "binding": "applications.media-controls" },
-          { "key": "N", "status": "bound", "binding": "applications.notification-center" },
-          { "key": "O", "status": "bound", "binding": "applications.monitor-controls" },
-          { "key": "P", "status": "bound", "binding": "applications.power-controls" },
-          { "key": "Q", "status": "bound", "binding": "window.kill" },
-          { "key": "R", "status": "bound", "binding": "appearance.bar-reserve" },
-          { "key": "S", "status": "bound", "binding": "applications.screen-time" },
-          { "key": "T", "status": "bound", "binding": "appearance.templates" },
-          { "key": "U", "status": "bound", "binding": "session.rerender" },
-          { "key": "V", "status": "bound", "binding": "media.volume-osd" },
-          { "key": "W", "status": "bound", "binding": "applications.network-controls" },
-          { "key": "X", "status": "bound", "binding": "system.release-input-capture" },
-          { "key": "Y", "status": "bound", "binding": "applications.clipboard-clear" },
-          { "key": "Z", "status": "bound", "binding": "appearance.desktop-widgets" }
+          {
+            "key": "A",
+            "status": "bound",
+            "binding": "applications.audio-controls"
+          },
+          {
+            "key": "B",
+            "status": "bound",
+            "binding": "applications.bluetooth-controls"
+          },
+          {
+            "key": "C",
+            "status": "bound",
+            "binding": "applications.calendar-controls"
+          },
+          {
+            "key": "D",
+            "status": "bound",
+            "binding": "appearance.dock"
+          },
+          {
+            "key": "E",
+            "status": "bound",
+            "binding": "session.exit-menu"
+          },
+          {
+            "key": "F",
+            "status": "bound",
+            "binding": "window.fullscreen-state"
+          },
+          {
+            "key": "G",
+            "status": "bound",
+            "binding": "appearance.glass"
+          },
+          {
+            "key": "H",
+            "status": "declared",
+            "binding": "planned.refresh-overlay"
+          },
+          {
+            "key": "I",
+            "status": "bound",
+            "binding": "applications.settings-2"
+          },
+          {
+            "key": "J",
+            "status": "bound",
+            "binding": "window.cycle-next"
+          },
+          {
+            "key": "K",
+            "status": "bound",
+            "binding": "brightness.keyboard-backlight"
+          },
+          {
+            "key": "L",
+            "status": "bound",
+            "binding": "appearance.lockscreen-widgets-edit"
+          },
+          {
+            "key": "M",
+            "status": "bound",
+            "binding": "applications.media-controls"
+          },
+          {
+            "key": "N",
+            "status": "bound",
+            "binding": "applications.notification-center"
+          },
+          {
+            "key": "O",
+            "status": "bound",
+            "binding": "applications.monitor-controls"
+          },
+          {
+            "key": "P",
+            "status": "bound",
+            "binding": "applications.power-controls"
+          },
+          {
+            "key": "Q",
+            "status": "bound",
+            "binding": "window.kill"
+          },
+          {
+            "key": "R",
+            "status": "bound",
+            "binding": "appearance.bar-reserve"
+          },
+          {
+            "key": "S",
+            "status": "bound",
+            "binding": "applications.screen-time"
+          },
+          {
+            "key": "T",
+            "status": "bound",
+            "binding": "appearance.templates"
+          },
+          {
+            "key": "U",
+            "status": "bound",
+            "binding": "session.rerender"
+          },
+          {
+            "key": "V",
+            "status": "bound",
+            "binding": "media.volume-osd"
+          },
+          {
+            "key": "W",
+            "status": "bound",
+            "binding": "applications.network-controls"
+          },
+          {
+            "key": "X",
+            "status": "bound",
+            "binding": "system.release-input-capture"
+          },
+          {
+            "key": "Y",
+            "status": "bound",
+            "binding": "applications.clipboard-clear"
+          },
+          {
+            "key": "Z",
+            "status": "bound",
+            "binding": "appearance.desktop-widgets"
+          }
         ]
       },
       {
-        "mods": ["SUPER", "CTRL"],
+        "mods": [
+          "SUPER",
+          "CTRL"
+        ],
         "name": "tertiary",
         "purpose": "The state of the session rather than a program in it: workspace navigation on the arrows (next, previous, empty) and the special workspace on J, the focused window moved between workspaces on N and P and raised in the stack on U, the two modes this project builds on F and G, appearance on L, T, A and E, the shell's own surfaces on H, Q and V, the notification a person just read on I, the last thing they copied on Y, the escape hatch for a session that is drawing wrong on X, and the one action that puts the machine to sleep on Z. It is also the layer the checker offers when it refuses a plain Ctrl+letter, because no application owns Super+Ctrl -- a global Ctrl+C takes that key from every terminal and editor at once, and this one does not.",
         "free_reason": "No cell in this layer is free any more: twelve were empty, eleven are bound and one is reserved. Every cell that got a mechanism got one this repository can cite -- five verbs out of the shell's command table at v5.4.1, four of them recorded for the first time in this pass; one control-centre tab out of the twelve the shell declares; three leaves of the verified hl.dsp tree; and two subcommands of scripts this repository already shipped -- and no cell got a second key for an action the map already had, which is the rule the eight refusals below are the other half of. SUPER + CTRL + K is the one letter with no bind, and it is reserved rather than free because the keyboard's actions are all spoken for: the layout cycle, the backlight toggle and the two backlight steps are on four other keys, and the two verbs left in that family each take a required value a key cannot honestly carry. A cell that could only repeat one of those is a cell that should say so.",
         "cells": [
-          { "key": "A", "status": "bound", "binding": "appearance.animation" },
-          { "key": "B", "status": "reserved", "reason": "Brightness. The two XF86 keys are where a level belongs and this map now binds them: XF86MonBrightnessUp and XF86MonBrightnessDown run scripts/iarch-brightness.sh, which drives brightnessctl with a --min-value=1 floor so a key the compositor repeats while it is held cannot walk the backlight to black. A letter would be a third spelling of the same step, and an absolute level would need somewhere to remember the last one, which a key has and a compositor does not. brightness-set stays recorded and deliberately not sent: it takes a required value and an optional target, and naming a monitor is something the shell's own IPC cannot enumerate (data/design/noctalia-ipc.json). The keyboard's own backlight is the one brightness this map does put on a letter, at SUPER + SHIFT + K, and it is a toggle rather than a level -- exactly the distinction this cell is making, and the reason the two steps beside it went to the two XF86 keys a keyboard already sends." },
-          { "key": "C", "status": "reserved", "reason": "Caffeine. iarch-focus on saves what caffeine was and puts it back on off, so a key that flips the idle inhibitor underneath a running focus session breaks the restore and leaves the session awake after focus mode ends. Super+Ctrl+F is the switch that owns caffeine, and the toggle is reachable without a key of its own: iarch/cli/iarch_focus.py sends caffeine-enable and caffeine-disable, and the settings application's Home page offers the same switch as a row through its noctalia.caffeine action. What is missing is not a way to reach caffeine but a way to reach it that does not forget what focus mode saved." },
-          { "key": "D", "status": "reserved", "reason": "Do Not Disturb, for the same reason as C: focus mode reads the flag with notification-dnd-status before it changes it and restores what it read, and a blind notification-dnd-toggle would leave the recorded state and the shell's real state disagreeing about who is allowed to interrupt. Notification silence is Super+Ctrl+F." },
-          { "key": "E", "status": "bound", "binding": "appearance.desktop-widgets-edit" },
-          { "key": "F", "status": "bound", "binding": "modes.focus" },
-          { "key": "G", "status": "bound", "binding": "modes.game" },
-          { "key": "H", "status": "bound", "binding": "applications.home-controls" },
-          { "key": "I", "status": "bound", "binding": "notifications.invoke-latest" },
-          { "key": "J", "status": "bound", "binding": "workspace.special" },
-          { "key": "K", "status": "reserved", "reason": "Keyboard. Every keyboard action this map has is already on a key and none of them is here: SUPER + K cycles the layout with keyboard-layout-cycle, SUPER + SHIFT + K turns the backlight on and off with keyboard-backlight-toggle, and the two steps beside that toggle are on XF86KbdBrightnessUp and XF86KbdBrightnessDown, two of the keysyms data/reference/xkb-keysyms-1.7.0.txt pins (at :1352 and :1353) that this map now binds. What is left of the family cannot go on a letter at all. keyboard-backlight-set and keyboard-backlight-osd each take a required value (src/cli/schema_msg.h:545-554 and :535-544), so a key would have to carry a number, and a number a key carried would be a lie about the level the keyboard is actually at -- which is the same reason brightness-osd is not bound and volume-osd and mic-volume-osd are, since those two default to the current value. The compositor's own hl.dsp.layout is not a fourth option either: it is the tiling-layout message and takes one argument, which data/design/noctalia-ipc.json says explicitly at keyboard-layout-cycle and this record used to contradict." },
-          { "key": "L", "status": "bound", "binding": "appearance.night-light" },
-          { "key": "M", "status": "reserved", "reason": "Mute. The media row carries it now: XF86AudioMute and XF86AudioMicMute run scripts/iarch-audio.sh, which toggles with wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle and @DEFAULT_AUDIO_SOURCE@ toggle and so reads the mute state out of WirePlumber rather than remembering it. volume-mute stays recorded and deliberately not sent, because mute is a state of the same mixer the two volume steps change and this project changes both in one place so the switch and the level cannot drift apart (data/design/noctalia-ipc.json). A letter here would be a second mute key on a third mechanism, and the cell stays reserved so the row that exists is the only one. The microphone is not unrepresented for the omission: its level is on SUPER + CTRL + V through mic-volume-osd, which changes nothing, and its mute stays on the key a keyboard already sends." },
-          { "key": "N", "status": "bound", "binding": "move.next" },
-          { "key": "O", "status": "reserved", "reason": "Monitors off. dpms-off is in the verb record and the Power & Idle page offers it as a row a person clicks, but a key is not a click: nothing here has observed a monitor come back on input, and a combination one Super key away from the rest of the map is a screen that goes black by accident. Reserved until the wake path is verified on a session." },
-          { "key": "P", "status": "bound", "binding": "move.previous" },
-          { "key": "Q", "status": "bound", "binding": "system.panel-close" },
-          { "key": "R", "status": "reserved", "reason": "Recovery. Ctrl+Alt+R re-applies the default map and it is the one action that has to survive a configuration that will not load, which is why it is written by hand in .config/hypr/keybind.lua rather than generated. A second spelling of it is a second way to lose a custom map by accident, one Super key closer to the rest of the map. The two escape hatches this map does have answer different failures and neither can lose a customisation: SUPER + SHIFT + X releases an input capture a client did not give back (hl.dsp.release_input_capture) and SUPER + CTRL + X asks the compositor to rebuild what it is already drawing (hl.dsp.force_renderer_reload). Neither one rewrites the map." },
-          { "key": "S", "status": "reserved", "reason": "Screenshots. Print Screen already carries three hyprshot binds -- window, monitor and region -- and the shell's own screenshot-region and screenshot-window verbs are what the settings application's Features page triggers, so the shell's capture is already reachable and a fourth path would mean a second picker and a second answer to where the file went (data/design/noctalia-ipc.json). Reserved rather than left free because this is the first cell anybody reaches for, and what goes there should be written down before the reaching. The pass that filled the other eleven empty cells of this layer re-read the command table and left this one exactly as it found it: annotate (:344), screenshot-annotate (:721) and screenshot-fullscreen (:731) all exist at v5.4.1 and none of the three is bound, for the reason above rather than for want of a verb." },
-          { "key": "T", "status": "bound", "binding": "appearance.theme-mode" },
-          { "key": "U", "status": "bound", "binding": "window.bring-to-top" },
-          { "key": "V", "status": "bound", "binding": "media.mic-volume-osd" },
-          { "key": "W", "status": "bound", "binding": "appearance.wallpaper-next" },
-          { "key": "X", "status": "bound", "binding": "system.renderer-reload" },
-          { "key": "Y", "status": "bound", "binding": "applications.clipboard-show" },
-          { "key": "Z", "status": "bound", "binding": "session.suspend" }
+          {
+            "key": "A",
+            "status": "bound",
+            "binding": "appearance.animation"
+          },
+          {
+            "key": "B",
+            "status": "reserved",
+            "reason": "Brightness. The two XF86 keys are where a level belongs and this map now binds them: XF86MonBrightnessUp and XF86MonBrightnessDown run scripts/iarch-brightness.sh, which drives brightnessctl with a --min-value=1 floor so a key the compositor repeats while it is held cannot walk the backlight to black. A letter would be a third spelling of the same step, and an absolute level would need somewhere to remember the last one, which a key has and a compositor does not. brightness-set stays recorded and deliberately not sent: it takes a required value and an optional target, and naming a monitor is something the shell's own IPC cannot enumerate (data/design/noctalia-ipc.json). The keyboard's own backlight is the one brightness this map does put on a letter, at SUPER + SHIFT + K, and it is a toggle rather than a level -- exactly the distinction this cell is making, and the reason the two steps beside it went to the two XF86 keys a keyboard already sends."
+          },
+          {
+            "key": "C",
+            "status": "reserved",
+            "reason": "Caffeine. iarch-focus on saves what caffeine was and puts it back on off, so a key that flips the idle inhibitor underneath a running focus session breaks the restore and leaves the session awake after focus mode ends. Super+Ctrl+F is the switch that owns caffeine, and the toggle is reachable without a key of its own: iarch/cli/iarch_focus.py sends caffeine-enable and caffeine-disable, and the settings application's Home page offers the same switch as a row through its noctalia.caffeine action. What is missing is not a way to reach caffeine but a way to reach it that does not forget what focus mode saved."
+          },
+          {
+            "key": "D",
+            "status": "reserved",
+            "reason": "Do Not Disturb, for the same reason as C: focus mode reads the flag with notification-dnd-status before it changes it and restores what it read, and a blind notification-dnd-toggle would leave the recorded state and the shell's real state disagreeing about who is allowed to interrupt. Notification silence is Super+Ctrl+F."
+          },
+          {
+            "key": "E",
+            "status": "bound",
+            "binding": "appearance.desktop-widgets-edit"
+          },
+          {
+            "key": "F",
+            "status": "bound",
+            "binding": "modes.focus"
+          },
+          {
+            "key": "G",
+            "status": "bound",
+            "binding": "modes.game"
+          },
+          {
+            "key": "H",
+            "status": "bound",
+            "binding": "applications.home-controls"
+          },
+          {
+            "key": "I",
+            "status": "bound",
+            "binding": "notifications.invoke-latest"
+          },
+          {
+            "key": "J",
+            "status": "bound",
+            "binding": "workspace.special"
+          },
+          {
+            "key": "K",
+            "status": "reserved",
+            "reason": "Keyboard. Every keyboard action this map has is already on a key and none of them is here: SUPER + K cycles the layout with keyboard-layout-cycle, SUPER + SHIFT + K turns the backlight on and off with keyboard-backlight-toggle, and the two steps beside that toggle are on XF86KbdBrightnessUp and XF86KbdBrightnessDown, two of the keysyms data/reference/xkb-keysyms-1.7.0.txt pins (at :1352 and :1353) that this map now binds. What is left of the family cannot go on a letter at all. keyboard-backlight-set and keyboard-backlight-osd each take a required value (src/cli/schema_msg.h:545-554 and :535-544), so a key would have to carry a number, and a number a key carried would be a lie about the level the keyboard is actually at -- which is the same reason brightness-osd is not bound and volume-osd and mic-volume-osd are, since those two default to the current value. The compositor's own hl.dsp.layout is not a fourth option either: it is the tiling-layout message and takes one argument, which data/design/noctalia-ipc.json says explicitly at keyboard-layout-cycle and this record used to contradict."
+          },
+          {
+            "key": "L",
+            "status": "bound",
+            "binding": "appearance.night-light"
+          },
+          {
+            "key": "M",
+            "status": "reserved",
+            "reason": "Mute. The media row carries it now: XF86AudioMute and XF86AudioMicMute run scripts/iarch-audio.sh, which toggles with wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle and @DEFAULT_AUDIO_SOURCE@ toggle and so reads the mute state out of WirePlumber rather than remembering it. volume-mute stays recorded and deliberately not sent, because mute is a state of the same mixer the two volume steps change and this project changes both in one place so the switch and the level cannot drift apart (data/design/noctalia-ipc.json). A letter here would be a second mute key on a third mechanism, and the cell stays reserved so the row that exists is the only one. The microphone is not unrepresented for the omission: its level is on SUPER + CTRL + V through mic-volume-osd, which changes nothing, and its mute stays on the key a keyboard already sends."
+          },
+          {
+            "key": "N",
+            "status": "bound",
+            "binding": "move.next"
+          },
+          {
+            "key": "O",
+            "status": "reserved",
+            "reason": "Monitors off. dpms-off is in the verb record and the Power & Idle page offers it as a row a person clicks, but a key is not a click: nothing here has observed a monitor come back on input, and a combination one Super key away from the rest of the map is a screen that goes black by accident. Reserved until the wake path is verified on a session."
+          },
+          {
+            "key": "P",
+            "status": "bound",
+            "binding": "move.previous"
+          },
+          {
+            "key": "Q",
+            "status": "bound",
+            "binding": "system.panel-close"
+          },
+          {
+            "key": "R",
+            "status": "reserved",
+            "reason": "Recovery. Ctrl+Alt+R re-applies the default map and it is the one action that has to survive a configuration that will not load, which is why it is written by hand in .config/hypr/keybind.lua rather than generated. A second spelling of it is a second way to lose a custom map by accident, one Super key closer to the rest of the map. The two escape hatches this map does have answer different failures and neither can lose a customisation: SUPER + SHIFT + X releases an input capture a client did not give back (hl.dsp.release_input_capture) and SUPER + CTRL + X asks the compositor to rebuild what it is already drawing (hl.dsp.force_renderer_reload). Neither one rewrites the map."
+          },
+          {
+            "key": "S",
+            "status": "reserved",
+            "reason": "Screenshots. Print Screen already carries three hyprshot binds -- window, monitor and region -- and the shell's own screenshot-region and screenshot-window verbs are what the settings application's Features page triggers, so the shell's capture is already reachable and a fourth path would mean a second picker and a second answer to where the file went (data/design/noctalia-ipc.json). Reserved rather than left free because this is the first cell anybody reaches for, and what goes there should be written down before the reaching. The pass that filled the other eleven empty cells of this layer re-read the command table and left this one exactly as it found it: annotate (:344), screenshot-annotate (:721) and screenshot-fullscreen (:731) all exist at v5.4.1 and none of the three is bound, for the reason above rather than for want of a verb."
+          },
+          {
+            "key": "T",
+            "status": "bound",
+            "binding": "appearance.theme-mode"
+          },
+          {
+            "key": "U",
+            "status": "bound",
+            "binding": "window.bring-to-top"
+          },
+          {
+            "key": "V",
+            "status": "bound",
+            "binding": "media.mic-volume-osd"
+          },
+          {
+            "key": "W",
+            "status": "bound",
+            "binding": "appearance.wallpaper-next"
+          },
+          {
+            "key": "X",
+            "status": "bound",
+            "binding": "system.renderer-reload"
+          },
+          {
+            "key": "Y",
+            "status": "bound",
+            "binding": "applications.clipboard-show"
+          },
+          {
+            "key": "Z",
+            "status": "bound",
+            "binding": "session.suspend"
+          }
         ]
       }
     ]

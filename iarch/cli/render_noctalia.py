@@ -224,7 +224,7 @@ PROFILE: Dict[str, Any] = OrderedDict(
     control_center=OrderedDict(
         sidebar="full", sidebar_section="compact", width=700,
         show_shortcut_labels=True, show_session_button=True,
-        circular_avatar=True, show_avatar_border=True,
+        show_avatar_border=True,
         # Every tab stays reachable. A hidden tab also drops out of keyboard
         # navigation and out of the launcher's Panels provider, so hiding one is a
         # person's choice rather than a default this project should pick.
@@ -426,6 +426,12 @@ def shell_section(tokens: Dict[str, Any], intensity: Dict[str, Any]) -> Dict[str
         settings_expand_all_groups=PROFILE["settings_expand_all_groups"],
         clipboard_enabled=PROFILE["clipboard_enabled"],
         clipboard_confirm_clear_history=PROFILE["clipboard_confirm_clear_history"],
+        # Noctalia v5.5.0 moved this key out of [control_center]; on a newer shell
+        # the old entry is migrated on load and every load prints a legacy-setting
+        # warning pointing at this file. It belongs to [shell] now, and the record
+        # in data/design/noctalia.json says so -- the renderer refuses a key the
+        # record does not list, which is what caught the move.
+        circular_avatar=True,
     )
     section["animation"] = OrderedDict(
         # The intensity is the coarse motion switch, and it is repository state

@@ -552,6 +552,58 @@ class ShippedRecord(unittest.TestCase):
         self.assertFalse(payload["applications.terminal"]["static"])
 
 
+class EveryDispatcherIsCalledWithArgumentsItAccepts(unittest.TestCase):
+    """The argument shape of the two dispatchers that have a required one.
+
+    ``hl.bind`` takes a dispatcher *object*: ``hlWindowFullscreenState`` returns a
+    closure only after reading its table, and returns ``configError(...)`` -- a
+    non-dispatcher -- when it cannot. So a bind whose dispatcher is called wrongly is
+    reported twice on a session, once for the dispatcher and once for the bind, and the
+    key silently does nothing. That is exactly what happened to
+    ``window.fullscreen-state`` with ``hl.dsp.window.fullscreen_state()``.
+
+    What is asserted is the shape read out of Hyprland v0.57.2, not a snapshot:
+    ``fullscreen_state`` requires both ``internal`` and ``client``
+    (``LuaBindingsDispatchers.cpp``, ``hlWindowFullscreenState``), and its two numbers
+    are ``Fullscreen::eFullscreenMode`` -- 0 none, 1 maximized, 2 fullscreen
+    (``src/managers/fullscreen/FullscreenTypes.hpp``).
+    """
+
+    REQUIRED_TABLES = {"hl.dsp.window.fullscreen_state": ("internal", "client")}
+    MODE_MAX = 2  # eFullscreenMode has three members; 2 is the largest legal value
+
+    @classmethod
+    def setUpClass(cls):
+        cls.bindings = kb.merge(kb.default_record(kb.ROOT), {})
+
+    def test_every_required_table_dispatcher_is_given_its_fields(self):
+        for binding in self.bindings:
+            action = binding.get("action") or {}
+            dispatcher = action.get("dispatcher")
+            required = self.REQUIRED_TABLES.get(dispatcher)
+            if required is None:
+                continue
+            with self.subTest(id=binding["id"]):
+                args = action.get("args")
+                self.assertIsInstance(args, dict,
+                                      f"{dispatcher} takes a table; a bare call is refused "
+                                      f"and the bind then has no dispatcher")
+                for field in required:
+                    self.assertIn(field, args, f"{dispatcher} requires `{field}`")
+                    value = args[field]
+                    self.assertIsInstance(value, int,
+                                          f"{dispatcher}.{field} is an eFullscreenMode number")
+                    self.assertGreaterEqual(value, 0)
+                    self.assertLessEqual(value, self.MODE_MAX)
+
+    def test_the_shipped_lua_never_calls_a_table_dispatcher_with_nothing(self):
+        lua = (kb.ROOT / ".config" / "hypr" / "generated" / "keybinds.lua").read_text()
+        for dispatcher in self.REQUIRED_TABLES:
+            with self.subTest(dispatcher=dispatcher):
+                self.assertNotIn(f"{dispatcher}()", lua,
+                                 f"{dispatcher} refuses a bare call; it needs a table")
+
+
 class ConfirmationRule(unittest.TestCase):
     """Nothing that ends a session or the machine goes on a key without a menu.
 

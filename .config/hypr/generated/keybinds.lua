@@ -40,7 +40,7 @@ hl.bind("SUPER + CTRL + Y", hl.dsp.exec_cmd("iarch-clipboard show"), { descripti
 hl.bind("SUPER + Q", hl.dsp.window.close(), { description = "Close window" })
 hl.bind("SUPER + W", hl.dsp.window.float({ action = "toggle" }), { description = "Toggle floating" })
 hl.bind("SUPER + F", hl.dsp.window.fullscreen(), { description = "Toggle fullscreen" })
-hl.bind("SUPER + SHIFT + F", hl.dsp.window.fullscreen_state(), { description = "Fullscreen, keeping the bar" })
+hl.bind("SUPER + SHIFT + F", hl.dsp.window.fullscreen_state({ internal = 1, client = 2, action = "set" }), { description = "Fullscreen, keeping the bar" })
 hl.bind("SUPER + SHIFT + Q", hl.dsp.window.kill(), { description = "Force close the focused window" })
 hl.bind("SUPER + CTRL + U", hl.dsp.window.bring_to_top(), { description = "Raise the focused window" })
 

@@ -21,6 +21,7 @@ Outputs
 from __future__ import annotations
 
 import json
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -160,3 +161,44 @@ class TheGeneratedModuleSaysWhatItMeans(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TheCallShapeIsTheOneHyprlandAccepts(unittest.TestCase):
+    """One table, with `name` inside it -- not a name followed by a table.
+
+    ``hlLayerRule`` in Hyprland v0.57.2's ``LuaBindingsConfigRules.cpp`` opens with
+
+        if (!lua_istable(L, 1)) { self->addError("hl.layer_rule: argument must be a table"); return 0; }
+
+    and then reads ``name``, ``enabled`` and ``match`` out of that table. The generator
+    emitted ``hl.layer_rule("iarch-ishell-bar", {...})`` for a release: a string first
+    argument, refused four times on a session, every rule dropped, and every surface
+    left without its frost. Every test passed, because the file was valid Lua and the
+    effects were the right effects. This class asserts the argument, not the syntax.
+    """
+
+    def render(self):
+        return gen.render(PACK, SURFACES, EFFECTS, 'data/themes/dynamic-reference/hypr.json')
+
+    def test_no_call_passes_a_positional_name(self):
+        text = self.render()
+        self.assertNotIn('hl.layer_rule("', text,
+                         'hlLayerRule refuses a string first argument: "argument must be a table"')
+        self.assertNotIn("hl.layer_rule('", text)
+
+    def test_every_call_opens_a_table_and_puts_the_name_inside_it(self):
+        text = self.render()
+        opens = text.count('hl.layer_rule({')
+        self.assertEqual(len(PACK['layer_rules']), opens,
+                         'one table argument per rule, and no separate name argument')
+        self.assertEqual(opens, len(re.findall(r'^\s+name = ', text, re.M)),
+                         'every rule needs exactly one `name =` field inside its table')
+
+    def test_the_shipped_module_has_the_same_shape(self):
+        shipped = ROOT / '.config' / 'hypr' / 'generated' / 'layer_rules.lua'
+        if not shipped.is_file():
+            self.skipTest('the generated module is not in this checkout')
+        text = shipped.read_text(encoding='utf-8')
+        self.assertNotIn('hl.layer_rule("', text)
+        self.assertEqual(text.count('hl.layer_rule({'),
+                         len(re.findall(r'^\s+name = ', text, re.M)))
