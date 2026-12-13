@@ -9,11 +9,11 @@ from a record, and a renderer refuses a name the record does not carry.
 Each box is ticked only after the work is built, tested and committed. If this file
 says a box is empty, that task has not been started.
 
-- [ ] **Task 1 — Visual language.** `docs/UI-DIRECTION.md` states the visual language
+- [x] **Task 1 — Visual language.** `docs/UI-DIRECTION.md` states the visual language
       (layered glass, soft shadows, the 8 px grid, radius tiers, type scale, accent
       gradients, icon badges, density modes) and `data/design/ui-tokens.json` carries
       every number it states, with a schema. Every later task draws from those tokens.
-- [ ] **Task 2 — Own icon system.** An open-licensed SVG set vendored as
+- [x] **Task 2 — Own icon system.** An open-licensed SVG set vendored as
       `iarch-<name>-symbolic.svg`, licence verified and recorded in
       `THIRD_PARTY_NOTICES.md`, registered through a `Gtk.IconTheme` search path with a
       fallback chain; every sidebar item, page header, row and button carries an icon;
