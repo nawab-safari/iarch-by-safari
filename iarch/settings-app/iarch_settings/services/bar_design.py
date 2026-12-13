@@ -355,23 +355,28 @@ class Undo:
         return self.remaining(now) <= 0.0
 
 
-def last_undo() -> Optional[Undo]:
+def last_undo(clock: Optional[Any] = None) -> Optional[Undo]:
     """The change that can still be undone, or ``None`` when the window has none.
 
     A change whose ten seconds have passed is reported as none rather than as an expired
     undo: a button that says Undo and then refuses is worse than a button that is not there.
+
+    :param clock: the reading to judge the ten seconds against, injectable for the same
+        reason :func:`apply_preset` takes one: a test that applies with a fake clock and
+        judges with the real one is asking two different questions about one moment.
     """
     if not _UNDO:
         return None
     undo_state = Undo(_UNDO["preset"], _UNDO["before"], _UNDO["written"], _UNDO["at"],
                       _UNDO.get("root"))
-    return None if undo_state.expired() else undo_state
+    now = (clock or time.monotonic)()
+    return None if undo_state.expired(now) else undo_state
 
 
 def undo(root: Optional[Path] = None, *, send: Optional[Any] = None,
          clock: Optional[Any] = None) -> runner.Outcome:
     """Write the previous values back, and answer with what was restored."""
-    undo_state = last_undo()
+    undo_state = last_undo(clock)
     if undo_state is None:
         return runner.Outcome([runner.NOCTALIA_BIN, "msg", "config-set"], runner.FAILED,
                               reason=f"there is nothing to undo; a change stays undoable "

@@ -363,7 +363,10 @@ class TestApplyAndUndo(unittest.TestCase):
                                     clock=lambda: 1000.0)
         finally:
             noctalia.config_get = original  # type: ignore
-        self.assertIsNone(bar_design.last_undo())
+        # The same clock on both sides: applying at 1000 and judging at 1011 is one
+        # question about one moment, where judging with the real clock would compare a
+        # fake origin against a real one and call a ten-second undo ancient.
+        self.assertIsNone(bar_design.last_undo(clock=lambda: 1011.0))
 
     def test_undo_with_nothing_to_undo_says_so(self):
         outcome = bar_design.undo(send=lambda key, value: True)
