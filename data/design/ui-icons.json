@@ -455,6 +455,14 @@
     "grip-vertical-symbolic": {
       "icon": "grip-vertical",
       "why": "grip-vertical-symbolic is the name the interface asks for; the vendored set draws it so the glyph arrives from assets/icons rather than from whichever theme the session runs."
+    },
+    "input-mouse-symbolic": {
+      "icon": "mouse-pointer",
+      "why": "input-mouse-symbolic is the name the interface asks for; the vendored set draws it so the glyph arrives from assets/icons rather than from whichever theme the session runs."
+    },
+    "swatch-book-symbolic": {
+      "icon": "swatch-book",
+      "why": "swatch-book-symbolic is the name the interface asks for; the vendored set draws it so the glyph arrives from assets/icons rather than from whichever theme the session runs."
     }
   },
   "icons": {
@@ -3368,6 +3376,22 @@
         {
           "kind": "path",
           "d": "M3 18h.01"
+        }
+      ]
+    },
+    "mouse-pointer": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/mouse-pointer",
+      "used_for": "The cursor row: the pointer theme and size",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M12.586 12.586 19 19"
+        },
+        {
+          "kind": "path",
+          "d": "M3.688 3.037a.497.497 0 0 0-.651.651l6.5 15.999a.501.501 0 0 0 .947-.062l1.569-6.083a2 2 0 0 1 1.448-1.479l6.124-1.579a.5.5 0 0 0 .063-.947z"
         }
       ]
     }

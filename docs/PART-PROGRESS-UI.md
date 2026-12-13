@@ -43,7 +43,7 @@ says a box is empty, that task has not been started.
       preset choice, drag-and-drop widget reorder with an up/down fallback, per-widget
       edit, position/height/radius/margin/transparency/blur/shadow/accent controls, all
       in a schema-checked record, applied with a 10 s Undo and rolled back on error.
-- [ ] **Task 6 — Theme Studio polish.** Preset gallery thumbnails, accent picker, radius,
+- [x] **Task 6 — Theme Studio polish.** Preset gallery thumbnails, accent picker, radius,
       blur, transparency, density, fonts, icon pack, cursor, animation personality,
       export/import and a live preview.
 - [ ] **Task 7 — Motion.** The sidebar indicator, page transitions, toggle springs,

@@ -1049,7 +1049,7 @@
       "list-add-symbolic": "add a row",
       "list-remove-symbolic": "remove a row",
       "edit-copy-symbolic": "copy a value",
-      "object-select-symbolic": "applied, current, saved",
+      "object-select-symbolic": "Something chosen: a finished tour, an applied change",
       "go-next-symbolic": "open a sub-page",
       "open-menu-symbolic": "a row's overflow menu",
       "view-refresh-symbolic": "re-read what the session reports",
@@ -1133,7 +1133,9 @@
       "layout-panel-top-symbolic": "Bar Designer page",
       "sliders-horizontal-symbolic": "A geometry option: height, radius, margins, transparency",
       "grip-vertical-symbolic": "A widget being arranged, and the handle a drag starts from",
-      "edit-undo-symbolic": "Undo: the ten-second rollback after a bar change"
+      "edit-undo-symbolic": "Undo: the ten-second rollback after a bar change",
+      "swatch-book-symbolic": "The Appearance page, the theme gallery and the accent picker",
+      "input-mouse-symbolic": "The cursor row: the pointer theme and size"
     }
   },
   "licenses": {

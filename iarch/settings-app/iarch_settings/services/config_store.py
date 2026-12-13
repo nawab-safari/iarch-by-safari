@@ -639,3 +639,101 @@ class Store:
         self.load()
         if json.dumps(self.data, sort_keys=True) != before:
             self.notify()
+
+# ---------------------------------------------------------------- a look, exported
+#
+# Part UI's Theme Studio exports and imports *the look*: the three blocks a preset and a
+# person's choices together produce. It is deliberately not the whole settings file. The
+# window's size, the last page, the startup list and the monitor layout are facts about
+# this machine, and copying them to another one would be copying a desk rather than a
+# design.
+#
+# Export writes one JSON object to ``~/.config/iarch/look.json``. Import reads that file,
+# validates it against the settings schema, and applies only the three blocks it names --
+# through the store, so the merge is the store's own rule and a backup of the file exists
+# before the write.
+
+#: The blocks a look is made of, in the order they are written.
+LOOK_BLOCKS = ("theme", "appearance", "animation")
+
+#: Where an exported look lives, under the configuration directory.
+LOOK_NAME = "look.json"
+
+
+def look_path(env: Optional[Mapping[str, str]] = None) -> Path:
+    """The file an exported look is written to."""
+    return paths.config_dir(env) / LOOK_NAME
+
+
+def look(store: Store) -> Dict[str, Any]:
+    """The three blocks of a store's document, as the object an export writes."""
+    found: Dict[str, Any] = {}
+    for block in LOOK_BLOCKS:
+        value = store.data.get(block)
+        if isinstance(value, Mapping):
+            found[block] = dict(value)
+    return found
+
+
+def export_theme(store: Optional[Store] = None,
+                 env: Optional[Mapping[str, str]] = None) -> Path:
+    """Write the look to :func:`look_path`, answering the path it wrote.
+
+    Atomic: the file is written beside its destination and renamed, which is the same rule
+    the store uses, so an interrupted export leaves the previous look rather than a
+    half-written one.
+    """
+    state = store if store is not None else Store(env=env)
+    if store is None:
+        state.load()
+    payload = {"_copyright": "iArch by Safari: an exported look, not a settings file.",
+               "version": 1, "look": look(state)}
+    destination = look_path(env)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    temporary = destination.with_suffix(destination.suffix + f".{os.getpid()}.tmp")
+    temporary.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(destination)
+    return destination
+
+
+def import_theme(store: Optional[Store] = None,
+                 env: Optional[Mapping[str, str]] = None) -> Tuple[str, ...]:
+    """Read an exported look and apply its three blocks, answering the blocks changed.
+
+    Three refusals, each with a different reason: a missing file (nothing to import), a
+    file that is not JSON (not a look), and a block the settings schema rejects (a look
+    from a newer version, or one somebody edited into an invalid value). The third is the
+    one that matters: writing an invalid block would leave the file the window cannot
+    read, and the schema is the same one the store validates against.
+    """
+    source = look_path(env)
+    if not source.is_file():
+        return ()
+    try:
+        payload = json.loads(source.read_text(encoding="utf-8"))
+    except ValueError as exc:
+        raise ConfigStoreError(f"{source} is not readable JSON: {exc}") from exc
+    blocks = payload.get("look") if isinstance(payload, Mapping) else None
+    if not isinstance(blocks, Mapping):
+        raise ConfigStoreError(f"{source} carries no look block, so there is nothing to read")
+    state = store if store is not None else Store(env=env)
+    if store is None:
+        state.load()
+    changed: List[str] = []
+    for block in LOOK_BLOCKS:
+        value = blocks.get(block)
+        if not isinstance(value, Mapping):
+            continue
+        candidate = json.loads(json.dumps(state.data))
+        candidate[block] = dict(value)
+        problems = validation_problems(candidate)
+        if problems:
+            raise ConfigStoreError(
+                f"the exported {block} block is refused by the schema: "
+                + "; ".join(problems[:3]))
+        for key, entry in value.items():
+            state.set(f"{block}.{key}", entry, save=False)
+        changed.append(block)
+    if changed:
+        state.save()
+    return tuple(changed)

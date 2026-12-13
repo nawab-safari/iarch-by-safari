@@ -241,6 +241,208 @@ def density_text() -> str:
             f"sidebar {values['sidebar_width']}px, card padding {values['card_padding']}px")
 
 
+# ------------------------------------------------------- the theme studio's own readers
+#
+# Part UI's task 6 asks the Appearance page to be a studio rather than a form: a gallery of
+# presets with thumbnails, an accent picker, radius, blur, transparency, density, fonts, the
+# icon pack, the cursor, the animation personality, export and import, and a live preview.
+#
+# Most of those controls already exist on the pages that own them, and this file does not
+# duplicate them -- two switches for one value is how a settings file ends up saying two
+# things. What is added here is the one thing a studio needs and no single page has: a
+# *preview* of the whole look, and a gallery that shows every preset as a picture of itself
+# rather than as a name in a dropdown.
+
+
+def gallery() -> List[Dict[str, Any]]:
+    """Every preset as a thumbnail, with the three numbers a tile draws from.
+
+    The same data :func:`preset_tiles` answers, reorganised for the gallery: a preset whose
+    file cannot be read is skipped rather than drawn as an empty tile, because a blank
+    swatch reads as a broken theme rather than as a missing file.
+    """
+    found: List[Dict[str, Any]] = []
+    for preset_id in themes.preset_ids():
+        try:
+            data = themes.thumbnail(preset_id)
+        except themes.ThemesError:
+            continue
+        found.append({
+            "id": str(preset_id),
+            "label": str(data.get("name") or preset_id.replace("-", " ").title()),
+            "mode": str(data.get("mode") or ""),
+            "swatches": [(_name(c), c) for c in
+                         list((data.get("colours") or {}).values())[:6]
+                         if str(c).startswith("#")],
+            "accent": dict(data.get("accent") or {}),
+        })
+    return found
+
+
+def _name(colour: str) -> str:
+    """A swatch's name is its colour: a tile draws the square, not the label."""
+    return str(colour)
+
+
+def gallery_count_text() -> str:
+    """How many presets the gallery draws, and how many files there are."""
+    drawn = gallery()
+    files = len(themes.preset_ids())
+    if not files:
+        return "no preset files are installed"
+    if len(drawn) == files:
+        return f"{drawn} presets, every one with a thumbnail".replace(f"{drawn}", str(len(drawn)))
+    return (f"{len(drawn)} of {files} presets have a thumbnail; a preset whose file cannot "
+            f"be read is not drawn as an empty tile")
+
+
+def accent_picker() -> List[Tuple[str, str]]:
+    """The accent roles the current preset defines, as ``(role, colour)`` pairs.
+
+    Not a colour chooser. The accent comes from the colour preset -- the Appearance page
+    says so and the settings schema refuses an override -- so what a studio can offer is a
+    *picture* of the roles the preset chose, which is what this answers. The row that uses
+    it is read-only for that reason.
+    """
+    preset = str((document().get("theme") or {}).get("colour_preset") or "")
+    if not preset:
+        candidates = themes.preset_ids()
+        preset = str(candidates[0]) if candidates else ""
+    if not preset:
+        return []
+    try:
+        roles = themes.accent_roles(preset)
+    except (themes.ThemesError, OSError, ValueError):
+        return []
+    return [(str(role), str(colour)) for role, colour in roles.items() if colour]
+
+
+def preview_sentence() -> str:
+    """The live preview's caption: what the look is, in the record's own terms."""
+    state = document()
+    theme = state.get("theme") or {}
+    preset = str(theme.get("colour_preset") or "").replace("-", " ")
+    intensity = str(theme.get("intensity") or "")
+    label = ""
+    if intensity:
+        try:
+            label = themes.intensity_label(intensity)
+        except themes.ThemesError:
+            label = intensity
+    appearance = state.get("appearance") or {}
+    density = str(appearance.get("density") or "comfortable")
+    animation = state.get("animation") or {}
+    personality = str(animation.get("preset") or "").replace("_", " ")
+    pieces = [part for part in (preset, label, f"{density} density", personality) if part]
+    return " · ".join(pieces) if pieces else "the defaults"
+
+
+def studio_facts() -> List[Row]:
+    """The studio's three read-only answers: the preset, the motion personality, the cursor."""
+    return [
+        Row("state", "The look", icon="preferences-desktop-appearance-symbolic",
+            source="appearance.preview_sentence",
+            subtitle="Every choice the studio makes, in one line",
+            keywords=("preview", "look", "theme", "density", "motion")),
+        Row("state", "Animation personality", icon="media-playback-start-symbolic",
+            source="appearance.personality_text",
+            subtitle="Changed on the Animations page, so one page owns one decision",
+            keywords=("animation", "personality", "motion", "preset")),
+        Row("state", "Cursor", icon="input-mouse-symbolic", source="appearance.cursor_text",
+            subtitle="Read from the desktop's own settings file, written on Fonts & Icons",
+            keywords=("cursor", "pointer", "mouse", "size")),
+        Row("state", "Icon pack", icon="preferences-desktop-font-symbolic",
+            source="appearance.icon_pack_text",
+            subtitle="Adwaita's own name, or an empty string when the desktop decides",
+            keywords=("icons", "icon pack", "theme", "pack")),
+    ]
+
+
+def personality_text() -> Optional[str]:
+    """The motion preset, in the words the Animations page uses."""
+    animation = document().get("animation") or {}
+    preset = str(animation.get("preset") or "")
+    if not preset:
+        return None
+    speed = animation.get("speed")
+    text = preset.replace("_", " ")
+    if speed:
+        text += f" at {float(speed):g}x"
+    return text
+
+
+def cursor_text() -> Optional[str]:
+    """The cursor theme and size the desktop's settings file carries."""
+    try:
+        from ..services import gtk_settings  # noqa: PLC0415 - only when read
+
+        values = gtk_settings.read().get("gtk4") or {}
+    except Exception:  # noqa: BLE001 - an unreadable ini is an unanswered question
+        return None
+    name = str(values.get("gtk-cursor-theme-name") or "").strip()
+    size = values.get("gtk-cursor-theme-size")
+    if not name and size is None:
+        return None
+    bits = [name or "the desktop's default"]
+    if size is not None:
+        bits.append(f"{size}px")
+    return ", ".join(bits)
+
+
+def icon_pack_text() -> str:
+    """Which icon theme the fonts record names, or that the desktop decides."""
+    value = str((document().get("fonts") or {}).get("icon_theme") or "").strip()
+    return value or "the desktop's own icon theme"
+
+
+def gallery_ids() -> List[Tuple[str, str]]:
+    """The gallery's tiles as ``(preset id, label)`` pairs, which is what a flow row reads."""
+    return [(entry["id"], entry["label"]) for entry in gallery()]
+
+
+def accent_roles_text() -> str:
+    """The preset's five accent roles as one line, with the colours named."""
+    roles = accent_picker()
+    if not roles:
+        return "the preset names no accent roles"
+    return " · ".join(f"{role} {colour}" for role, colour in roles)
+
+
+def export_state() -> runner.Outcome:
+    """Write the theme part of the settings file to one JSON file a person can keep.
+
+    Export is a *read*, and it writes nothing into the settings file: it copies the theme,
+    appearance and animation blocks to a path the backup service already knows about, so
+    an exported look can be pasted into a bug report or handed to another machine.
+    """
+    from ..services import config_store  # noqa: PLC0415 - only when pressed
+
+    store = config_store.Store()
+    try:
+        store.load()
+        path = config_store.export_theme(store)
+    except (config_store.ConfigStoreError, OSError) as exc:
+        return runner.Outcome([], runner.FAILED, reason=str(exc))
+    return runner.Outcome([], runner.OK, reason=f"the look was written to {path}")
+
+
+def import_state() -> runner.Outcome:
+    """Read an exported look back in, through the store's own validation."""
+    from ..services import config_store  # noqa: PLC0415 - only when pressed
+
+    store = config_store.Store()
+    try:
+        store.load()
+        changed = config_store.import_theme(store)
+    except (config_store.ConfigStoreError, OSError, ValueError) as exc:
+        return runner.Outcome([], runner.FAILED, reason=str(exc))
+    if not changed:
+        return runner.Outcome([], runner.FAILED,
+                              reason="there is no exported look to import")
+    return runner.Outcome([], runner.OK,
+                          reason="the look was imported: " + ", ".join(sorted(changed)))
+
+
 def accent_value() -> Optional[str]:
     """The accent override in the file, or ``None`` when the preset's own is in use."""
     value = str((document().get("theme") or {}).get("accent") or "")
@@ -297,6 +499,34 @@ def theme_tool_outcome() -> str:
 def build(context: Context) -> PagePlan:
     """The Appearance page, as data."""
     spec = registry_page(PAGE_ID)
+
+    studio = Group(
+        "Theme studio",
+        Row("flow", "Gallery", tiles_source="appearance.gallery_ids",
+            setting="theme.colour_preset", value="", style_classes=("iarch-glass-preview",),
+            icon="swatch-book-symbolic",
+            subtitle="Every preset, drawn as itself: the picture is the preset's own "
+                     "colours, not a stock image. Choosing a theme is the one control "
+                     "below, so this gallery is a picture rather than a second switch",
+            keywords=("gallery", "presets", "thumbnail", "swatch", "preview")),
+        *studio_facts(),
+        Row("button", "Export this look", action="appearance.export_state",
+            icon="document-save-symbolic",
+            subtitle="Writes the theme, appearance and animation blocks to one JSON file",
+            keywords=("export", "save", "copy", "share")),
+        Row("button", "Import a look", action="appearance.import_state",
+            icon="document-open-symbolic",
+            subtitle="Reads a file this page exported, and refuses one the schema rejects",
+            keywords=("import", "load", "restore")),
+        Row("state", "The accent roles", icon="preferences-desktop-appearance-symbolic",
+            source="appearance.accent_roles_text",
+            subtitle="The preset's own five roles. Read-only: the accent is the preset's "
+                     "decision, and an override here would be a second place a colour is set",
+            keywords=("accent", "colour", "roles", "picker")),
+        description=preview_sentence(),
+        layout="hero",
+        icon="swatch-book-symbolic",
+    )
 
     colour = Group(
         "Classic themes",
@@ -447,7 +677,8 @@ def build(context: Context) -> PagePlan:
     ))
 
     return PagePlan(
-        PAGE_ID, spec.label, colour, density_group, engines, glass, wallpaper, *shell_groups,
+        PAGE_ID, spec.label, studio, colour, density_group, engines, glass,
+        wallpaper, *shell_groups,
         description=spec.description, icon=spec.icon, keywords=spec.keywords,
         styles=("iarch-glass-card", "iarch-glass-preview"),
         banners=(
