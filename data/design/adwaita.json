@@ -1135,7 +1135,8 @@
       "grip-vertical-symbolic": "A widget being arranged, and the handle a drag starts from",
       "edit-undo-symbolic": "Undo: the ten-second rollback after a bar change",
       "swatch-book-symbolic": "The Appearance page, the theme gallery and the accent picker",
-      "input-mouse-symbolic": "The cursor row: the pointer theme and size"
+      "input-mouse-symbolic": "The cursor row: the pointer theme and size",
+      "preferences-desktop-accessibility-symbolic": "Reduce motion: the switch that sets every duration to zero"
     }
   },
   "licenses": {

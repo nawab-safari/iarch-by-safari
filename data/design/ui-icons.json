@@ -463,6 +463,10 @@
     "swatch-book-symbolic": {
       "icon": "swatch-book",
       "why": "swatch-book-symbolic is the name the interface asks for; the vendored set draws it so the glyph arrives from assets/icons rather than from whichever theme the session runs."
+    },
+    "preferences-desktop-accessibility-symbolic": {
+      "icon": "accessibility",
+      "why": "preferences-desktop-accessibility-symbolic is the name the interface asks for; the vendored set draws it so the glyph arrives from assets/icons rather than from whichever theme the session runs."
     }
   },
   "icons": {
@@ -3392,6 +3396,36 @@
         {
           "kind": "path",
           "d": "M3.688 3.037a.497.497 0 0 0-.651.651l6.5 15.999a.501.501 0 0 0 .947-.062l1.569-6.083a2 2 0 0 1 1.448-1.479l6.124-1.579a.5.5 0 0 0 .063-.947z"
+        }
+      ]
+    },
+    "accessibility": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/accessibility",
+      "used_for": "Reduce motion: the switch that sets every duration to zero",
+      "shapes": [
+        {
+          "kind": "circle",
+          "cx": 16,
+          "cy": 4,
+          "r": 1
+        },
+        {
+          "kind": "path",
+          "d": "m18 19 1-7-6 1"
+        },
+        {
+          "kind": "path",
+          "d": "m5 8 3-3 5.5 3-2.36 3.5"
+        },
+        {
+          "kind": "path",
+          "d": "M4.24 14.5a5 5 0 0 0 6.88 6"
+        },
+        {
+          "kind": "path",
+          "d": "M13.76 17.5a5 5 0 0 0-6.88-6"
         }
       ]
     }

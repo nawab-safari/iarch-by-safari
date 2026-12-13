@@ -47,7 +47,7 @@ from ..gtkenv import Adw, Gdk, Gio, GLib, Gtk
 from ..pages import DEFAULT_PAGE, PAGES
 from ..pages import build as build_page
 from ..pages.plan import RESPONSE_CANCEL, RESPONSE_CONFIRM, Context
-from ..services import config_store, design, gtk_settings, themes
+from ..services import config_store, design, gtk_settings, motion, themes
 from . import Renderer
 from .search import highlight_for as _highlight_for, search_entries as _index
 from .search_panel import SearchPanel
@@ -288,7 +288,43 @@ class Window:
             if first is None:
                 first = button
             column.append(button)
+        # The moving indicator: one stripe for the whole column, placed when the first row
+        # has a height. It is one widget rather than one per row because a stripe that
+        # blinks on and off per row is a second thing to animate; one that slides is the
+        # brief's "animated active indicator".
+        self.indicator = Gtk.Box()
+        self.renderer.add_classes(self.indicator, (NAV_INDICATOR_CLASS,))
+        column.append(self.indicator)
+        self.sidebar_rows = [self.buttons[spec.id] for spec in PAGES]
         return column
+
+    def place_indicator(self) -> bool:
+        """Put the stripe beside the selected row, from the rows' measured geometry.
+
+        Two readings and one decision. The *geometry* is each row's allocation in the
+        sidebar's coordinates, because a row's height is the density mode's and the column
+        scrolls; the *decision* is :func:`iarch_settings.services.motion.indicator_offset`,
+        which answers a y and a height. Nothing moves when motion is reduced: the stripe is
+        relocated without a transition, which is what the sheet's reduce-motion block says.
+        """
+        if getattr(self, "indicator", None) is None:
+            return False
+        rows: List[Any] = getattr(self, "sidebar_rows", [])
+        if not rows:
+            return False
+        index = 0
+        for position, button in enumerate(rows):
+            if button.get_active():
+                index = position
+                break
+        heights = []
+        for button in rows:
+            allocation = button.get_allocation()
+            heights.append((float(allocation.y), float(allocation.height)))
+        top, height = motion.indicator_offset(heights, index)
+        self.indicator.set_size_request(-1, int(height))
+        self.indicator.set_margin_top(int(top) - int(heights[index][0]) if heights else 0)
+        return True
 
     def _sidebar_button(self, spec: Any, spacing: int, group: Any) -> Any:
         button = Gtk.ToggleButton()
@@ -539,6 +575,7 @@ class Window:
             return False
         self.transition_page(page)
         self.view.replace(page)
+        self.place_indicator()
         store = getattr(self.context, "store", None)
         if store is not None:
             store.set("app.last_page", str(page_id))

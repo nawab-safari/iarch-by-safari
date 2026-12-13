@@ -604,6 +604,37 @@
         },
         "_note": {
           "type": "string"
+        },
+        "guard": {
+          "type": "object",
+          "required": [
+            "max_concurrent",
+            "skip_above",
+            "frame_ms",
+            "role"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "max_concurrent": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "skip_above": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "frame_ms": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "role": {
+              "type": "string",
+              "minLength": 1
+            },
+            "_note": {
+              "type": "string"
+            }
+          }
         }
       }
     },

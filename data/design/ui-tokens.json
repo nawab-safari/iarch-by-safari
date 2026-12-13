@@ -312,7 +312,14 @@
       ],
       "role": "What every duration becomes when the person asks for less motion. A transition that is not a pure fade becomes a 0ms swap, and a fade that would have been 200ms becomes 0 too: reduce-motion in this application means the interface does not animate, not that it animates a little."
     },
-    "_note": "A duration is either a number of milliseconds (page is 200, the one duration the brief fixes) or a tokens.json:motion key, so the session's speed multiplier reaches the interface without this record being re-rendered. `page` is stated as a number because it is the interaction's contract rather than the theme's taste."
+    "_note": "A duration is either a number of milliseconds (page is 200, the one duration the brief fixes) or a tokens.json:motion key, so the session's speed multiplier reaches the interface without this record being re-rendered. `page` is stated as a number because it is the interaction's contract rather than the theme's taste.",
+    "guard": {
+      "max_concurrent": 24,
+      "skip_above": 40,
+      "frame_ms": 16,
+      "role": "The performance guard. At most `max_concurrent` widgets animate at once; a list longer than `skip_above` is drawn without a stagger, because a stagger over forty rows is a wave nobody can follow and a frame budget nobody can keep. `frame_ms` is the interval a number roll-up advances on, at 60 frames a second.",
+      "_note": "A guard that is a number in the record is a guard a test can read. The alternative -- a constant in the widget layer -- is a budget nobody can audit and nobody can tighten."
+    }
   },
   "density": {
     "default": "comfortable",

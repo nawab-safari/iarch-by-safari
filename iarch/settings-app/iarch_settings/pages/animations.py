@@ -33,7 +33,7 @@ import json
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from .. import paths
-from ..services import config_store, themes
+from ..services import config_store, design, motion, themes
 from . import page as registry_page
 from .plan import Banner, Context, Group, PagePlan, Row
 
@@ -231,6 +231,100 @@ def event_rows() -> List[Row]:
 # ------------------------------------------------------------------ the plan
 
 
+# ----------------------------------------------------- the window's own motion
+#
+# Part UI's task 7 is the motion *inside the settings window*, which is a different subject
+# from this page's: the rows below are the compositor's animations for the desktop, and the
+# service this page reads next is the one the window's own widgets animate on. They are kept
+# apart on purpose -- a person who wants a calm desktop and a lively settings window has two
+# switches, and neither page pretends the other's numbers are its own.
+
+
+def window_motion_rows() -> List[Row]:
+    """The five motions of the brief, each as the number the record gives it."""
+    found = motion.durations()
+    guard = design.token("motion.guard") or {}
+    return [
+        Row("state", "Sidebar indicator", icon="go-next-symbolic",
+            source="animations.indicator_text",
+            subtitle="One stripe slides between rows, inset by a quarter of the row, from "
+                     "the rows' measured geometry",
+            keywords=("sidebar", "indicator", "stripe", "slide")),
+        Row("state", "Page transition", icon="view-refresh-symbolic",
+            source="animations.page_text",
+            subtitle="Slide and fade, emphasised easing: the largest movement in the window "
+                     "gets the longest tail",
+            keywords=("page", "transition", "fade", "slide")),
+        Row("state", "Toggle spring", icon="object-select-symbolic",
+            source="animations.spring_text",
+            subtitle="A switch is thrown rather than slid: it overshoots a little and lands "
+                     "exactly on its own state",
+            keywords=("toggle", "switch", "spring", "overshoot")),
+        Row("state", "Number roll-up", icon="view-list-symbolic",
+            source="animations.roll_text",
+            subtitle="A reading rolls to its new value instead of jumping, and keeps the "
+                     "precision the machine reported",
+            keywords=("number", "roll", "count", "reading")),
+        Row("state", "Hover lift", icon="go-up-symbolic",
+            source="animations.lift_text",
+            subtitle="A card rises by the difference between two elevations' offsets, not "
+                     "their blur: a softer shadow is not a higher card",
+            keywords=("hover", "lift", "shadow", "elevation")),
+        Row("state", "The guard", icon="dialog-warning-symbolic",
+            source="animations.guard_text",
+            subtitle="At most a fixed number of animations at once, and a long list enters "
+                     "without a stagger",
+            keywords=("guard", "budget", "performance", "frames")),
+        Row("state", "Reduced motion", icon="preferences-desktop-accessibility-symbolic",
+            source="animations.reduced_text",
+            subtitle="A switch, not a shorter duration: every role becomes zero",
+            keywords=("reduce", "motion", "accessibility", "calm")),
+    ]
+
+
+def indicator_text() -> str:
+    found = motion.durations()
+    return f"the stripe moves in {found.get('indicator', 0)}ms, one widget for the column"
+
+
+def page_text() -> str:
+    found = motion.durations()
+    return (f"{found.get('page', 0)}ms slide and fade, eased on the emphasised curve, "
+            f"and {found.get('instant', 0)}ms when motion is reduced")
+
+
+def spring_text() -> str:
+    found = motion.durations()
+    frames = motion.spring(0.0, 1.0)
+    return (f"{found.get('toggle', 0)}ms over {len(frames)} frames, overshooting to "
+            f"{max(frames):.2f} before landing on 1")
+
+
+def roll_text() -> str:
+    found = motion.durations()
+    sample = motion.roll_up(0, 48, steps=4)
+    return f"{found.get('number', 0)}ms, {len(sample)} frames: {' '.join(sample)}"
+
+
+def lift_text() -> str:
+    return f"{motion.hover_lift('e1')}px from rest to hover, if shadows are on"
+
+
+def guard_text() -> str:
+    guard = design.token("motion.guard") or {}
+    return (f"{guard.get('max_concurrent', 0)} animations at once; a list longer than "
+            f"{guard.get('skip_above', 0)} enters without a stagger")
+
+
+def reduced_text() -> str:
+    reduced = design.token("motion.reduce_motion.durations") or {}
+    if animation().get("reduce_motion"):
+        return "on: every duration is zero and the window does not animate"
+    zeroed = sorted(role for role, value in reduced.items() if not value)
+    return (f"off, and the record still defines {len(zeroed)} reduced roles "
+            f"({', '.join(zeroed)} at zero) so the switch has something to apply")
+
+
 def build(context: Context) -> PagePlan:
     """The Animations page, as data."""
     spec = registry_page(PAGE_ID)
@@ -290,6 +384,15 @@ def build(context: Context) -> PagePlan:
                     "switch that cannot be used is worse than no switch.",
     )
 
+    window_motion = Group(
+        "The window's own motion",
+        *window_motion_rows(),
+        description="These are the window's transitions, not the desktop's. Changed with "
+                    "the design tokens rather than by a switch here, because one record "
+                    "holds them for every widget.",
+        icon="view-refresh-symbolic",
+    )
+
     session = Group(
         "What the compositor was told",
         Row("state", "Current state", icon="view-refresh-symbolic",
@@ -306,7 +409,7 @@ def build(context: Context) -> PagePlan:
     )
 
     return PagePlan(
-        PAGE_ID, spec.label, preset, events, session,
+        PAGE_ID, spec.label, preset, window_motion, events, session,
         description=spec.description, icon=spec.icon, keywords=spec.keywords,
         styles=("iarch-glass-card", "iarch-glass-preview"),
         banners=(
