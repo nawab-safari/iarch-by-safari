@@ -8,7 +8,7 @@
   "verified_against": {
     "tokens.json": {
       "project": "this repository",
-      "ref": "v0.7.9 plus the Part UI branch",
+      "ref": "v0.8.0, the Part UI branch",
       "what": "the radius, spacing, motion and font roles every join resolves; tests/test_ui_tokens.py resolves each one at the version this record ships with"
     },
     "ui-tokens.json": {

@@ -54,7 +54,7 @@ says a box is empty, that task has not been started.
       a UI gallery page showing every widget in every state (the sixteenth page is
       `designer`, the seventeenth is `gallery`); `docs/UI-REVIEW.md`; and every
       repository gate green.
-- [ ] **Report.** `docs/PART-REPORT-UI.md` marks every task Done, Partial or
+- [x] **Report.** `docs/PART-REPORT-UI.md` marks every task Done, Partial or
       UNTESTED-LIVE and carries the exact capture steps.
 
 ## Running gates

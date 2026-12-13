@@ -466,3 +466,35 @@ class _Stub:
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestRightToLeft(unittest.TestCase):
+    """No widget names a physical side, so a right-to-left session draws correctly.
+
+    GTK's margins and padding have been *start/end* since GTK 3, and the old
+    ``left``/``right`` names are the ones that silently do not mirror. This is a source
+    scan rather than a run, because a wrong margin is invisible in an LTR session and the
+    scan is the only check that can be made on a machine with no display.
+    """
+
+    PACKAGE = Path(__file__).resolve().parents[1] / "iarch" / "settings-app" / "iarch_settings"
+
+    def setUp(self) -> None:
+        self.sources = {path: path.read_text(encoding="utf-8")
+                        for path in sorted(self.PACKAGE.rglob("*.py"))}
+
+    def test_no_widget_sets_a_physical_margin(self):
+        offending = [path.name for path, text in self.sources.items()
+                     if "set_margin_left" in text or "set_margin_right" in text
+                     or "margin-left" in text or "margin-right" in text]
+        self.assertEqual([], offending, "a physical margin does not mirror in an RTL session")
+
+    def test_no_widget_pads_a_physical_side(self):
+        offending = [path.name for path, text in self.sources.items()
+                     if "padding-left" in text or "padding-right" in text]
+        self.assertEqual([], offending)
+
+    def test_alignment_is_start_or_centre_and_never_a_physical_edge(self):
+        offending = [path.name for path, text in self.sources.items()
+                     if "Gtk.Align.LEFT" in text or "Gtk.Align.RIGHT" in text]
+        self.assertEqual([], offending, "Gtk.Align.START and END are the ones that mirror")

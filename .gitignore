@@ -41,3 +41,6 @@ build/
 .DS_Store
 *~
 *.swp
+
+# UI capture output: a screenshot is a fact about a machine, not about a record
+/docs/ui-shots/
