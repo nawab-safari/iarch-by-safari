@@ -275,9 +275,9 @@ class TestTheSetIsComplete(unittest.TestCase):
     """What the redesign needs the set to cover."""
 
     REQUIRED = {
-        "page": ["home", "swatch-book", "layers", "timer", "type", "panel-top", "monitor",
-                 "volume-2", "keyboard", "rocket", "battery-charging", "puzzle", "archive",
-                 "layout-dashboard", "info"],
+        "page": ["home", "swatch-book", "layers", "timer", "type", "panel-top",
+                 "panels-top-left", "monitor", "volume-2", "keyboard", "rocket",
+                 "battery-charging", "puzzle", "archive", "layout-dashboard", "info"],
         "action": ["copy", "external-link", "undo-2", "redo-2", "refresh-cw", "save",
                    "download", "upload", "link", "plus", "minus", "x", "ellipsis"],
         "state": ["check", "circle-check", "circle-exclamation-point",
@@ -299,7 +299,7 @@ class TestTheSetIsComplete(unittest.TestCase):
                                   f"the {category} surface draws {name}, which the set does "
                                   f"not draw")
 
-    def test_the_page_icons_are_the_fifteen_the_redesign_names(self):
+    def test_the_page_icons_are_the_sixteen_the_redesign_names(self):
         names = self.REQUIRED["page"]
         self.assertEqual(len(registry.PAGES), len(names))
         for name in names:

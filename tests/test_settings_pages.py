@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 Safari — GPL-3.0-or-later
-"""Tests for what the fifteen pages contain, as data.
+"""Tests for what the sixteen pages contain, as data.
 
 A page in this application is a **plan** and a **rendering**. Only the rendering
 needs GTK, so only the rendering is untestable in a sandbox with no display -- and
@@ -133,16 +133,18 @@ def schema_node(dotted: str) -> Optional[Dict[str, Any]]:
 class TestEveryPageBuilds(unittest.TestCase):
     """The plan is data, so building it is safe on any machine."""
 
-    def test_the_registry_has_fifteen_pages_in_sidebar_order(self):
-        self.assertEqual(15, len(registry.PAGES))
-        self.assertEqual(15, len(registry.PAGE_IDS))
+    def test_the_registry_has_sixteen_pages_in_sidebar_order(self):
+        self.assertEqual(16, len(registry.PAGES))
+        # Fifteen through Part 2, plus Part UI's Bar Designer. The count is asserted because
+        # the sidebar, the search index and the reachability check all walk this tuple.
+        self.assertEqual(16, len(registry.PAGE_IDS))
         self.assertEqual(len(set(registry.PAGE_IDS)), len(registry.PAGE_IDS))
         self.assertEqual("home", registry.PAGE_IDS[0], "the sidebar opens on Home")
         self.assertEqual("about", registry.PAGE_IDS[-1], "and ends on About")
         self.assertEqual(registry.DEFAULT_PAGE, registry.PAGE_IDS[0])
 
     def test_every_page_module_is_distinct_and_is_the_spec_module(self):
-        self.assertEqual(15, len(set(registry.MODULES)))
+        self.assertEqual(16, len(set(registry.MODULES)))
         for spec in registry.PAGES:
             with self.subTest(page=spec.id):
                 self.assertEqual(spec.module, spec.id,

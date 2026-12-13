@@ -1129,7 +1129,11 @@
       "mail-message-new-symbolic": "An email row",
       "inbox-symbolic": "The empty state: a list that has nothing in it yet",
       "process-working-symbolic": "The busy state: a page still reading its answer",
-      "bolt-symbolic": "The quick-action tiles, and anything that happens at once"
+      "bolt-symbolic": "The quick-action tiles, and anything that happens at once",
+      "layout-panel-top-symbolic": "Bar Designer page",
+      "sliders-horizontal-symbolic": "A geometry option: height, radius, margins, transparency",
+      "grip-vertical-symbolic": "A widget being arranged, and the handle a drag starts from",
+      "edit-undo-symbolic": "Undo: the ten-second rollback after a bar change"
     }
   },
   "licenses": {

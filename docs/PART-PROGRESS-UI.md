@@ -33,7 +33,7 @@ says a box is empty, that task has not been started.
       and Copy on every link; `data/contacts.default.json` at schema v3 so the page is
       never empty; strict `https`/`mailto` validation with tests; the open-source licence
       sub-page kept; Contact becomes an alias of About.
-- [ ] **Task 5 — Bar and navbar customisation.** The Noctalia classic engine driven by
+- [x] **Task 5 — Bar and navbar customisation.** The Noctalia classic engine driven by
       every supported key with the Island, Notch-centre, Split-pills, Dock-bottom and
       Minimal presets; the Quickshell dynamic engine with the liquid workspace pill,
       magnifying app strip, window title, hover-expanding media mini-player, tray

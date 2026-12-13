@@ -667,8 +667,10 @@ class TestThePlanIsTheWholeInterface(unittest.TestCase):
     """What makes criteria 1 and 2 provable at all: the interface is data."""
 
     def test_every_page_in_the_registry_builds(self):
-        self.assertEqual(15, len(pages.PAGES))
-        self.assertEqual(15, len(PLANS))
+        # Sixteen since Part UI added the Bar Designer; the number is asserted because the
+        # acceptance was written against a fixed set of pages.
+        self.assertEqual(16, len(pages.PAGES))
+        self.assertEqual(16, len(PLANS))
         for spec in pages.PAGES:
             with self.subTest(page=spec.id):
                 self.assertTrue(pages.has_page(spec.id))

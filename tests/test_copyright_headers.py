@@ -53,6 +53,8 @@ SETTINGS_APP_FILES = (
     "iarch/settings-app/iarch_settings/pages/glass.py",
     "iarch/settings-app/iarch_settings/pages/home.py",
     "iarch/settings-app/iarch_settings/services/design.py",
+    "iarch/settings-app/iarch_settings/services/bar_design.py",
+    "iarch/settings-app/iarch_settings/pages/designer.py",
     "iarch/settings-app/iarch_settings/widgets/surface.py",
     "iarch/settings-app/iarch_settings/pages/plan.py",
     "iarch/settings-app/iarch_settings/pages/power.py",

@@ -34,6 +34,8 @@ PAIRS = {
     "data/design/glass.tokens.json": "data/schemas/design-tokens.schema.json",
     "data/design/tokens.json": "data/schemas/tokens.schema.json",
     "data/design/noctalia.json": "data/schemas/noctalia.schema.json",
+    # The bar designer's presets: the keys each one writes, and the widget vocabulary.
+    "data/design/bar-presets.json": "data/schemas/bar-presets.schema.json",
     # The shell IPC verbs this project sends: arguments, choices and the line
     # of the pinned release each one was read from.
     "data/design/noctalia-ipc.json": "data/schemas/noctalia-ipc.schema.json",

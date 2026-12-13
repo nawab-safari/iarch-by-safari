@@ -99,6 +99,12 @@ PAGES: Tuple[PageSpec, ...] = (
         ("bar", "dock", "panel", "shell", "workspace", "buttons", "size",
          "position")),
     PageSpec(
+        "designer", "Bar Designer", "layout-panel-top-symbolic", "designer",
+        "A bar you can see before you apply it: a preset, the widget order, and every "
+        "geometry option, with a ten-second undo.",
+        ("bar designer", "designer", "preset", "island", "notch", "split pills", "dock",
+         "widget order", "reorder", "preview", "undo")),
+    PageSpec(
         "display", "Display", "preferences-desktop-display-symbolic", "display",
         "Monitors, resolutions, scale, rotation and arrangement.",
         ("monitor", "screen", "resolution", "scale", "refresh", "transform",

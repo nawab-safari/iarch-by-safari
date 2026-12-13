@@ -443,6 +443,18 @@
     "bolt-symbolic": {
       "icon": "zap",
       "why": "bolt-symbolic is the name the interface asks for; the vendored set draws it so the glyph arrives from assets/icons rather than from whichever theme the session runs."
+    },
+    "layout-panel-top-symbolic": {
+      "icon": "panels-top-left",
+      "why": "layout-panel-top-symbolic is the name the interface asks for; the vendored set draws it so the glyph arrives from assets/icons rather than from whichever theme the session runs."
+    },
+    "sliders-horizontal-symbolic": {
+      "icon": "sliders-horizontal",
+      "why": "sliders-horizontal-symbolic is the name the interface asks for; the vendored set draws it so the glyph arrives from assets/icons rather than from whichever theme the session runs."
+    },
+    "grip-vertical-symbolic": {
+      "icon": "grip-vertical",
+      "why": "grip-vertical-symbolic is the name the interface asks for; the vendored set draws it so the glyph arrives from assets/icons rather than from whichever theme the session runs."
     }
   },
   "icons": {
@@ -3304,6 +3316,58 @@
         {
           "kind": "path",
           "d": "M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"
+        }
+      ]
+    },
+    "panels-top-left": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/panels-top-left",
+      "used_for": "The Bar Designer page and the preset chooser",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+        },
+        {
+          "kind": "path",
+          "d": "M3 9h18"
+        },
+        {
+          "kind": "path",
+          "d": "M9 21V9"
+        }
+      ]
+    },
+    "list": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/list",
+      "used_for": "The density mode, and the widget vocabulary",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M8 6h13"
+        },
+        {
+          "kind": "path",
+          "d": "M8 12h13"
+        },
+        {
+          "kind": "path",
+          "d": "M8 18h13"
+        },
+        {
+          "kind": "path",
+          "d": "M3 6h.01"
+        },
+        {
+          "kind": "path",
+          "d": "M3 12h.01"
+        },
+        {
+          "kind": "path",
+          "d": "M3 18h.01"
         }
       ]
     }
