@@ -19,7 +19,7 @@ says a box is empty, that task has not been started.
       fallback chain; every sidebar item, page header, row and button carries an icon;
       category rows get gradient rounded-square badges; the placeholder icons are
       replaced; tests assert every icon name in every record exists.
-- [ ] **Task 3 — Settings app redesign.** Floating glass sidebar with grouped sections
+- [x] **Task 3 — Settings app redesign.** Floating glass sidebar with grouped sections
       and an animated active indicator, search with live results, large page headers,
       section cards, rows with an icon badge, title, subtitle and control; restyled
       switches, sliders with a value bubble, dropdowns, segmented controls, a colour
@@ -27,7 +27,7 @@ says a box is empty, that task has not been started.
       slide-and-fade page transition, hover and press feedback, comfortable and compact
       density, dark and light, a reduced-motion fallback, and a new Home page with a
       hero theme preview, quick-action tiles and a system status strip.
-- [ ] **Task 4 — About page.** Logo, name, version, build and commit; a Developer card
+- [x] **Task 4 — About page.** Logo, name, version, build and commit; a Developer card
       naming "Nawab Safari" of "Nawab Safari Development" with icon buttons for the
       portfolio, the GitHub profile, this repository, issues, releases and email; Open
       and Copy on every link; `data/contacts.default.json` at schema v3 so the page is

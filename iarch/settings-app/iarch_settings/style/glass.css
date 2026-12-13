@@ -342,6 +342,173 @@
   transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
+
+
+/* ---- a row in the redesigned window ------------------------------------- */
+
+/* A row is a badge and the row itself.  The badge is 32px and the row's own height
+   is the density mode's row_min_height, so a card of rows reads as one rhythm
+   whatever kind each row is -- which is the whole point of drawing the badge in the
+   widget layer instead of letting each row type decide its own inset. */
+.iarch-row {
+  padding: 8px 0;
+  border-radius: 12px;
+  transition-property: background-color, opacity;
+  transition-duration: 120ms;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* The press feedback.  A pointer-down tint at the `selected` alpha rather than a
+   scale: the row is inside a list that scrolls, and a row that shrinks as somebody
+   drags the list is a row that looks broken. */
+.iarch-row:hover {
+  background-color: alpha(@accent_color, 0.10);
+}
+
+/* The page header's title.  It is the `title` role of the type scale: the size comes
+   from the font record through libadwaita's title-1 class, and only the tracking and
+   the colour are set here -- a second font-size would be a second copy of a number
+   the font record already owns. */
+.iarch-page-title {
+  letter-spacing: -0.2px;
+  color: @window_fg_color;
+}
+
+/* ---- the hero's swatches ------------------------------------------------- */
+
+/* One colour in a theme preview: a rounded block the size of four grid steps by
+   two.  A swatch is not a control, so it has no hover and no checked state. */
+.iarch-swatch {
+  border-radius: 12px;
+}
+
+/* A status pill inside the strip: the label above the value, aligned to the start,
+   with the strip's own padding doing the spacing between them. */
+.iarch-status-pill {
+  padding: 0 4px;
+}
+
+/* ---- banners ------------------------------------------------------------- */
+
+/* A banner keeps the kind it was declared with.  The colours are libadwaita's own
+   semantic tints, so a warning banner in a light session is the same warning yellow
+   every other application uses -- a tint of our own would be a second meaning for
+   one word. */
+.iarch-banner-warning {
+  color: @warning_color;
+}
+
+.iarch-banner-error {
+  color: @error_color;
+}
+
+
+/* The title line inside a redesigned row.  Weight only: the size is the `body` role
+   of the type scale and libadwaita's own row title already draws it. */
+.iarch-row-title {
+  font-weight: 600;
+}
+
+/* ---- the badge's six tints ---------------------------------------------- */
+
+/* One block for the six families, and it is the *fallback*: the accent gradient the
+   base badge already draws.  Each class exists so that a category a plan names is a
+   class the record lists and the sheet defines, and so that a badge whose per-widget
+   provider has not been attached yet -- the first frame of a page -- is tinted rather
+   than transparent.  The record's own two stops arrive through the widget's provider,
+   because a stylesheet cannot interpolate a colour a settings file chose. */
+.iarch-badge-neutral,
+.iarch-badge-system,
+.iarch-badge-warm,
+.iarch-badge-cool,
+.iarch-badge-success,
+.iarch-badge-danger {
+  background-image: linear-gradient(135deg,
+                                    alpha(@accent_color, 0.9),
+                                    alpha(@accent_color, 0.7));
+}
+
+/* ---- a banner's kinds --------------------------------------------------- */
+
+/* The informational banner is the one libadwaita draws by default, so this block only
+   names the class: a rule with no declaration would be a selector GTK keeps and never
+   applies, which is what the header of this file warns about. */
+.iarch-banner,
+.iarch-banner-info {
+  color: @accent_color;
+}
+
+/* ---- empty and error states ---------------------------------------------- */
+
+/* The four states a page draws when it has nothing to show.  Deliberately plain: the
+   status page's own icon and sentence carry the meaning, and a tinted panel behind
+   them would compete with the section card above.  Only the spacing is ours. */
+.iarch-empty-state {
+  padding: 32px 24px;
+}
+
+/* One kind, one colour, and the colour is the *only* difference between the four: the
+   sentence above it is what a person reads, and a second layout for each kind would be
+   four pages to maintain instead of one. */
+.iarch-empty-empty {
+  color: @window_fg_color;
+}
+
+.iarch-empty-error {
+  color: @error_color;
+}
+
+.iarch-empty-busy {
+  color: alpha(@window_fg_color, 0.7);
+}
+
+.iarch-empty-denied {
+  color: @warning_color;
+}
+
+/* ---- the sidebar's search results --------------------------------------- */
+
+/* The result list inside the sidebar card: no frame, and each row at the control
+   radius so a hover reads as one row rather than as a block. */
+.iarch-search-result:hover {
+  background-color: alpha(@accent_color, 0.10);
+}
+
+
+/* The scrolling column a page's header, banner and cards sit in.  The padding is the
+   page padding on every side except the bottom, where the last card keeps its own
+   gap so a card scrolled to the end is not flush with the window edge. */
+.iarch-page-body {
+  padding: 24px 24px 0 24px;
+}
+
+/* A card whose body is a grid of tiles or a strip of pills rather than a list of
+   rows: the rows inside it are not divided by the list's own separators, so it takes
+   the card's padding instead of the section card's zero. */
+.iarch-group-card {
+  padding: 16px;
+}
+
+/* The sidebar's own glyph.  At the row badge's size rather than a badge of its own:
+   the sidebar is a list of pages, and a column of badges would compete with the
+   badges inside the pages it leads to. */
+.iarch-nav-icon {
+  -gtk-icon-size: 18px;
+}
+
+/* The moving stripe beside the selected sidebar row.  One widget for the whole
+   sidebar rather than one per row, positioned at the selected row's geometry, so the
+   indicator slides between rows instead of each row's own stripe blinking on and
+   off.  In reduce-motion the widget is not moved and the class is not added. */
+.iarch-indicator {
+  background-color: alpha(@accent_color, 0.28);
+  border-radius: 999px;
+  min-width: 4px;
+  transition-property: transform, opacity;
+  transition-duration: 220ms;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
 /* ---- reduce motion ------------------------------------------------------- */
 
 /* This is a class, not an @media query, and the reason is a version number.
@@ -367,7 +534,9 @@
 .iarch-reduce-motion .iarch-nav-row,
 .iarch-reduce-motion .iarch-toast,
 .iarch-reduce-motion .iarch-page-transition,
-.iarch-reduce-motion .iarch-icon-badge {
+.iarch-reduce-motion .iarch-icon-badge,
+.iarch-reduce-motion .iarch-indicator,
+.iarch-reduce-motion .iarch-row {
   transition-duration: 0ms;
   transition-delay: 0ms;
 }

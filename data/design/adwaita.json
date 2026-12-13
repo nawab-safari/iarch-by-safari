@@ -374,6 +374,18 @@
       "since": "3.0",
       "used_for": "gtk_widget_set_halign, to make a search result fill the width of its list",
       "evidence": "GNOME/gtk@4.10.0:gtk/gtkenums.h:1257 (GTK_ALIGN_FILL: \"stretch to fill all space if possible, center if\")"
+    },
+    {
+      "name": "Gtk.IconTheme",
+      "since": "4.0",
+      "used_for": "the display's icon lookup: assets/icons is added as a search path so a vendored symbol is found before a theme's own, and the fallback chain behind it is design.icon_chain",
+      "evidence": "GNOME/gtk@4.10.0:gtk/gtkicontheme.h"
+    },
+    {
+      "name": "Gtk.ScrolledWindow",
+      "since": "4.0",
+      "used_for": "the pane a redesigned page scrolls in: a page's header, banner and cards are one vertical column inside it",
+      "evidence": "GNOME/gtk@4.10.0:gtk/gtkscrolledwindow.h"
     }
   ],
   "api": [
@@ -741,6 +753,89 @@
       "call": "gtk_widget_set_halign",
       "python": "Gtk.Widget.set_halign(align)",
       "evidence": "GNOME/gtk@4.10.0:gtk/gtkwidget.h"
+    },
+    {
+      "call": "gtk_css_provider_load_from_data",
+      "python": "Gtk.CssProvider.load_from_data(data, length)",
+      "evidence": "GNOME/gtk@4.10.0:gtk/gtkcssprovider.h",
+      "note": "The call that replaced nothing and was itself deprecated at 4.12 in favour of gtk_css_provider_load_from_string. It is used for one thing: the badge gradient, whose two stops are read out of data/design/ui-tokens.json at draw time and therefore cannot be written into a stylesheet ahead of time. The length argument is passed explicitly because bytes is what 4.10 takes; at 4.12 and later the same call accepts the bytes alone, so the two-argument form is the one that works on both."
+    },
+    {
+      "call": "gtk_icon_theme_get_for_display",
+      "python": "Gtk.IconTheme.get_for_display(display)",
+      "evidence": "GNOME/gtk@4.10.0:gtk/gtkicontheme.h",
+      "note": "The 4.0-and-later replacement for gtk_icon_theme_get_default(): a theme belongs to a display, and this application adds its own search path to that one."
+    },
+    {
+      "call": "gtk_icon_theme_add_search_path",
+      "python": "Gtk.IconTheme.add_search_path(path)",
+      "evidence": "GNOME/gtk@4.10.0:gtk/gtkicontheme.h",
+      "note": "Appends a directory to the theme's lookup path. assets/icons is prepended in effect because it is added to the theme this application builds before any icon is drawn, and the vendored name is what every row asks for first -- see iarch_settings.services.design.icon_chain for the ordered fallback behind it."
+    },
+    {
+      "call": "gtk_widget_set_margin_top",
+      "python": "Gtk.Widget.set_margin_top(px)",
+      "evidence": "GNOME/gtk@4.10.0:gtk/gtkwidget.h"
+    },
+    {
+      "call": "gtk_widget_set_margin_bottom",
+      "python": "Gtk.Widget.set_margin_bottom(px)",
+      "evidence": "GNOME/gtk@4.10.0:gtk/gtkwidget.h"
+    },
+    {
+      "call": "gtk_widget_set_margin_start",
+      "python": "Gtk.Widget.set_margin_start(px)",
+      "evidence": "GNOME/gtk@4.10.0:gtk/gtkwidget.h"
+    },
+    {
+      "call": "gtk_widget_set_margin_end",
+      "python": "Gtk.Widget.set_margin_end(px)",
+      "evidence": "GNOME/gtk@4.10.0:gtk/gtkwidget.h"
+    },
+    {
+      "call": "gtk_box_append",
+      "python": "Gtk.Box.append(child)",
+      "evidence": "GNOME/gtk@4.10.0:gtk/gtkbox.h"
+    },
+    {
+      "call": "gtk_label_set_wrap",
+      "python": "Gtk.Label.set_wrap(bool)",
+      "evidence": "GNOME/gtk@4.10.0:gtk/gtklabel.h"
+    },
+    {
+      "call": "gtk_widget_set_tooltip_text",
+      "python": "Gtk.Widget.set_tooltip_text(text)",
+      "evidence": "GNOME/gtk@4.10.0:gtk/gtkwidget.h"
+    },
+    {
+      "call": "gtk_widget_set_valign",
+      "python": "Gtk.Widget.set_valign(align)",
+      "evidence": "GNOME/gtk@4.10.0:gtk/gtkwidget.h"
+    },
+    {
+      "call": "gtk_flow_box_append",
+      "python": "Gtk.FlowBox.append(child)",
+      "evidence": "GNOME/gtk@4.10.0:gtk/gtkflowbox.h"
+    },
+    {
+      "call": "gtk_flow_box_set_selection_mode",
+      "python": "Gtk.FlowBox.set_selection_mode(mode)",
+      "evidence": "GNOME/gtk@4.10.0:gtk/gtkflowbox.h"
+    },
+    {
+      "call": "gtk_scale_set_draw_value",
+      "python": "Gtk.Scale.set_draw_value(bool)",
+      "evidence": "GNOME/gtk@4.10.0:gtk/gtkscale.h"
+    },
+    {
+      "call": "gtk_event_controller_key_new",
+      "python": "Gtk.EventControllerKey.new()",
+      "evidence": "GNOME/gtk@4.10.0:gtk/gtkeventcontrollerkey.h"
+    },
+    {
+      "call": "gtk_button_new_from_icon_name",
+      "python": "Gtk.Button.new_from_icon_name(icon_name)",
+      "evidence": "GNOME/gtk@4.10.0:gtk/gtkbutton.h"
     }
   ],
   "style_classes": {
@@ -808,7 +903,31 @@
       "iarch-status-strip",
       "iarch-toast",
       "iarch-density-compact",
-      "iarch-page-transition"
+      "iarch-page-transition",
+      "iarch-row",
+      "iarch-row-title",
+      "iarch-page-title",
+      "iarch-badge-neutral",
+      "iarch-badge-system",
+      "iarch-badge-warm",
+      "iarch-badge-cool",
+      "iarch-badge-success",
+      "iarch-badge-danger",
+      "iarch-swatch",
+      "iarch-status-pill",
+      "iarch-banner",
+      "iarch-banner-info",
+      "iarch-banner-warning",
+      "iarch-banner-error",
+      "iarch-empty-state",
+      "iarch-empty-empty",
+      "iarch-empty-error",
+      "iarch-empty-busy",
+      "iarch-empty-denied",
+      "iarch-page-body",
+      "iarch-group-card",
+      "iarch-nav-icon",
+      "iarch-indicator"
     ],
     "_note": "Every name up to 'indicator' is libadwaita's own. The seven iarch-* classes at the end are defined by iarch/settings-app/iarch_settings/style/glass.css and by nothing else; they are listed here so that tests/test_settings_surface.py can prove a class the stylesheet defines is a class the code uses and the other way round."
   },
@@ -1007,7 +1126,10 @@
       "object-check-symbolic": "A satisfied check: a value that validated",
       "code-symbolic": "This repository, which is code",
       "telephone-symbolic": "A telephone row, when the record carries a number",
-      "mail-message-new-symbolic": "An email row"
+      "mail-message-new-symbolic": "An email row",
+      "inbox-symbolic": "The empty state: a list that has nothing in it yet",
+      "process-working-symbolic": "The busy state: a page still reading its answer",
+      "bolt-symbolic": "The quick-action tiles, and anything that happens at once"
     }
   },
   "licenses": {

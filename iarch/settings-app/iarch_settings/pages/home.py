@@ -21,7 +21,7 @@ which is what the renderer shows as *unverified* rather than as "off".
 """
 from __future__ import annotations
 
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from ..services import config_store, hypr, noctalia, runner, system, themes
 from . import page as registry_page
@@ -226,6 +226,83 @@ def settings_status() -> Optional[str]:
 # ------------------------------------------------------------------ the plan
 
 
+# ------------------------------------------------------- the hero's own tiles
+#
+# Part UI gives Home three shapes a card of rows cannot express: a hero, a grid of
+# quick actions and a strip of pills. All three are still *rows* -- the hero's facts are
+# state rows, each tile is a button row -- so nothing here is a second kind of control.
+# What the three functions below add is the one thing a row cannot say: which rows go in
+# which shape.
+
+
+def theme_preview() -> List[Tuple[str, str]]:
+    """The hero's theme preview: the accents the current preset offers, as swatches.
+
+    A ``flow`` row's tiles are ``(id, label)`` pairs, so the preview is a flow row whose
+    tiles this function answers. The colours are the ones the session's palette record
+    names, read from the preset the settings file points at; when there is no preset to
+    read the list is empty and the hero draws without a preview rather than with invented
+    colours.
+    """
+    preset = str((settings_document().get("theme") or {}).get("colour_preset") or "").strip()
+    if not preset:
+        candidates = themes.preset_ids()
+        preset = str(candidates[0]) if candidates else ""
+    if not preset:
+        return []
+    try:
+        pairs = themes.swatches(preset)
+    except (themes.ThemesError, OSError, ValueError, KeyError):
+        return []
+    return [(str(name), str(name).replace("-", " ").title()) for name, _ in pairs[:6]]
+
+
+def quick_actions() -> List[Tuple[str, str]]:
+    """The labels of the hero's quick-action tiles, in the order they are drawn."""
+    return [(str(identifier), str(label)) for identifier, label in QUICK_ACTIONS]
+
+
+#: The hero's quick actions, as ``(action, label)``. Each one is also a row lower on the
+#: page, and that is deliberate: a tile is a shortcut to the switch, not a second switch,
+#: so the tile's press is the same action the row's press is -- a shape, not a copy.
+QUICK_ACTIONS: Tuple[Tuple[str, str], ...] = (
+    ("noctalia.lock_now", "Lock now"),
+    ("noctalia.screenshot_region", "Capture a region"),
+    ("noctalia.open_control_center", "Control centre"),
+    ("noctalia.caffeine", "Keep awake"),
+    ("noctalia.nightlight", "Night light"),
+    ("noctalia.set_dnd", "Do Not Disturb"),
+)
+
+#: The glyph each quick action wears, keyed by its action. Kept beside the actions rather
+#: than beside the tile so a tile cannot be added without an icon and a row cannot name
+#: one this table does not have -- ``tests/test_part_ui_home.py`` asserts both directions.
+QUICK_ICONS: Dict[str, str] = {
+    "noctalia.lock_now": "system-lock-screen-symbolic",
+    "noctalia.screenshot_region": "camera-photo-symbolic",
+    "noctalia.open_control_center": "open-menu-symbolic",
+    "noctalia.caffeine": "gnome-power-manager-symbolic",
+    "noctalia.nightlight": "night-light-symbolic",
+    "noctalia.set_dnd": "dialog-warning-symbolic",
+}
+
+
+def status_strip() -> List[Tuple[str, str]]:
+    """The system status strip: the four readings a person glances at, as pills.
+
+    The same readers the machine group uses, so the strip is a summary of the page rather
+    than a second source: a pill whose reader answered ``None`` is dropped by the widget
+    layer rather than drawn empty, and the full row above still says *not available*.
+    """
+    pairs: List[Tuple[str, str]] = [
+        ("Memory", memory_text() or ""),
+        ("Processor", processor_text() or ""),
+        ("Uptime", uptime_text() or ""),
+        ("Battery", battery_text() or ""),
+    ]
+    return pairs
+
+
 def build(context: Context) -> PagePlan:
     """The Home page, as data."""
     spec = registry_page(PAGE_ID)
@@ -265,11 +342,19 @@ def build(context: Context) -> PagePlan:
             visible_when="home.has_battery", keywords=("power", "charge", "ac")),
         description="Read from /proc, /sys and /etc. Nothing here is stored, so none "
                     "of it can go stale.",
-        style_classes=("iarch-glass-hero",),
+        layout="status",
+        icon="computer-symbolic",
     )
 
-    look = Group(
+    hero_group = Group(
         "The look right now",
+        Row("flow", "Swatches", icon="preferences-desktop-appearance-symbolic",
+            setting="theme.colour_preset", value="",
+            style_classes=("iarch-glass-preview",),
+            subtitle="The colours the current preset draws. Preview only: a swatch is "
+                     "not a colour picker, because a preset's palette is a decision made "
+                     "when the preset was written",
+            keywords=("preview", "palette", "colours", "theme", "swatches")),
         Row("state", "Theme", icon="preferences-desktop-appearance-symbolic",
             source="home.theme_text",
             subtitle="Changed on the Appearance page",
@@ -288,6 +373,8 @@ def build(context: Context) -> PagePlan:
         description="The coarse switches Part 1 shipped are computed from the sections "
                     "that own them, so this page shows them and does not offer them: "
                     "one value, one writer.",
+        layout="hero",
+        icon="preferences-desktop-appearance-symbolic",
     )
 
     modes = Group(
@@ -319,6 +406,18 @@ def build(context: Context) -> PagePlan:
                     "Each one is the same switch the page owns, not a second copy.",
     )
 
+    actions = Group(
+        "Quick actions",
+        *(Row("button", label, action=action, icon=icon,
+              keywords=tuple(word.lower() for word in label.split()) + ("quick", "action"))
+          for action, label, icon in (
+              (action, label, QUICK_ICONS[action]) for action, label in QUICK_ACTIONS)),
+        description="The same actions the groups on this page carry, one press from the "
+                    "top: a shortcut to the switch, not a second switch.",
+        layout="tiles",
+        icon="bolt-symbolic",
+    )
+
     session = Group(
         "The session",
         Row("button", "Lock now", action="noctalia.lock_now",
@@ -344,7 +443,7 @@ def build(context: Context) -> PagePlan:
     )
 
     return PagePlan(
-        PAGE_ID, spec.label, welcome, machine, look, modes, session,
+        PAGE_ID, spec.label, welcome, hero_group, machine, actions, modes, session,
         description=spec.description, icon=spec.icon, keywords=spec.keywords,
         styles=("iarch-glass-card",),
         banners=(

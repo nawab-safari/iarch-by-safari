@@ -423,6 +423,26 @@
     "mail-message-new-symbolic": {
       "icon": "mail",
       "why": "mail-message-new-symbolic is an Adwaita name the application asks for; the vendored set draws it so the icon arrives from assets/icons instead of depending on the fallback theme."
+    },
+    "inbox-symbolic": {
+      "icon": "inbox",
+      "why": "inbox-symbolic is the name the interface asks for; the vendored set draws it so the glyph arrives from assets/icons rather than from whichever theme the session runs."
+    },
+    "process-working-symbolic": {
+      "icon": "loader-circle",
+      "why": "process-working-symbolic is the name the interface asks for; the vendored set draws it so the glyph arrives from assets/icons rather than from whichever theme the session runs."
+    },
+    "help-about-symbolic": {
+      "icon": "circle-help",
+      "why": "help-about-symbolic is the name the interface asks for; the vendored set draws it so the glyph arrives from assets/icons rather than from whichever theme the session runs."
+    },
+    "edit-undo-symbolic": {
+      "icon": "undo",
+      "why": "edit-undo-symbolic is the name the interface asks for; the vendored set draws it so the glyph arrives from assets/icons rather than from whichever theme the session runs."
+    },
+    "bolt-symbolic": {
+      "icon": "zap",
+      "why": "bolt-symbolic is the name the interface asks for; the vendored set draws it so the glyph arrives from assets/icons rather than from whichever theme the session runs."
     }
   },
   "icons": {
@@ -3176,6 +3196,114 @@
         {
           "kind": "path",
           "d": "M22 10v3"
+        }
+      ]
+    },
+    "inbox": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/inbox",
+      "used_for": "The empty state: a list with nothing in it, a page with no rows",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M22 12h-6l-2 3h-4l-2-3H2"
+        },
+        {
+          "kind": "path",
+          "d": "M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"
+        }
+      ]
+    },
+    "circle-help": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/circle-help",
+      "used_for": "The bar designer's help: what a preset is, what a widget does",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z"
+        },
+        {
+          "kind": "path",
+          "d": "M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"
+        },
+        {
+          "kind": "path",
+          "d": "M12 17h.01"
+        }
+      ]
+    },
+    "layout-panel-top": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/layout-panel-top",
+      "used_for": "A bar preset's thumbnail: where the bar sits on the screen",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+        },
+        {
+          "kind": "path",
+          "d": "M3 9h18"
+        }
+      ]
+    },
+    "undo": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/undo-2",
+      "used_for": "The ten-second Undo after a bar change, and Backup & Restore",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M9 14 4 9l5-5"
+        },
+        {
+          "kind": "path",
+          "d": "M4 9h10.5a5.5 5.5 0 0 1 0 11H11"
+        }
+      ]
+    },
+    "sparkles": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/sparkles",
+      "used_for": "The Theme Studio's animation personality and the accent picker",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .962 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.962 0z"
+        },
+        {
+          "kind": "path",
+          "d": "M20 3v4"
+        },
+        {
+          "kind": "path",
+          "d": "M22 5h-4"
+        },
+        {
+          "kind": "path",
+          "d": "M4 17v2"
+        },
+        {
+          "kind": "path",
+          "d": "M5 18H3"
+        }
+      ]
+    },
+    "zap": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/zap",
+      "used_for": "The quick-action tiles on Home, and a change that applies at once",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"
         }
       ]
     }

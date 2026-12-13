@@ -6,26 +6,27 @@
   "description": "Schema for data/design/ui-tokens.json, the record the settings application's redesigned window and the bar designer draw from. Every block is closed: a renderer refuses a key this schema does not name, which is what makes 'the record is the only place a design number lives' a check instead of a convention. Where a value also exists in data/design/tokens.json the block carries a `join`, and tests/test_ui_tokens.py asserts the join resolves to the same number rather than trusting the copy.",
   "type": "object",
   "required": [
-    "version",
-    "name",
+    "bar",
+    "colour_pairs",
+    "contrast",
+    "density",
     "description",
     "docs",
-    "source",
+    "empty_states",
+    "gradients",
     "grid",
+    "groups",
+    "icon",
+    "motion",
+    "name",
     "radius",
+    "shadows",
+    "source",
     "spacing",
     "surfaces",
-    "shadows",
     "type",
-    "icon",
-    "gradients",
-    "motion",
-    "density",
-    "contrast",
-    "colour_pairs",
-    "bar",
-    "empty_states",
-    "verified_against"
+    "verified_against",
+    "version"
   ],
   "additionalProperties": false,
   "properties": {
@@ -1022,6 +1023,62 @@
     "verified_against": {
       "type": "object",
       "minProperties": 1
+    },
+    "groups": {
+      "type": "object",
+      "required": [
+        "layouts",
+        "_note",
+        "max_hero_per_page"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "_note": {
+          "type": "string",
+          "minLength": 1
+        },
+        "max_hero_per_page": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1
+        },
+        "layouts": {
+          "type": "object",
+          "minProperties": 4,
+          "maxProperties": 4,
+          "required": [
+            "cards",
+            "hero",
+            "tiles",
+            "status"
+          ],
+          "additionalProperties": false,
+          "patternProperties": {
+            "^(cards|hero|tiles|status)$": {
+              "type": "object",
+              "required": [
+                "classes",
+                "role"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "classes": {
+                  "type": "array",
+                  "maxItems": 1,
+                  "items": {
+                    "type": "string",
+                    "pattern": "^iarch-[a-z-]+$"
+                  }
+                },
+                "role": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "definitions": {

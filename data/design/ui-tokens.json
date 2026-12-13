@@ -502,5 +502,33 @@
       "denied"
     ],
     "_note": "Every page says one of these four things when it has nothing to draw, instead of drawing an empty card. `denied` is a reader that was allowed to fail (a missing tool, a session that cannot answer) and says which tool."
+  },
+  "groups": {
+    "_note": "The four layouts a Group may ask to be drawn in, and the classes each one adds. A layout is a name a plan passes and a class the widget layer adds; the geometry lives in glass.css behind those classes, so a page cannot invent a fifth card shape by naming one.",
+    "layouts": {
+      "cards": {
+        "classes": [],
+        "role": "A titled card of rows: the default, and the shape every page's settings live in."
+      },
+      "hero": {
+        "classes": [
+          "iarch-home-hero"
+        ],
+        "role": "The page's loudest card: the Home hero, with its theme preview and the strip of facts under it. One per page at most, because two loud cards are two pages on one screen."
+      },
+      "tiles": {
+        "classes": [
+          "iarch-quick-tile"
+        ],
+        "role": "A grid of pressable tiles, one press each: the Home quick actions, the preset gallery, the accent swatches. The tile class is what carries the hover and checked states."
+      },
+      "status": {
+        "classes": [
+          "iarch-status-strip"
+        ],
+        "role": "A strip of label-and-value pills: CPU, memory, disk, uptime. Read-only, so it has no press state and no checked state."
+      }
+    },
+    "max_hero_per_page": 1
   }
 }

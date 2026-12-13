@@ -35,6 +35,10 @@
     "cursor_theme": "",
     "cursor_size": 0
   },
+  "appearance": {
+    "density": "comfortable",
+    "density_note": "comfortable or compact; data/design/ui-tokens.json:density.modes carries both, and every measurement in glass.css is one of the two."
+  },
   "display": {
     "monitors": []
   },

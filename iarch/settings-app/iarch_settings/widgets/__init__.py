@@ -487,6 +487,13 @@ class Renderer:
             widget.add_css_class(text)
 
     @classmethod
+    def remove_class(widget: Any, name: str) -> None:
+        """Remove one style class, through the call that replaced ``GtkStyleContext``."""
+        text = str(name or "").strip()
+        if text and hasattr(widget, "remove_css_class"):
+            widget.remove_css_class(text)
+
+    @classmethod
     def add_classes(cls, widget: Any, names: Sequence[str]) -> None:
         """Add every style class a row or a group carries."""
         for name in names or ():

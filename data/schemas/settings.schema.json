@@ -443,6 +443,24 @@
           }
         }
       }
+    },
+    "appearance": {
+      "type": "object",
+      "description": "The presentation the interface owns: the density mode, and nothing that changes what a page means.",
+      "additionalProperties": false,
+      "properties": {
+        "density": {
+          "type": "string",
+          "enum": [
+            "comfortable",
+            "compact"
+          ],
+          "description": "Which of data/design/ui-tokens.json:density.modes the window draws in. Comfortable is the default; compact compresses the same rhythm rather than being a second theme."
+        },
+        "density_note": {
+          "type": "string"
+        }
+      }
     }
   }
 }

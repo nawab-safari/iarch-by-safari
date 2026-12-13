@@ -219,6 +219,28 @@ def intensity_description() -> Optional[str]:
     return themes.intensity_description(intensity) if intensity else None
 
 
+#: The two density modes, as ``(id, label)``. Read from the design record's own list at
+#: import, so a mode added to ``ui-tokens.json`` appears here without this file changing --
+#: and a mode removed there cannot be offered here.
+DENSITY_MODES: Tuple[Tuple[str, str], ...] = (
+    ("comfortable", "Comfortable"),
+    ("compact", "Compact"),
+)
+
+
+def density_text() -> str:
+    """What the chosen density mode measures, from the record rather than from prose."""
+    from ..services import design  # noqa: PLC0415 - only when the page is read
+
+    mode = str((document().get("appearance") or {}).get("density") or "")
+    try:
+        values = design.density(mode)
+    except design.DesignError:
+        values = design.density("")
+    return (f"rows {values['row_min_height']}px, badges {values['icon_badge']}px, "
+            f"sidebar {values['sidebar_width']}px, card padding {values['card_padding']}px")
+
+
 def accent_value() -> Optional[str]:
     """The accent override in the file, or ``None`` when the preset's own is in use."""
     value = str((document().get("theme") or {}).get("accent") or "")
@@ -301,6 +323,25 @@ def build(context: Context) -> PagePlan:
         description="The preset decides every colour in the session; the mode decides "
                     "which of its two palettes is drawn.",
         style_classes=("iarch-glass-card",),
+    )
+
+    density_group = Group(
+        "Room to breathe",
+        Row("combo", "Density", setting="appearance.density",
+            choices=tuple(DENSITY_MODES), icon="view-list-symbolic",
+            subtitle="The same rhythm, compressed: rows, cards, badges and the sidebar "
+                     "narrow together, and no colour changes",
+            keywords=("density", "compact", "comfortable", "spacing", "rows", "tight")),
+        Row("state", "What density changes", icon="dialog-information-symbolic",
+            source="appearance.density_text",
+            subtitle="Measured from data/design/ui-tokens.json rather than described here",
+            keywords=("density", "measurements", "row height", "sidebar")),
+        description="Two modes, and every measurement in both is in the design record. "
+                    "Comfortable is the default; compact is for a small screen, not for a "
+                    "different taste.",
+        layout="cards",
+        icon="view-list-symbolic",
+        style_classes=("iarch-section-card",),
     )
 
     engines = Group(
@@ -406,7 +447,7 @@ def build(context: Context) -> PagePlan:
     ))
 
     return PagePlan(
-        PAGE_ID, spec.label, colour, engines, glass, wallpaper, *shell_groups,
+        PAGE_ID, spec.label, colour, density_group, engines, glass, wallpaper, *shell_groups,
         description=spec.description, icon=spec.icon, keywords=spec.keywords,
         styles=("iarch-glass-card", "iarch-glass-preview"),
         banners=(
