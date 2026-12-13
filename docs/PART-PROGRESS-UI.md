@@ -46,13 +46,14 @@ says a box is empty, that task has not been started.
 - [x] **Task 6 — Theme Studio polish.** Preset gallery thumbnails, accent picker, radius,
       blur, transparency, density, fonts, icon pack, cursor, animation personality,
       export/import and a live preview.
-- [ ] **Task 7 — Motion.** The sidebar indicator, page transitions, toggle springs,
+- [x] **Task 7 — Motion.** The sidebar indicator, page transitions, toggle springs,
       number roll-ups and hover lift, all respecting reduce-motion, with a performance
       and quality guard.
-- [ ] **Task 8 — Quality.** Tests for icon coverage, row kinds, the About links and
+- [x] **Task 8 — Quality.** Tests for icon coverage, row kinds, the About links and
       validators, the bar designer records and reorder logic; `tools/capture_ui.sh`;
-      a UI gallery page showing every widget in every state; `docs/UI-REVIEW.md`; and
-      every repository gate green.
+      a UI gallery page showing every widget in every state (the sixteenth page is
+      `designer`, the seventeenth is `gallery`); `docs/UI-REVIEW.md`; and every
+      repository gate green.
 - [ ] **Report.** `docs/PART-REPORT-UI.md` marks every task Done, Partial or
       UNTESTED-LIVE and carries the exact capture steps.
 

@@ -147,6 +147,11 @@ PAGES: Tuple[PageSpec, ...] = (
         "How to reach the person who made this, and the portfolio.",
         ("contact", "portfolio", "email", "website", "social", "creator", "copy")),
     PageSpec(
+        "gallery", "Gallery", "view-grid-symbolic", "gallery",
+        "Every widget this window draws, in every state it can be in: the page a review "
+        "is a reading of.",
+        ("gallery", "states", "empty", "error", "busy", "readonly", "review", "design")),
+    PageSpec(
         "about", "About", "dialog-information-symbolic", "about",
         "What this is, what it is built from, and the open-source licenses.",
         ("about", "version", "license", "credits", "notices", "debug", "diagnostics",

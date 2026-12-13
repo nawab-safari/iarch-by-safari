@@ -1,6 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-<rect rx="1" x="3" y="3" width="7" height="7"/>
-<rect rx="1" x="14" y="3" width="7" height="7"/>
-<rect rx="1" x="14" y="14" width="7" height="7"/>
-<rect rx="1" x="3" y="14" width="7" height="7"/>
+<path d="M2 3v18"/>
+<path d="M22 3v18"/>
+<rect rx="2" x="6" y="3" width="12" height="18"/>
+<path d="M6 9h12"/>
+<path d="M6 15h12"/>
 </svg>

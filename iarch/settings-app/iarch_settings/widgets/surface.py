@@ -34,12 +34,42 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 from ..gtkenv import Adw, Gtk, Pango
 from ..services import design
+from ..services.design import EMPTY_STATES as EMPTY_KINDS
 
 __all__ = (
     "Surface", "HEADER_CLASS", "ROW_CLASS", "ROW_TITLE_CLASS", "BADGE_CLASS",
     "BADGE_TINT_PROPERTY", "header_classes", "badge_classes", "row_classes",
     "badge_tint", "badge_css", "strip_pills", "empty_state", "state_classes",
     "tile_classes", "motion_ms", "reduce_motion", "PILL_SEPARATOR",
+    "BAR_PREVIEW_CLASS", "BAR_ZONE_CLASS", "BAR_WIDGET_CLASS", "bar_preview_plan",
+    "GALLERY_STATES", "gallery_entries",
+)
+
+#: The bar preview's classes, and the gallery's states.
+BAR_PREVIEW_CLASS = "iarch-bar-preview"
+BAR_ZONE_CLASS = "iarch-bar-zone"
+BAR_WIDGET_CLASS = "iarch-bar-widget"
+
+#: Every state a widget row can be drawn in, in the order a gallery shows them. The brief's
+#: task 8 asks for "every widget in every state"; this tuple is what "every state" means here,
+#: and :func:`gallery_entries` is built from it so the gallery cannot fall behind it.
+GALLERY_STATES: Tuple[Tuple[str, str, str, str], ...] = (
+    ("empty", "Nothing to show", "inbox-symbolic",
+     "A page with nothing to draw says why, and offers the way out"),
+    ("error", "Something failed", "dialog-error-symbolic",
+     "The reason, the command, and what to try"),
+    ("busy", "In progress", "view-refresh-symbolic",
+     "A write the shell has not answered for yet"),
+    ("denied", "Not available here", "dialog-password-symbolic",
+     "A control the record does not offer on this machine"),
+    ("readonly", "Set elsewhere", "object-locked-symbolic",
+     "A value another page or the desktop owns"),
+    ("warning", "Works, with a caveat", "dialog-warning-symbolic",
+     "Present, and flagged rather than hidden"),
+    ("placeholder", "Still reading", "content-loading-symbolic",
+     "A row whose reader has not answered yet: a placeholder, not a zero"),
+    ("normal", "A row at rest", "object-select-symbolic",
+     "The ordinary case: an icon, a title, a subtitle, a control"),
 )
 
 #: The classes the sheet defines for these pieces. Named here so a typo is one import
@@ -206,6 +236,62 @@ def empty_state(kind: str) -> Dict[str, str]:
 
 
 # ------------------------------------------------------------------- the surface
+
+
+def bar_preview_plan(tokens: Mapping[str, Any]) -> Dict[str, Any]:
+    """The bar preview as geometry: a width, a height, a radius and three zones of names.
+
+    ``bar_design.preview_tokens`` answers what the bar *is*; this answers how it *draws*.
+    The split is deliberate, and it is the same split the rest of this file makes: the
+    service knows the record and the shell, the widget layer knows pixels. Each zone's
+    width is proportional to the names it holds -- four characters a widget plus a gap --
+    so a bar with one widget is drawn as a bar with one widget rather than as three empty
+    thirds, and a zone the shell did not answer for is marked rather than drawn as empty.
+
+    The answer carries no GTK: a test can assert that a preview of five widgets is wider in
+    the start zone than a preview of one, which is the property a person sees as "the
+    preview matches the bar".
+    """
+    zones = dict(tokens.get("zones") or {})
+    known = set(tokens.get("unknown") or ())
+    gaps = 8
+    per_widget = 4 * int(tokens.get("height") or 38) // 2
+    measured: Dict[str, Dict[str, Any]] = {}
+    total = 0
+    for zone in ("start", "center", "end"):
+        names = [str(name) for name in (zones.get(zone) or ())]
+        width = (len(names) * per_widget) + max(0, len(names) - 1) * gaps
+        measured[zone] = {"widgets": names, "width": width,
+                          "unknown": any(name in known for name in names)}
+        total += width
+    return {
+        "width": int(tokens.get("width") or 640),
+        "height": int(tokens.get("height") or 38),
+        "radius": int(tokens.get("radius") or 0),
+        "opacity": float(tokens.get("opacity") or 0.0),
+        "margin": int(tokens.get("margin") or 0),
+        "zones": measured,
+        "filled": sum(len(entry["widgets"]) for entry in measured.values()),
+        "used_width": total,
+    }
+
+
+def gallery_entries() -> List[Dict[str, str]]:
+    """The gallery's cards: every state, with the sentence and the glyph each one draws.
+
+    Four of the eight are the design record's own empty states, so their sentences come from
+    that table rather than from a second list of words; the other four are row states the
+    record does not describe as *empty*, and their sentences are the role :data:`GALLERY_STATES`
+    gives them. ``icon`` is the record's for the first four and the state's for the rest.
+    """
+    found: List[Dict[str, str]] = []
+    for kind, title, icon, role in GALLERY_STATES:
+        recorded = EMPTY_KINDS.get(kind) or {}
+        found.append({"kind": kind, "title": title,
+                      "icon": str(recorded.get("icon") or icon),
+                      "role": role,
+                      "text": str(recorded.get("body") or role)})
+    return found
 
 
 class Surface:
@@ -440,6 +526,88 @@ class Surface:
             frame.append(chip)
             del identifier
         return frame
+
+    # ------------------------------------------------------------------ the bar
+
+    def bar_preview(self, tokens: Mapping[str, Any]) -> Any:
+        """The Bar Designer's live preview: one rounded strip with three zones of pills.
+
+        The strip's own measurements are the bar's, scaled to
+        :data:`iarch_settings.services.bar_design.PREVIEW_WIDTH`, so the preview is a picture
+        of the geometry rather than a picture of a bar the width of this window. Each zone
+        is a box whose width comes from :func:`bar_preview_plan`, so a zone with no widgets
+        takes no room and the three are arranged exactly as the shell arranges them.
+
+        A widget the shell did not answer for wears the ``unknown`` class: a preview that
+        silently used a default would be a picture of a bar nobody has.
+        """
+        plan = bar_preview_plan(tokens)
+        frame = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+        self.add_classes(frame, (BAR_PREVIEW_CLASS,))
+        frame.set_size_request(plan["width"], plan["height"])
+        for index, zone in enumerate(("start", "center", "end")):
+            measured = plan["zones"][zone]
+            holder = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL,
+                             spacing=int(self.token("spacing.gap", 4) or 4))
+            self.add_classes(holder, (BAR_ZONE_CLASS, f"{BAR_ZONE_CLASS}-{zone}"))
+            if measured["width"]:
+                holder.set_size_request(measured["width"], -1)
+            if index == 1:
+                # The centre zone takes the slack, which is how the shell centres a
+                # centred group: `hexpand` on the middle, not a fixed offset on each side.
+                holder.set_hexpand(True)
+                holder.set_halign(Gtk.Align.CENTER)
+            elif index == 2:
+                holder.set_halign(Gtk.Align.END)
+            else:
+                holder.set_halign(Gtk.Align.START)
+            for name in measured["widgets"]:
+                pill = Gtk.Label.new(str(name).replace("-", " "))
+                self.add_classes(pill, (BAR_WIDGET_CLASS,))
+                holder.append(pill)
+            if not measured["widgets"]:
+                spacer = Gtk.Box()
+                holder.append(spacer)
+            frame.append(holder)
+        return frame
+
+    # --------------------------------------------------------------- the gallery
+
+    def gallery_grid(self) -> Any:
+        """The UI gallery: every state of every widget, drawn on one page.
+
+        The brief's task 8 asks for a page that shows every widget in every state, and the
+        reason is a review that cannot be done by reading code: an empty state and a loading
+        state are the same grey box until somebody looks at both. Each card carries the
+        state's own sentence from the record, so a reviewer reads what a person would.
+        """
+        box = Gtk.FlowBox()
+        box.set_selection_mode(Gtk.SelectionMode.NONE)
+        box.set_max_children_per_line(4)
+        box.set_min_children_per_line(1)
+        box.set_row_spacing(int(self.token("spacing.gap", 4) or 4))
+        box.set_column_spacing(int(self.token("spacing.gap", 4) or 4))
+        for entry in gallery_entries():
+            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL,
+                           spacing=int(self.token("grid.base", 8)))
+            self.add_classes(card, tile_classes(False))
+            badge = self.icon_badge(entry["icon"], "neutral")
+            card.append(badge)
+            title = Gtk.Label.new(entry["title"])
+            title.set_xalign(0.0)
+            self.add_classes(title, ("body",))
+            card.append(title)
+            body = Gtk.Label.new(entry["text"])
+            body.set_xalign(0.0)
+            body.set_wrap(True)
+            self.add_classes(body, ("caption", "dim-label"))
+            card.append(body)
+            kind = Gtk.Label.new(entry["kind"])
+            kind.set_xalign(0.0)
+            self.add_classes(kind, ("caption", "iarch-label-mono"))
+            card.append(kind)
+            box.append(card)
+        return box
 
     # --------------------------------------------------------------------- tiles
 

@@ -217,8 +217,8 @@
       "why": "drive-harddisk-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
     },
     "view-grid-symbolic": {
-      "icon": "layout-grid",
-      "why": "view-grid-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+      "icon": "gallery",
+      "why": "view-grid-symbolic is the name the interface asks for; the vendored set draws it so the glyph arrives from assets/icons rather than from whichever theme the session runs."
     },
     "view-app-grid-symbolic": {
       "icon": "boxes",
@@ -3426,6 +3426,38 @@
         {
           "kind": "path",
           "d": "M13.76 17.5a5 5 0 0 0-6.88-6"
+        }
+      ]
+    },
+    "gallery": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/gallery-horizontal",
+      "used_for": "The Gallery page and its sidebar entry: every widget in every state",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M2 3v18"
+        },
+        {
+          "kind": "path",
+          "d": "M22 3v18"
+        },
+        {
+          "kind": "rect",
+          "rx": "2",
+          "x": "6",
+          "y": "3",
+          "width": "12",
+          "height": "18"
+        },
+        {
+          "kind": "path",
+          "d": "M6 9h12"
+        },
+        {
+          "kind": "path",
+          "d": "M6 15h12"
         }
       ]
     }

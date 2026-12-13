@@ -56,6 +56,7 @@ SETTINGS_APP_FILES = (
     "iarch/settings-app/iarch_settings/services/bar_design.py",
     "iarch/settings-app/iarch_settings/services/motion.py",
     "iarch/settings-app/iarch_settings/pages/designer.py",
+    "iarch/settings-app/iarch_settings/pages/gallery.py",
     "iarch/settings-app/iarch_settings/widgets/surface.py",
     "iarch/settings-app/iarch_settings/pages/plan.py",
     "iarch/settings-app/iarch_settings/pages/power.py",

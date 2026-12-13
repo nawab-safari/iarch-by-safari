@@ -42,6 +42,16 @@ ROW_KINDS = (
     "flow",       # Gtk.FlowBox: a grid of tiles, one of which is selected
     "state",      # AdwActionRow, read only: a value the machine reports
     "link",       # AdwActionRow that opens something elsewhere
+    "custom",     # a widget this application draws itself, named by `drawn_by`
+)
+
+#: The custom widgets a plan may name, each with the reader that feeds it. A closed list
+#: because ``custom`` is the one kind whose widget is not a toolkit row: an open name would
+#: let a page ask for a picture nothing draws, and the failure would be a blank card at run
+#: time rather than a sentence at test time.
+CUSTOM_WIDGETS = (
+    "bar_preview",   # the Bar Designer's live bar, from designer.preview_state
+    "gallery",       # the UI gallery: every state of every widget, from the design record
 )
 
 #: The layout a :class:`Group` asks to be drawn in. A kind on the *group* rather than on
@@ -362,7 +372,8 @@ class Row:
     __slots__ = ("kind", "title", "subtitle", "icon", "setting", "action", "source",
                  "value", "choices", "choices_source", "minimum", "maximum", "step",
                  "unit", "placeholder", "validator", "rows", "rows_source",
-                 "tiles_source", "uri_source", "style_classes", "keywords", "risky",
+                 "tiles_source", "uri_source", "drawn_by", "style_classes", "keywords",
+                 "risky",
                  "confirm", "confirm_body", "sensitive_when", "visible_when")
 
     def __init__(self, kind: str, title: str, *, subtitle: str = "", icon: str = "",
@@ -376,6 +387,7 @@ class Row:
                  rows: Optional[Sequence["Row"]] = None,
                  rows_source: Optional[str] = None,
                  tiles_source: Optional[str] = None,
+                 drawn_by: str = "",
                  uri_source: Optional[str] = None,
                  style_classes: Sequence[str] = (), keywords: Sequence[str] = (),
                  risky: bool = False, confirm: str = "", confirm_body: str = "",
@@ -402,6 +414,7 @@ class Row:
         self.rows = tuple(rows) if rows else ()
         self.rows_source = rows_source
         self.tiles_source = tiles_source
+        self.drawn_by = str(drawn_by or "")
         self.uri_source = uri_source
         self.style_classes = tuple(style_classes)
         self.keywords = tuple(keywords)
@@ -482,6 +495,7 @@ class Row:
             "rows_source": self.rows_source,
             "tiles_source": self.tiles_source,
             "uri_source": self.uri_source,
+            "drawn_by": self.drawn_by,
             "style_classes": list(self.style_classes),
             "keywords": list(self.keywords),
             "risky": self.risky,
@@ -527,6 +541,13 @@ class Row:
             found.append(f"{where} reads nothing: a state row needs a source")
         if self.kind == "link" and not self.uri_source and not self.action:
             found.append(f"{where} opens nothing: it needs a uri_source or an action")
+        if self.kind == "custom":
+            if not self.source:
+                found.append(f"{where} draws nothing: a custom row needs a source")
+            if self.drawn_by not in CUSTOM_WIDGETS:
+                found.append(f"{where} names the widget {self.drawn_by!r}, which this "
+                             f"application does not draw; the widgets are "
+                             f"{', '.join(CUSTOM_WIDGETS)}")
         if self.kind == "expander" and not self.rows and not self.rows_source:
             found.append(f"{where} opens onto nothing: it needs rows or a rows_source")
         if self.kind == "flow" and not self.tiles_source and not self.rows:

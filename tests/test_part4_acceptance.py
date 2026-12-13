@@ -669,8 +669,8 @@ class TestThePlanIsTheWholeInterface(unittest.TestCase):
     def test_every_page_in_the_registry_builds(self):
         # Sixteen since Part UI added the Bar Designer; the number is asserted because the
         # acceptance was written against a fixed set of pages.
-        self.assertEqual(16, len(pages.PAGES))
-        self.assertEqual(16, len(PLANS))
+        self.assertEqual(17, len(pages.PAGES))
+        self.assertEqual(17, len(PLANS))
         for spec in pages.PAGES:
             with self.subTest(page=spec.id):
                 self.assertTrue(pages.has_page(spec.id))

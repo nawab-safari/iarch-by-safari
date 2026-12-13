@@ -39,7 +39,7 @@ __all__ = (
     "presets_record", "preset_ids", "preset", "preset_rows", "check_preset",
     "apply_preset", "layout_fields", "field", "describe", "validate", "apply_layout",
     "Undo", "last_undo", "undo", "forget", "preview_tokens", "PREVIEW_WIDTH",
-    "widget_names", "reorder", "move",
+    "widget_names", "reorder", "move", "zone_cap",
 )
 
 PRESETS_RECORD = "bar-presets.json"
@@ -527,6 +527,16 @@ def reorder(zone: str, order: Sequence[str], root: Optional[Path] = None) -> Lis
         if text in known and text not in found:
             found.append(text)
     return found
+
+
+def zone_cap(root: Optional[Path] = None) -> int:
+    """The most widgets one zone may hold, from the runtime layout record.
+
+    The shell's ``bar_layout.js`` carries ``max_reorder``, and the settings window names the
+    same number rather than picking its own: a window that allowed ten widgets in a zone the
+    shell truncates at eight would lose two of a person's choices on the next reload.
+    """
+    return _runtime_cap(root)
 
 
 def _runtime_cap(root: Optional[Path] = None) -> int:

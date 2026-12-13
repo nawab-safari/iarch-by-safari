@@ -93,6 +93,26 @@ def current_preset_text() -> Optional[str]:
     return None
 
 
+def preview_state() -> Dict[str, Any]:
+    """Everything the live preview draws, from the service's own tokens.
+
+    The page answers this rather than the widget reading two services: the preview is the
+    ``custom`` row's value, so a test can assert that a plan carries a preview with three
+    zones in it without building a single GTK object.
+    """
+    return bar_design.preview_tokens()
+
+
+def reorder_help() -> str:
+    """The one sentence the drag gesture and the two buttons both mean."""
+    cap = bar_design.zone_cap()
+    if not cap:
+        return ("a widget moves one place inside its zone, and the shell decides how many "
+                "a zone may hold")
+    return (f"a widget moves one place inside its zone; a zone holds at most {cap}, and "
+            f"the shell refuses one more")
+
+
 def live_preview_text() -> str:
     """The bar as the shell reports it, as one line for the header and the preview caption."""
     tokens = bar_design.preview_tokens()
@@ -354,6 +374,11 @@ def build(context: Context) -> PagePlan:
 
     preview = Group(
         "The bar as it is now",
+        Row("custom", "Live preview", source="designer.preview_state",
+            drawn_by="bar_preview", icon="layout-panel-top-symbolic",
+            subtitle="The bar at its own height, radius, opacity and margins, with the "
+                     "three zones arranged as the shell arranges them",
+            keywords=("preview", "live", "bar", "picture")),
         *preview_rows(),
         Row("button", "Apply this layout", action="designer.apply_current",
             icon="object-check-symbolic", style_classes=("suggested-action",),
@@ -372,6 +397,11 @@ def build(context: Context) -> PagePlan:
 
     arrange = Group(
         "Arrange the widgets",
+        Row("state", "How to move one", icon="grip-vertical-symbolic",
+            source="designer.reorder_help",
+            subtitle="Drag a widget, or focus it and press up or down: both call the same "
+                     "move, so the keyboard and the pointer cannot disagree",
+            keywords=("drag", "drop", "reorder", "keyboard", "move")),
         *(Row("expander", title, icon="grip-vertical-symbolic",
               subtitle=zone_summary(zone), rows_source=f"designer.zone_{zone}_rows",
               keywords=(zone, "zone", "arrange", "widgets", "reorder"))
