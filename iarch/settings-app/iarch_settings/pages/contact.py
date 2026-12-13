@@ -37,6 +37,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 from ..services import contacts, links
 from . import page as registry_page
+from .about import CARD_ROLES
 from .plan import Banner, Context, Group, PagePlan, Row
 
 PAGE_ID = "contact"
@@ -142,13 +143,14 @@ def _card_button(role: str) -> Row:
     for item in data().get("card") or []:
         if item.get("role") != role:
             continue
+        texts = CARD_ROLES.get(role, {})
         return Row(
-            "link", str(item.get("role", "")).replace("-", " ").title(),
+            "link", str(texts.get("label") or role.replace("-", " ").title()),
             uri_source=f"contact.card_uri_{role}", action=f"contact.open_card_{role}",
-            icon=f"{role}-symbolic" if role in ("github", "instagram", "tiktok", "whatsapp")
-            else "insert-link-symbolic",
-            subtitle=str(item.get("reason") or item.get("value") or ""),
-            keywords=(role, "link", "open", "copy", "contact", "about"))
+            icon=str(texts.get("icon") or "insert-link-symbolic"),
+            subtitle=str(item.get("reason") or texts.get("subtitle") or item.get("value") or ""),
+            keywords=tuple(str(texts.get("keywords") or "").split()) + (role, "link",
+                                                                       "open", "copy"))
     return Row("state", str(role).title(), source="contact.missing_role_text",
                icon="dialog-warning-symbolic",
                subtitle="The record has no value for this role")

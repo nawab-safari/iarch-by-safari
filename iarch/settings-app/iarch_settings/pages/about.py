@@ -46,7 +46,7 @@ from __future__ import annotations
 from typing import Any, Callable, Dict, List, Optional
 
 from .. import APP_ID, gtkenv, i18n, paths, version
-from ..services import config_store, licenses
+from ..services import config_store, contacts, licenses, links
 from . import page as registry_page
 from .plan import Banner, Context, Group, PagePlan, Row
 
@@ -295,9 +295,237 @@ def record_path_text() -> str:
 # ------------------------------------------------------------------ the plan
 
 
+# ---------------------------------------------------------- the developer card
+#
+# One card, drawn here and on the Contact page from the same service, so an address
+# cannot disagree with itself. Every reader below is a zero-argument function because
+# that is the only shape a row may call (pages/plan.py states the contract); the
+# service does the reading and the checking, this module only names which role.
+
+
+def developer_name() -> str:
+    """The person who made this, from the contacts record."""
+    try:
+        return contacts.display_name() or maintainer_text()
+    except contacts.ContactsError:
+        return maintainer_text()
+
+
+def developer_company() -> str:
+    """The company or studio, or "Independent" when the record names none.
+
+    A state row with an empty value draws a blank line under the name, which reads as
+    a layout fault rather than as a person working alone, so the reader answers.
+    """
+    try:
+        return contacts.company() or "Independent"
+    except contacts.ContactsError:
+        return "Independent"
+
+
+def developer_role() -> str:
+    """One line saying what they made."""
+    try:
+        return contacts.role() or f"Creator of {product_name()}"
+    except contacts.ContactsError:
+        return f"Creator of {product_name()}"
+
+
+def card_count_text() -> str:
+    """How many of the card's six buttons have an address, and which were refused."""
+    try:
+        card = contacts.card_links()
+    except contacts.ContactsError:
+        return "the contacts record could not be read, so the card has no buttons"
+    drawn = [item for item in card if item["shown"]]
+    refused = [item for item in drawn if not item["allowed"]]
+    if not drawn:
+        return "no address is set in the record"
+    if refused:
+        return (f"{len(drawn)} of {len(contacts.CARD_LINKS)} addresses set, and "
+                f"{len(refused)} the link rules refuse: "
+                + ", ".join(str(item["role"]) for item in refused))
+    return f"{len(drawn)} of {len(contacts.CARD_LINKS)} addresses set, every one allowed"
+
+
+def card_problems_text() -> Optional[str]:
+    """Anything the contacts record's own load complained about."""
+    try:
+        _, problems = contacts.load()
+    except contacts.ContactsError as exc:
+        return str(exc)
+    return "; ".join(problems) if problems else None
+
+
+#: What each card role is called, what icon it draws, and the two sentences a person
+#: needs: what it opens and what it is for. The role names are the keys of the
+#: document's ``links`` block, so a role the card does not have cannot appear here and
+#: a role it gains appears without this table being edited twice.
+CARD_ROLES: Dict[str, Dict[str, str]] = {
+    "portfolio": {
+        "label": "Portfolio", "icon": "web-browser-symbolic",
+        "subtitle": "My work, my social links and every way to reach me",
+        "keywords": "portfolio website work",
+    },
+    "github": {
+        "label": "GitHub profile", "icon": "github-symbolic",
+        "subtitle": "Every repository on my account",
+        "keywords": "github profile code account",
+    },
+    "repository": {
+        "label": "This repository", "icon": "repository-symbolic",
+        "subtitle": "The source of the desktop you are looking at",
+        "keywords": "repository source code this project",
+    },
+    "issues": {
+        "label": "Report an issue", "icon": "issues-symbolic",
+        "subtitle": "Something broken, or something missing",
+        "keywords": "issue bug report problem tracker",
+    },
+    "releases": {
+        "label": "Releases", "icon": "releases-symbolic",
+        "subtitle": "Every version this project has shipped",
+        "keywords": "release download version changelog",
+    },
+    "email": {
+        "label": "Email", "icon": "mail-message-new-symbolic",
+        "subtitle": "Write to me directly",
+        "keywords": "email mail contact write",
+    },
+}
+"""The card's six buttons. A role without a value draws no button, which is why the
+email entry can exist here while a person who removed their address sees no button."""
+
+
+def _card_entry(role: str) -> Dict[str, Any]:
+    """One role's card entry as the service sees it, or an empty entry."""
+    try:
+        for item in contacts.card_links():
+            if item["role"] == role:
+                return item
+    except contacts.ContactsError:
+        pass
+    return {"role": role, "value": "", "shown": False, "allowed": False,
+            "scheme": "", "reason": "", "action": "", "copy_action": ""}
+
+
+def _card_uri(role: str) -> Callable[[], str]:
+    def read() -> str:
+        return str(_card_entry(role).get("value") or "")
+
+    read.__name__ = f"card_uri_{role}"
+    read.__doc__ = f"The {role} address this card's row opens."
+    return read
+
+
+def _card_opener(role: str) -> Callable[[], bool]:
+    def open_it() -> bool:
+        return contacts.open_row(_card_entry(role))
+
+    open_it.__name__ = f"open_card_{role}"
+    open_it.__doc__ = f"Open the {role} address, checked again on the way out."
+    return open_it
+
+
+def _card_copier(role: str) -> Callable[[], str]:
+    def copy_it() -> str:
+        return contacts.copy_value(_card_entry(role))
+
+    copy_it.__name__ = f"copy_card_{role}"
+    copy_it.__doc__ = f"The {role} address, as the string Copy puts on the clipboard."
+    return copy_it
+
+
+for _role in CARD_ROLES:
+    globals()[f"card_uri_{_role}"] = _card_uri(_role)
+    globals()[f"open_card_{_role}"] = _card_opener(_role)
+    globals()[f"copy_card_{_role}"] = _card_copier(_role)
+del _role
+
+
+def card_rows() -> List[Row]:
+    """The card's rows: a link row per role that has an address, plus its Copy button.
+
+    **Open** is the link row itself -- a link row's ``action`` is zero-argument, so it
+    names one opener per role -- and **Copy** is the button beside it. Both exist for
+    every role, because the two things a person does with an address are open it and
+    paste it somewhere, and a machine with no browser can still do the second.
+    """
+    rows: List[Row] = []
+    for role, texts in CARD_ROLES.items():
+        entry = _card_entry(role)
+        if not entry["shown"]:
+            continue
+        rows.append(Row(
+            "link", texts["label"],
+            uri_source=f"about.card_uri_{role}",
+            action=f"about.open_card_{role}",
+            icon=texts["icon"],
+            subtitle=(entry["reason"] or texts["subtitle"]),
+            keywords=tuple(texts["keywords"].split()) + (role, "open", "copy", "link"),
+            sensitive_when=f"about.card_allowed_{role}"))
+        rows.append(Row(
+            "button", f"Copy the {role} address",
+            action=f"about.copy_card_{role}",
+            icon="edit-copy-symbolic",
+            subtitle="For a person who would rather paste it than open it",
+            keywords=(role, "copy", "clipboard", "address"),
+            visible_when=f"about.card_allowed_{role}"))
+    return rows
+
+
+def _card_allowed(role: str) -> Callable[[], bool]:
+    def allowed() -> bool:
+        entry = _card_entry(role)
+        return bool(entry["shown"] and entry["allowed"])
+
+    allowed.__name__ = f"card_allowed_{role}"
+    allowed.__doc__ = f"Whether the {role} address passed the link rules."
+    return allowed
+
+
+for _role in CARD_ROLES:
+    globals()[f"card_allowed_{_role}"] = _card_allowed(_role)
+del _role
+
+
+def open_portfolio() -> bool:
+    """Open the portfolio, through the same rule every link here is checked by."""
+    return links.open_uri(str(_card_entry("portfolio").get("value") or ""))
+
+
+def copy_portfolio() -> str:
+    """The portfolio address, as the string Copy puts on the clipboard."""
+    return contacts.copy_value(_card_entry("portfolio"))
+
+
 def build(context: Context) -> PagePlan:
     """The About page, as data."""
     spec = registry_page(PAGE_ID)
+
+    developer = Group(
+        "Developer",
+        Row("state", "Developer", icon="avatar-default-symbolic", source="about.developer_name",
+            subtitle="From data/contacts.default.json, so the card is never empty",
+            keywords=("name", "developer", "author", "nawab", "safari", "who made this")),
+        Row("state", "Studio", icon="emblem-system-symbolic",
+            source="about.developer_company",
+            keywords=("company", "studio", "development", "developer")),
+        Row("state", "What I make", icon="user-info-symbolic", source="about.developer_role",
+            keywords=("role", "designer", "developer", "made")),
+        *card_rows(),
+        Row("state", "How many addresses", icon="insert-link-symbolic",
+            source="about.card_count_text",
+            keywords=("links", "addresses", "buttons", "count")),
+        Row("state", "Anything the contacts record complained about",
+            icon="dialog-warning-symbolic", source="about.card_problems_text",
+            keywords=("contacts", "problems", "record", "load")),
+        description="The person who made this, and every way to reach them. Each address "
+                    "has Open and Copy, and an address the link rules refuse is drawn with "
+                    "the reason rather than hidden.",
+        icon="user-round-symbolic",
+        style_classes=("iarch-section-card",),
+    )
 
     who = Group(
         "This application",
@@ -411,7 +639,7 @@ def build(context: Context) -> PagePlan:
     )
 
     return PagePlan(
-        PAGE_ID, spec.label, who, legal, open_items, debug,
+        PAGE_ID, spec.label, developer, who, legal, open_items, debug,
         description=spec.description, icon=spec.icon, keywords=spec.keywords,
         styles=("iarch-glass-card",),
         banners=(
@@ -426,5 +654,9 @@ def build(context: Context) -> PagePlan:
         header_actions=(
             Row("state", "Version", icon="dialog-information-symbolic",
                 source="about.version_text", keywords=("version", "about")),
+            Row("button", "Open the portfolio", action="about.open_portfolio",
+                icon="web-browser-symbolic", keywords=("portfolio", "open", "website")),
+            Row("button", "Copy the portfolio address", action="about.copy_portfolio",
+                icon="edit-copy-symbolic", keywords=("copy", "portfolio", "address")),
         ),
     )
