@@ -42,7 +42,8 @@ DEFAULTS_NAME = f"{NAME}.default.json"
 #: The row kinds the shipped document uses, in the order the page lists them. A kind
 #: is not a whitelist: an edited document may add one, and the page shows it with the
 #: icon the row names.
-KINDS = ("portfolio", "email", "github", "instagram", "tiktok", "whatsapp")
+KINDS = ("portfolio", "github", "repository", "issues", "releases", "email",
+         "instagram", "tiktok", "whatsapp")
 
 #: What a row's action is, by kind. ``open`` hands the value to the desktop through
 #: :func:`links.open_uri`; ``copy`` puts it on the clipboard and says so, which is what
@@ -155,6 +156,69 @@ def portfolio_url(data: Optional[Mapping[str, Any]] = None,
     return portfolio(data, root, env)["url"]
 
 
+#: The roles the Developer card builds an icon button for, in the order it draws them.
+#: Each one is a key of the document's ``links`` block and of :data:`ROW_KINDS`'
+#: vocabulary, so a button and the row that repeats it say the same thing.
+CARD_LINKS = ("portfolio", "github", "repository", "issues", "releases", "email")
+
+
+def company(data: Optional[Mapping[str, Any]] = None, root: Optional[Path] = None,
+            env: Optional[Mapping[str, str]] = None) -> str:
+    """The developer's company or studio, or ``""`` when the document names none.
+
+    Empty is a legitimate answer and not a problem: a person who is not working
+    through a studio deletes the key, and the card omits the line rather than
+    printing a gap where a company would have been.
+    """
+    data = data if data is not None else document(root, env)
+    return str(data.get("company") or "").strip()
+
+
+def links_block(data: Optional[Mapping[str, Any]] = None, root: Optional[Path] = None,
+                env: Optional[Mapping[str, str]] = None) -> Dict[str, str]:
+    """The ``links`` block, checked, with each role's verdict alongside it.
+
+    A button is built from this, so it says the same thing the rows say: a role whose
+    value is empty or refused is reported here as not drawn, rather than the card
+    deciding for itself what a valid address looks like.
+    """
+    data = data if data is not None else document(root, env)
+    block = data.get("links")
+    block = dict(block) if isinstance(block, Mapping) else {}
+    found: Dict[str, str] = {}
+    for role in CARD_LINKS:
+        value = str(block.get(role) or "").strip()
+        if not value and role == "portfolio":
+            value = portfolio(data, root, env)["url"]
+        found[role] = value
+    return found
+
+
+def card_links(data: Optional[Mapping[str, Any]] = None, root: Optional[Path] = None,
+               env: Optional[Mapping[str, str]] = None) -> List[Dict[str, Any]]:
+    """The Developer card's buttons, each with its value and its link verdict.
+
+    ``shown`` is false for a role with no value, which is how the card knows not to
+    draw an Email button for somebody who removed the address. ``allowed`` is the
+    same :func:`links.check_uri` verdict a row gets, so the card and the rows below
+    it can never disagree about what is safe to open.
+    """
+    found: List[Dict[str, Any]] = []
+    for role, value in links_block(data, root, env).items():
+        verdict = links.check_uri(value) if value else None
+        found.append({
+            "role": role,
+            "value": value,
+            "shown": bool(value),
+            "allowed": bool(verdict.allowed) if verdict is not None else False,
+            "scheme": verdict.scheme if verdict is not None else "",
+            "reason": "" if verdict is None or verdict.allowed else verdict.reason,
+            "action": ROW_ACTIONS["open"] if verdict is not None and verdict.allowed else "",
+            "copy_action": ROW_ACTIONS["copy"] if value else "",
+        })
+    return found
+
+
 # ---------------------------------------------------------------------- rows
 
 
@@ -247,7 +311,10 @@ def available(root: Optional[Path] = None,
     listed = rows(data, root, env)
     return {
         "display_name": str(data.get("display_name") or ""),
+        "company": company(data, root, env),
         "role": str(data.get("role") or ""),
+        "card": card_links(data, root, env),
+        "links": links_block(data, root, env),
         "portfolio": portfolio(data, root, env),
         "rows": listed,
         "shown": [row for row in listed if row["shown"]],

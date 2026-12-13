@@ -1,0 +1,384 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "version": 1,
+  "name": "iarch-bar-presets",
+  "description": "The bar presets the bar designer offers, as the Noctalia keys each one sets. Every value here is written into a [bar.<name>] table and read back through the shell's own schema, so a preset is a configuration the shell accepts rather than a picture this project draws.",
+  "docs": "docs/UI-DIRECTION.md",
+  "source": "data/design/noctalia.json:bar_widgets.types for the widget vocabulary, and data/design/noctalia.json:sections['bar.default'].keys for every key a preset may set",
+  "verified_against": {
+    "noctalia": "v5.7.0",
+    "bar_widgets": "src/shell/bar/widget_factory.cpp:147-360 (kBuiltinWidgets)",
+    "bar_fields": "src/config/config_schema.cpp barFieldsSchema"
+  },
+  "_note": "A preset is a name, a sentence, and a set of key values. Nothing here is a layout this project invents: `start`, `center` and `end` name widget types the factory knows, and every other key is one the record declares with a type and, where the shell clamps, a range. `tools/render_bar_presets.py --check` refuses a preset that names a key or a widget the record does not carry, and the bar designer applies one through services/bar_design.py, which is the only writer.",
+  "keys": [
+    "auto_hide",
+    "background_opacity",
+    "border",
+    "border_width",
+    "capsule",
+    "capsule_border",
+    "capsule_border_width",
+    "capsule_fill",
+    "capsule_opacity",
+    "capsule_radius",
+    "center",
+    "compositor_blur",
+    "contact_shadow",
+    "enabled",
+    "end",
+    "font_scale",
+    "margin_edge",
+    "margin_ends",
+    "padding",
+    "position",
+    "radius_bottom_left",
+    "radius_bottom_right",
+    "radius_top_left",
+    "radius_top_right",
+    "reserve_space",
+    "scale",
+    "shadow",
+    "start",
+    "thickness",
+    "widget_spacing"
+  ],
+  "presets": {
+    "island": {
+      "label": "Island",
+      "role": "The bar as one floating capsule across the top: everything in it, nothing at the edges of the screen.",
+      "apply": {
+        "position": "top",
+        "enabled": true,
+        "thickness": 40,
+        "capsule": true,
+        "capsule_radius": 20.0,
+        "capsule_opacity": 0.62,
+        "margin_ends": 260,
+        "margin_edge": 8,
+        "padding": 12,
+        "widget_spacing": 8,
+        "background_opacity": 0.42,
+        "compositor_blur": true,
+        "shadow": true,
+        "radius_top_left": 20,
+        "radius_top_right": 20,
+        "radius_bottom_left": 20,
+        "radius_bottom_right": 20,
+        "start": [
+          "launcher",
+          "workspaces"
+        ],
+        "center": [
+          "clock"
+        ],
+        "end": [
+          "media",
+          "network",
+          "volume",
+          "battery",
+          "control-center"
+        ]
+      }
+    },
+    "notch-centre": {
+      "label": "Notch, centre",
+      "role": "A short capsule in the middle of the top edge, the shape a notch has: the clock and the workspaces, and nothing else competing for the middle.",
+      "apply": {
+        "position": "top",
+        "enabled": true,
+        "thickness": 36,
+        "capsule": true,
+        "capsule_radius": 18.0,
+        "capsule_opacity": 0.7,
+        "margin_ends": 420,
+        "margin_edge": 6,
+        "padding": 10,
+        "widget_spacing": 6,
+        "background_opacity": 0.52,
+        "compositor_blur": true,
+        "shadow": true,
+        "radius_top_left": 0,
+        "radius_top_right": 0,
+        "radius_bottom_left": 18,
+        "radius_bottom_right": 18,
+        "start": [
+          "workspaces"
+        ],
+        "center": [
+          "clock"
+        ],
+        "end": [
+          "battery"
+        ]
+      }
+    },
+    "split-pills": {
+      "label": "Split pills",
+      "role": "Two pills instead of one bar: what you are doing at the start of the edge, what the machine is doing at the end, with the wallpaper between them.",
+      "apply": {
+        "position": "top",
+        "enabled": true,
+        "thickness": 38,
+        "capsule": true,
+        "capsule_radius": 19.0,
+        "capsule_opacity": 0.58,
+        "margin_ends": 16,
+        "margin_edge": 8,
+        "padding": 10,
+        "widget_spacing": 8,
+        "background_opacity": 0.36,
+        "compositor_blur": true,
+        "shadow": true,
+        "radius_top_left": 19,
+        "radius_top_right": 19,
+        "radius_bottom_left": 19,
+        "radius_bottom_right": 19,
+        "start": [
+          "launcher",
+          "workspaces",
+          "active_window"
+        ],
+        "center": [],
+        "end": [
+          "sysmon",
+          "network",
+          "volume",
+          "battery",
+          "notifications",
+          "control-center"
+        ]
+      }
+    },
+    "dock-bottom": {
+      "label": "Dock, bottom",
+      "role": "The bar at the bottom edge and reserve_space off, so it sits over the wallpaper like a dock rather than pushing every window up.",
+      "apply": {
+        "position": "bottom",
+        "enabled": true,
+        "thickness": 44,
+        "capsule": true,
+        "capsule_radius": 22.0,
+        "capsule_opacity": 0.64,
+        "margin_ends": 120,
+        "margin_edge": 10,
+        "padding": 12,
+        "widget_spacing": 8,
+        "background_opacity": 0.46,
+        "compositor_blur": true,
+        "shadow": true,
+        "reserve_space": false,
+        "radius_top_left": 22,
+        "radius_top_right": 22,
+        "radius_bottom_left": 22,
+        "radius_bottom_right": 22,
+        "start": [
+          "launcher",
+          "workspaces",
+          "media"
+        ],
+        "center": [
+          "clock"
+        ],
+        "end": [
+          "network",
+          "volume",
+          "battery",
+          "notifications"
+        ]
+      }
+    },
+    "minimal": {
+      "label": "Minimal",
+      "role": "The clock and nothing else, at the top edge, with the bar's own background turned down to a hairline.",
+      "apply": {
+        "position": "top",
+        "enabled": true,
+        "thickness": 30,
+        "capsule": false,
+        "margin_ends": 0,
+        "margin_edge": 0,
+        "padding": 8,
+        "widget_spacing": 4,
+        "background_opacity": 0.18,
+        "compositor_blur": false,
+        "shadow": false,
+        "radius_top_left": 0,
+        "radius_top_right": 0,
+        "radius_bottom_left": 0,
+        "radius_bottom_right": 0,
+        "start": [],
+        "center": [
+          "clock"
+        ],
+        "end": []
+      }
+    },
+    "dynamic": {
+      "label": "Dynamic",
+      "role": "The liquid bar the shell's own dynamic engine draws: the workspace pill, the app strip and the expanding system pills. It is one bar with every widget the dynamic engine offers, and the designer's preview draws what the engine will.",
+      "engine": "quickshell",
+      "apply": {
+        "position": "top",
+        "enabled": true,
+        "thickness": 38,
+        "capsule": true,
+        "capsule_radius": 19.0,
+        "capsule_opacity": 0.6,
+        "margin_ends": 12,
+        "margin_edge": 8,
+        "padding": 10,
+        "widget_spacing": 6,
+        "background_opacity": 0.4,
+        "compositor_blur": true,
+        "shadow": true,
+        "radius_top_left": 19,
+        "radius_top_right": 19,
+        "radius_bottom_left": 19,
+        "radius_bottom_right": 19,
+        "start": [
+          "launcher",
+          "workspaces",
+          "active_window"
+        ],
+        "center": [
+          "clock",
+          "media"
+        ],
+        "end": [
+          "sysmon",
+          "network",
+          "volume",
+          "battery",
+          "notifications",
+          "control-center"
+        ]
+      }
+    }
+  },
+  "ranges": {
+    "thickness": [
+      10,
+      300
+    ],
+    "capsule_radius": [
+      0.0,
+      80.0
+    ],
+    "margin_ends": [
+      0,
+      720
+    ],
+    "margin_edge": [
+      0,
+      48
+    ],
+    "padding": [
+      0,
+      48
+    ],
+    "widget_spacing": [
+      0,
+      48
+    ],
+    "background_opacity": [
+      0.0,
+      1.0
+    ],
+    "capsule_opacity": [
+      0.0,
+      1.0
+    ],
+    "radius_top_left": [
+      0,
+      500
+    ],
+    "radius_top_right": [
+      0,
+      500
+    ],
+    "radius_bottom_left": [
+      0,
+      500
+    ],
+    "radius_bottom_right": [
+      0,
+      500
+    ],
+    "scale": [
+      0.5,
+      2.0
+    ],
+    "font_scale": [
+      0.5,
+      2.0
+    ],
+    "border_width": [
+      0.0,
+      8.0
+    ],
+    "capsule_border_width": [
+      0.0,
+      8.0
+    ]
+  },
+  "widgets_ordered": [
+    "launcher",
+    "workspaces",
+    "taskbar",
+    "active_window",
+    "media",
+    "clock",
+    "weather",
+    "sysmon",
+    "network",
+    "bluetooth",
+    "volume",
+    "brightness",
+    "battery",
+    "notifications",
+    "tray",
+    "clipboard",
+    "privacy",
+    "caffeine",
+    "nightlight",
+    "power_profile",
+    "session",
+    "control-center",
+    "settings",
+    "spacer"
+  ],
+  "dynamic_engine": {
+    "name": "quickshell",
+    "role": "The engine part (b) of the brief describes: the shell's own dynamic bar, which draws the liquid workspace pill, the magnifying app strip, the window title, the hover-expanding media mini-player, the tray popover, the expanding CPU/RAM/network/battery pills, the notification bell and the clock that expands to a calendar.",
+    "widgets": [
+      "workspace-pill",
+      "app-strip",
+      "window-title",
+      "media-player",
+      "sysmon-pills",
+      "notification-list",
+      "clock-calendar",
+      "surface-content"
+    ],
+    "options": {
+      "position": [
+        "top",
+        "bottom"
+      ],
+      "auto_hide": true,
+      "per_monitor": true,
+      "edge_glow": true,
+      "blur": true
+    },
+    "files": [
+      "iarch/shell/surfaces/bar/CenterBar.qml",
+      "iarch/shell/surfaces/bar/PillsBar.qml",
+      "iarch/shell/surfaces/bar/BarBlocks.qml",
+      "iarch/shell/surfaces/bar/StatsBar.qml",
+      "iarch/shell/surfaces/bar/HexBar.qml",
+      "iarch/shell/surfaces/bar/PureBar.qml"
+    ],
+    "_note": "The widgets are the shell's own QML, listed so that a name a preset or the designer offers is a name a component exists for: tests/test_bar_designer.py resolves each one against the shell's QML. The tray popover is not listed because the shell draws it in its own tray host rather than in a bar component; the notification list, the surface content and the media card are. Nothing here renders QML from Python: the settings window names the widgets and writes a configuration, and the shell draws them."
+  }
+}

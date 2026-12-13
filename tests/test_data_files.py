@@ -34,6 +34,8 @@ PAIRS = {
     "data/design/glass.tokens.json": "data/schemas/design-tokens.schema.json",
     "data/design/tokens.json": "data/schemas/tokens.schema.json",
     "data/design/noctalia.json": "data/schemas/noctalia.schema.json",
+    # The bar designer's presets: the keys each one writes, and the widget vocabulary.
+    "data/design/bar-presets.json": "data/schemas/bar-presets.schema.json",
     # The shell IPC verbs this project sends: arguments, choices and the line
     # of the pinned release each one was read from.
     "data/design/noctalia-ipc.json": "data/schemas/noctalia-ipc.schema.json",
@@ -65,6 +67,10 @@ PAIRS = {
     # The settings application's upstream surface: every GTK, libadwaita and
     # icon name it is allowed to use, each read out of a pinned upstream ref.
     "data/design/adwaita.json": "data/schemas/adwaita.schema.json",
+    # The interface tokens the Part UI redesign draws from, and the icon set's own
+    # record: every glyph the settings app draws, its outline and its licence.
+    "data/design/ui-tokens.json": "data/schemas/ui-tokens.schema.json",
+    "data/design/ui-icons.json": "data/schemas/ui-icons.schema.json",
     "data/licenses.json": "data/schemas/licenses.schema.json",
     # The session theme index and its six complete packs are governed by
     # their own closed schema; none of these packs are legacy glass presets.

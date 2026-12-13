@@ -37,7 +37,7 @@ from __future__ import annotations
 
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
-from ..services import noctalia, runner
+from ..services import bar_design, noctalia, runner
 from . import page as registry_page
 from . import shellkeys
 from .plan import Banner, Context, Group, PagePlan, Row
@@ -415,6 +415,61 @@ def row_for(path: str) -> Row:
     return Row("entry", title_for(path), action=setter_name(path), **common)
 
 
+# ------------------------------------------------------------- presets and engines
+
+
+def preset_tiles() -> List[tuple]:
+    """The preset chooser's tiles: ``(id, label)`` for every preset the record carries.
+
+    A tile's press calls :func:`iarch_settings.services.bar_design.apply_preset`, which
+    writes the whole bar and leaves the brief's ten-second undo. That is why the tiles are
+    here as well as on the Bar Designer page: this page is where a person changes one key
+    at a time, so it is where they also want a whole bar, and the write is the same write.
+    """
+    return [(name, label) for name, label, _role in bar_design.preset_rows()]
+
+
+def preset_sentence() -> str:
+    """How many presets there are and where they are written."""
+    rows = bar_design.preset_rows()
+    if not rows:
+        return "the preset record could not be read"
+    return (f"{len(rows)} presets. Choosing one writes every key it names through the "
+            f"shell's IPC and reloads once; Undo stays for {bar_design.UNDO_SECONDS} seconds")
+
+
+def undo_sentence() -> Optional[str]:
+    """What can still be undone, or ``None``."""
+    state = bar_design.last_undo()
+    if state is None:
+        return None
+    return (f"Undo {state.preset}: {len(state.written)} keys, "
+            f"{int(round(float(state.remaining())))} seconds left")
+
+
+def undo_available() -> bool:
+    return bar_design.last_undo() is not None
+
+
+def undo_change() -> runner.Outcome:
+    """The Undo button's action on this page."""
+    return bar_design.undo()
+
+
+def dynamic_engine_widgets() -> str:
+    """The dynamic engine's widgets, from the record that names them."""
+    engine = bar_design.presets_record().get("dynamic_engine") or {}
+    names = [str(name).replace("-", " ") for name in engine.get("widgets") or []]
+    return ", ".join(names) if names else "the record names none"
+
+
+def dynamic_engine_files() -> str:
+    """The shell's own QML files the dynamic engine draws with."""
+    engine = bar_design.presets_record().get("dynamic_engine") or {}
+    files = [str(path).rsplit("/", 1)[-1] for path in engine.get("files") or []]
+    return f"{len(files)} components: " + ", ".join(files) if files else "none recorded"
+
+
 def group_rows(container_name: str, buckets: Sequence[Sequence[Any]]) -> Dict[str, List[Row]]:
     """The container's writable rows, grouped, with a catch-all group last."""
     fallback = "Other keys the record declares"
@@ -448,6 +503,47 @@ def build(context: Context) -> PagePlan:
         ))
     for title, rows in dock_groups.items():
         groups.append(Group(title, *rows))
+
+    groups.append(Group(
+        "Bar presets",
+        Row("flow", "A whole bar at once", tiles_source="bar.preset_tiles",
+            action="bar_design.apply_preset", icon="layout-panel-top-symbolic",
+            subtitle=preset_sentence(),
+            keywords=("preset", "island", "notch", "split pills", "dock", "minimal",
+                      "whole bar")),
+        Row("state", "Undo", icon="edit-undo-symbolic", source="bar.undo_sentence",
+            visible_when="bar.undo_available",
+            subtitle="Puts back what the shell reported before the preset was written",
+            keywords=("undo", "revert")),
+        Row("button", "Undo the last preset", action="bar.undo_change",
+            icon="edit-undo-symbolic", visible_when="bar.undo_available",
+            keywords=("undo", "revert", "back")),
+        description="A preset is a set of values for the keys below, checked as a set "
+                    "before any of them is written. The Bar Designer page draws the same "
+                    "presets beside a live preview.",
+        icon="layout-panel-top-symbolic",
+    ))
+
+    groups.append(Group(
+        "The dynamic engine",
+        Row("state", "What it draws", icon="view-grid-symbolic",
+            source="bar.dynamic_engine_widgets",
+            subtitle="The shell's own dynamic bar: the liquid workspace pill, the "
+                     "magnifying app strip, the window title, the expanding media player, "
+                     "the tray popover, the system pills, the notification bell and the "
+                     "clock that opens a calendar",
+            keywords=("dynamic", "liquid", "workspace pill", "app strip",
+                      "media", "tray", "pills", "bell", "calendar")),
+        Row("state", "Drawn from", icon="preferences-system-symbolic",
+            source="bar.dynamic_engine_files",
+            subtitle="The Qt components in iarch/shell/surfaces/bar. This window names the "
+                     "engine; it does not render QML",
+            keywords=("files", "components", "qml", "shell")),
+        description="Two engines, one bar. The classic engine takes the keys this page "
+                    "writes; the dynamic engine draws the same bar with the liquid widgets, "
+                    "and its options are its own.",
+        icon="view-grid-symbolic",
+    ))
 
     groups.append(Group(
         "Shown, not written",

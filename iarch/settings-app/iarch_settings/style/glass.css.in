@@ -1,0 +1,536 @@
+/* The settings application's stylesheet, as a TEMPLATE.  The file beside this one,
+   glass.css, is what the application loads, and tools/render_ui_css.py writes it
+   from this template and data/design/ui-tokens.json.  Nothing is loaded from here.
+
+   Why a template instead of a sheet with numbers in it: this file used to carry
+   its own radii, paddings, durations and easings, each of which was checked
+   against a token by a test.  A check catches a number that drifts; a template
+   cannot drift, because the number is not there.  Every placeholder below is a field of
+   the token record, resolved by the renderer, and the renderer refuses a name the
+   record does not carry -- so a selector that mentions a radius the design system
+   does not own is a build failure rather than a colour with no rule behind it.
+
+   The three rules the sheet still has to keep, now structurally:
+
+   * It defines only iarch- classes, all of them listed in
+     data/design/adwaita.json:style_classes.  Every other class in the application
+     is libadwaita's and is styled by libadwaita or by the session sheet.
+   * It contains no colour literal: every colour is a named colour libadwaita
+     defines, so the sheet follows the preset and the light and dark mode without
+     being re-rendered.  The two exceptions are the semantic tints the interface
+     owns (@warning_color, @error_color, @success_color, @accent_color), which are
+     also libadwaita's.
+   * It sets no blurred backdrop and no blur filter.  The blur behind this window
+     is the compositor's, from the layer rule in
+     .config/hypr/generated/glass.lua.  data/design/adwaita.json:rejected says the
+     same thing about the same property.
+
+   What is new in Part UI, in the order it appears below: the page header band, the
+   floating sidebar and its nav rows, the section card with its hairline ring, the
+   icon badge with its gradient, the Home hero and its quick-action tiles, the
+   status strip, the toast surface, the compact density class, the page-transition
+   class, the number roll-up, and the hover lift the tiles and cards share.  Each
+   of those is a four-line block rather than a paragraph of prose, and the prose
+   that explains why a number is the number it is lives in docs/UI-DIRECTION.md --
+   this file is the drawing, that document is the reason.
+
+   GTK hides its mistakes in a stylesheet: an unknown property warns and is
+   dropped, a selector that matches nothing is kept and never applies.  Both are
+   checked at build time against data/design/gtk.json (what GTK 4 parses) and
+   data/design/adwaita.json (what this application is allowed to name). */
+
+/* ---- the surfaces -------------------------------------------------------- */
+
+/* The card a group of rows sits on: the `card` surface, its hairline ring and the
+   first elevation. */
+.iarch-glass-card {
+  background-color: alpha(@card_bg_color, $card_alpha);
+  border-radius: $radius_card;
+  box-shadow: inset 0 0 0 $hairline_spread alpha(@card_shade_color, $hairline_alpha),
+              0 $e1_offset_y $e1_blur $e1_spread alpha(@shade_color, $e1_alpha);
+  padding: $card_padding;
+  transition-property: background-color, box-shadow, opacity, transform;
+  transition-duration: $t_hover;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* A card under the pointer lifts one step: e1 to e2, and nothing else moves, which
+   is what makes it read as a lift rather than as a resize. */
+.iarch-glass-card:hover {
+  box-shadow: inset 0 0 0 $hairline_spread alpha(@card_shade_color, $hairline_alpha),
+              0 $e2_offset_y $e2_blur $e2_spread alpha(@shade_color, $e2_alpha);
+}
+
+/* The section card the redesigned pages use: same surface, but the rows inside it
+   are already divided, so it carries no inner padding of its own. */
+.iarch-section-card {
+  background-color: alpha(@card_bg_color, $card_alpha);
+  border-radius: $radius_card;
+  box-shadow: inset 0 0 0 $hairline_spread alpha(@card_shade_color, $hairline_alpha),
+              0 $e1_offset_y $e1_blur $e1_spread alpha(@shade_color, $e1_alpha);
+  padding: 0;
+  transition-property: background-color, box-shadow, opacity, transform;
+  transition-duration: $t_hover;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.iarch-section-card:hover {
+  box-shadow: inset 0 0 0 $hairline_spread alpha(@card_shade_color, $hairline_alpha),
+              0 $e2_offset_y $e2_blur $e2_spread alpha(@shade_color, $e2_alpha);
+}
+
+/* The page header: the icon, the title and the subtitle, with the band the title
+   sits in.  It is the `canvas` level -- no card, no ring -- because a header that
+   looked like a card would compete with the first section under it. */
+.iarch-page-header {
+  padding: $page_padding;
+  background-color: transparent;
+}
+
+/* The Home hero: the one card allowed to be the loudest thing on a page.  The
+   wash is a linear-gradient over the card colour, at the `hero` gradient's two
+   alphas, so the card follows the accent without a second colour literal. */
+.iarch-home-hero {
+  background-color: alpha(@card_bg_color, $hero_alpha);
+  background-image: linear-gradient($gradient_angle,
+                                    alpha(@accent_color, $hero_from_alpha),
+                                    alpha(@accent_color, $hero_to_alpha));
+  border-radius: $radius_hero;
+  box-shadow: inset 0 0 0 $hairline_spread alpha(@accent_color, $hairline_accent_alpha),
+              0 $e2_offset_y $e2_blur $e2_spread alpha(@shade_color, $e2_alpha);
+  padding: $gap_inside_card;
+}
+
+/* A quick-action tile in the hero's grid: the `inset`-adjacent control surface,
+   with the accent showing only when it is chosen or hovered. */
+.iarch-quick-tile {
+  background-color: alpha(@view_bg_color, $tile_alpha);
+  border-radius: $radius_control;
+  box-shadow: inset 0 0 0 $hairline_spread alpha(@shade_color, $hairline_alpha);
+  padding: $gap_inside_card;
+  transition-property: background-color, box-shadow, opacity, transform;
+  transition-duration: $t_hover;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.iarch-quick-tile:hover {
+  background-color: alpha(@view_bg_color, $tile_hover_alpha);
+  box-shadow: inset 0 0 0 $hairline_spread alpha(@accent_color, $hairline_accent_alpha);
+}
+
+.iarch-quick-tile:checked {
+  background-color: alpha(@accent_color, $selected_from_alpha);
+  box-shadow: inset 0 0 0 1px @accent_color;
+}
+
+/* The strip under the hero: CPU, memory, disk, network, uptime.  A row of pills
+   with no frame of its own; each pill is a `caption` label and a value. */
+.iarch-status-strip {
+  background-color: alpha(@card_shade_color, $inset_alpha);
+  border-radius: $radius_control;
+  padding: $gap_small $gap_inside_card;
+}
+
+/* A toast: the `popover` surface, the third elevation, and the one thing in this
+   window allowed to cast that far. */
+.iarch-toast {
+  background-color: alpha(@popover_bg_color, $popover_alpha);
+  border-radius: $radius_control;
+  box-shadow: inset 0 0 0 $hairline_spread alpha(@shade_color, $hairline_alpha),
+              0 $e3_offset_y $e3_blur $e3_spread alpha(@shade_color, $e3_alpha);
+  padding: $gap_inside_card;
+}
+
+/* ---- the icon badge ------------------------------------------------------ */
+
+/* The rounded square behind a row's icon.  The gradient is the badge tint; a row
+   that names a semantic category carries a second class (.iarch-badge-system,
+   .iarch-badge-warm, ...) which this sheet does not define -- the tint is passed
+   in as an inline provider by the widget layer, because the two stops come from
+   the record and a stylesheet cannot interpolate two of them.  What this block
+   fixes is the geometry: 32px, radius sm, and the glyph at 18px with a 4px inset
+   so an icon never fills its badge. */
+.iarch-icon-badge {
+  min-width: $badge_size;
+  min-height: $badge_size;
+  border-radius: $radius_badge;
+  padding: $gap_tiny;
+  background-image: linear-gradient($gradient_angle,
+                                    alpha(@accent_color, $badge_from_alpha),
+                                    alpha(@accent_color, $badge_to_alpha));
+  background-size: $badge_size $badge_size;
+  box-shadow: inset 0 0 0 $hairline_spread alpha(@shade_color, $hairline_alpha);
+}
+
+/* ---- the sidebar --------------------------------------------------------- */
+
+/* The floating navigation card.  Inset from the window edge by one grid step, so
+   the window reads as two panes of glass rather than as one painted rectangle.
+   The ring is on all four sides, which is what `hairline` means for a surface
+   that does not touch the window edge. */
+.iarch-glass-sidebar {
+  background-color: alpha(@sidebar_bg_color, $sidebar_alpha);
+  border-radius: $radius_card;
+  box-shadow: inset 0 0 0 $hairline_spread alpha(@sidebar_border_color, $hairline_alpha),
+              0 $e1_offset_y $e1_blur $e1_spread alpha(@shade_color, $e1_alpha);
+  padding: $gap_small;
+  margin: $grid_base;
+}
+
+/* One page in the sidebar.  A row: badge, label, and the indicator at the logical
+   start edge.  The indicator is a border on the start side rather than a
+   background, so it can animate its colour without repainting the row. */
+.iarch-nav-row {
+  border-radius: $radius_control;
+  padding: $gap_small $gap_medium;
+  border-style: solid;
+  border-width: 0;
+  border-color: transparent;
+  background-color: transparent;
+  transition-property: background-color, border-color, opacity;
+  transition-duration: $t_hover;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.iarch-nav-row:hover {
+  background-color: alpha(@sidebar_fg_color, $nav_hover_alpha);
+}
+
+/* The selected page: the accent at the `selected` gradient's first alpha, plus a
+   hairline accent ring.  The ring is what makes the selection survive a wallpaper
+   that happens to be the accent's own colour. */
+.iarch-nav-row:checked {
+  background-color: alpha(@accent_color, $selected_from_alpha);
+  border-color: alpha(@accent_color, $hairline_accent_alpha);
+  box-shadow: inset 0 0 0 $hairline_spread alpha(@accent_color, $hairline_accent_alpha);
+}
+
+/* The moving indicator.  One widget, positioned by the window at the selected
+   row's geometry, so this is a 4px stripe that animates its own colour and
+   opacity; the position change is a transform the widget layer sets. */
+.iarch-nav-row .iarch-highlight {
+  background-color: alpha(@accent_color, $indicator_alpha);
+  border-radius: $radius_pill;
+}
+
+/* A page's own row, in the sidebar.  `navigation-sidebar` is libadwaita's class and
+   stays in charge of the shape; this adds the highlight the design system calls
+   for, at the glass block's highlight alpha. */
+.iarch-glass-sidebar .iarch-highlight {
+  background-color: alpha(@accent_color, $highlight_alpha);
+  border-radius: $radius_control;
+}
+
+/* ---- a tile in a grid ---------------------------------------------------- */
+
+/* One tile of the preset grid, the wallpaper grid or the intensity picker: a
+   Gtk.FlowBox child that is selectable, so it has a checked state that has to read
+   as "this is the one" without a label saying so. */
+.iarch-glass-tile {
+  background-color: alpha(@view_bg_color, $tile_alpha);
+  border-radius: $radius_control;
+  box-shadow: inset 0 0 0 $hairline_spread alpha(@shade_color, $hairline_alpha);
+  padding: $gap_small;
+  transition-property: background-color, box-shadow, opacity, transform;
+  transition-duration: $t_hover;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.iarch-glass-tile:hover {
+  background-color: alpha(@view_bg_color, $tile_hover_alpha);
+}
+
+.iarch-glass-tile:checked {
+  background-color: alpha(@accent_color, $selected_from_alpha);
+  box-shadow: inset 0 0 0 1px @accent_color;
+}
+
+/* Keyboard focus is a ring rather than a fill.  The ring is an outline and not a
+   shadow because an outline is not clipped by an ancestor's overflow, which is
+   exactly what a scrolling page is.  focus-visible and not focus: a pointer click
+   should not leave a ring on the tile somebody just clicked. */
+.iarch-glass-tile:focus-visible {
+  outline-style: solid;
+  outline-width: 2px;
+  outline-offset: 2px;
+  outline-color: alpha(@accent_color, $focus_ring_alpha);
+  transition-duration: $t_toggle;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* ---- a read-only preview ------------------------------------------------- */
+
+/* The surface a page draws a sample on: what the current motion preset looks like,
+   what the current glass intensity does to a card, what a font size reads as.  It
+   is not a control, so it gets no hover and no checked state. */
+.iarch-glass-preview {
+  background-color: alpha(@view_bg_color, $preview_alpha);
+  border-radius: $radius_card;
+  box-shadow: inset 0 0 0 $hairline_spread alpha(@shade_color, $hairline_alpha);
+  padding: $gap_inside_card;
+}
+
+/* ---- the Home hero's preview --------------------------------------------
+   The theme preview inside the hero: a miniature window, drawn at the card radius
+   and the popover alpha so it reads as a window on the hero rather than as another
+   card beside it. */
+.iarch-home-hero .iarch-glass-preview {
+  border-radius: $radius_control;
+  box-shadow: inset 0 0 0 $hairline_spread alpha(@accent_color, $hairline_accent_alpha),
+              0 $e2_offset_y $e2_blur $e2_spread alpha(@shade_color, $e2_alpha);
+}
+
+/* ---- a search hit ------------------------------------------------------- */
+
+/* The highlight the sidebar's search results wear on the words that matched, and
+   the one a tile wears when the search index points at it. */
+.iarch-highlight {
+  background-color: alpha(@accent_color, $highlight_alpha);
+  border-radius: $radius_control;
+}
+
+/* The field sits above the page buttons, so the results list has to read as part
+   of the sidebar rather than as a dialog over it: no frame of its own, and a result
+   row that fills the width and aligns its text at the start. */
+.iarch-search .iarch-search-result {
+  background-image: none;
+  border-radius: $radius_control;
+}
+
+.iarch-search-result {
+  padding: $gap_tiny $gap_small;
+}
+
+/* ---- density ------------------------------------------------------------- */
+
+/* Compact density: the same rhythm, compressed.  Every number is the compact
+   mode's, and the class only overrides the measurements a row actually draws --
+   a class that restyled a colour would make "compact" a second theme. */
+.iarch-density-compact .iarch-glass-card,
+.iarch-density-compact .iarch-section-card {
+  padding: $compact_card_padding;
+}
+
+.iarch-density-compact .iarch-nav-row {
+  padding: $compact_row_padding_y $compact_row_padding_x;
+}
+
+.iarch-density-compact .iarch-icon-badge {
+  min-width: $compact_badge_size;
+  min-height: $compact_badge_size;
+}
+
+.iarch-density-compact .iarch-page-header {
+  padding: $compact_card_padding;
+}
+
+/* ---- the page transition ------------------------------------------------- */
+
+/* The pane a page change slides into: the page is drawn with this class for one
+   transition and without it afterwards, and the class is what carries the offset
+   the window animates to zero.  In reduce-motion it is a 0ms swap rather than a
+   fade, because the interface promised not to animate at all. */
+.iarch-page-transition {
+  transition-property: opacity, transform;
+  transition-duration: $t_page;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+
+
+/* ---- a row in the redesigned window ------------------------------------- */
+
+/* A row is a badge and the row itself.  The badge is 32px and the row's own height
+   is the density mode's row_min_height, so a card of rows reads as one rhythm
+   whatever kind each row is -- which is the whole point of drawing the badge in the
+   widget layer instead of letting each row type decide its own inset. */
+.iarch-row {
+  padding: $row_padding_y 0;
+  border-radius: $radius_control;
+  transition-property: background-color, opacity;
+  transition-duration: $t_hover;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* The press feedback.  A pointer-down tint at the `selected` alpha rather than a
+   scale: the row is inside a list that scrolls, and a row that shrinks as somebody
+   drags the list is a row that looks broken. */
+.iarch-row:hover {
+  background-color: alpha(@accent_color, $highlight_alpha);
+}
+
+/* The page header's title.  It is the `title` role of the type scale: the size comes
+   from the font record through libadwaita's title-1 class, and only the tracking and
+   the colour are set here -- a second font-size would be a second copy of a number
+   the font record already owns. */
+.iarch-page-title {
+  letter-spacing: -0.2px;
+  color: @window_fg_color;
+}
+
+/* ---- the hero's swatches ------------------------------------------------- */
+
+/* One colour in a theme preview: a rounded block the size of four grid steps by
+   two.  A swatch is not a control, so it has no hover and no checked state. */
+.iarch-swatch {
+  border-radius: $radius_badge;
+}
+
+/* A status pill inside the strip: the label above the value, aligned to the start,
+   with the strip's own padding doing the spacing between them. */
+.iarch-status-pill {
+  padding: 0 $gap_tiny;
+}
+
+/* ---- banners ------------------------------------------------------------- */
+
+/* A banner keeps the kind it was declared with.  The colours are libadwaita's own
+   semantic tints, so a warning banner in a light session is the same warning yellow
+   every other application uses -- a tint of our own would be a second meaning for
+   one word. */
+.iarch-banner-warning {
+  color: @warning_color;
+}
+
+.iarch-banner-error {
+  color: @error_color;
+}
+
+
+/* The title line inside a redesigned row.  Weight only: the size is the `body` role
+   of the type scale and libadwaita's own row title already draws it. */
+.iarch-row-title {
+  font-weight: 600;
+}
+
+/* ---- the badge's six tints ---------------------------------------------- */
+
+/* One block for the six families, and it is the *fallback*: the accent gradient the
+   base badge already draws.  Each class exists so that a category a plan names is a
+   class the record lists and the sheet defines, and so that a badge whose per-widget
+   provider has not been attached yet -- the first frame of a page -- is tinted rather
+   than transparent.  The record's own two stops arrive through the widget's provider,
+   because a stylesheet cannot interpolate a colour a settings file chose. */
+.iarch-badge-neutral,
+.iarch-badge-system,
+.iarch-badge-warm,
+.iarch-badge-cool,
+.iarch-badge-success,
+.iarch-badge-danger {
+  background-image: linear-gradient($gradient_angle,
+                                    alpha(@accent_color, $badge_from_alpha),
+                                    alpha(@accent_color, $badge_to_alpha));
+}
+
+/* ---- a banner's kinds --------------------------------------------------- */
+
+/* The informational banner is the one libadwaita draws by default, so this block only
+   names the class: a rule with no declaration would be a selector GTK keeps and never
+   applies, which is what the header of this file warns about. */
+.iarch-banner,
+.iarch-banner-info {
+  color: @accent_color;
+}
+
+/* ---- empty and error states ---------------------------------------------- */
+
+/* The four states a page draws when it has nothing to show.  Deliberately plain: the
+   status page's own icon and sentence carry the meaning, and a tinted panel behind
+   them would compete with the section card above.  Only the spacing is ours. */
+.iarch-empty-state {
+  padding: $gap_section $page_padding;
+}
+
+/* One kind, one colour, and the colour is the *only* difference between the four: the
+   sentence above it is what a person reads, and a second layout for each kind would be
+   four pages to maintain instead of one. */
+.iarch-empty-empty {
+  color: @window_fg_color;
+}
+
+.iarch-empty-error {
+  color: @error_color;
+}
+
+.iarch-empty-busy {
+  color: alpha(@window_fg_color, 0.7);
+}
+
+.iarch-empty-denied {
+  color: @warning_color;
+}
+
+/* ---- the sidebar's search results --------------------------------------- */
+
+/* The result list inside the sidebar card: no frame, and each row at the control
+   radius so a hover reads as one row rather than as a block. */
+.iarch-search-result:hover {
+  background-color: alpha(@accent_color, $highlight_alpha);
+}
+
+
+/* The scrolling column a page's header, banner and cards sit in.  The padding is the
+   page padding on every side except the bottom, where the last card keeps its own
+   gap so a card scrolled to the end is not flush with the window edge. */
+.iarch-page-body {
+  padding: $page_padding $page_padding 0 $page_padding;
+}
+
+/* A card whose body is a grid of tiles or a strip of pills rather than a list of
+   rows: the rows inside it are not divided by the list's own separators, so it takes
+   the card's padding instead of the section card's zero. */
+.iarch-group-card {
+  padding: $gap_inside_card;
+}
+
+/* The sidebar's own glyph.  At the row badge's size rather than a badge of its own:
+   the sidebar is a list of pages, and a column of badges would compete with the
+   badges inside the pages it leads to. */
+.iarch-nav-icon {
+  -gtk-icon-size: $badge_icon;
+}
+
+/* The moving stripe beside the selected sidebar row.  One widget for the whole
+   sidebar rather than one per row, positioned at the selected row's geometry, so the
+   indicator slides between rows instead of each row's own stripe blinking on and
+   off.  In reduce-motion the widget is not moved and the class is not added. */
+.iarch-indicator {
+  background-color: alpha(@accent_color, $indicator_alpha);
+  border-radius: $radius_pill;
+  min-width: $gap_tiny;
+  transition-property: transform, opacity;
+  transition-duration: $t_indicator;
+  transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* ---- reduce motion ------------------------------------------------------- */
+
+/* This is a class, not an @media query, and the reason is a version number.
+   GTK's own property document puts CSS Media Queries at "Since GTK 4.20", while
+   the floor this application argues for is GTK 4.10, because that is where
+   GtkFileDialog appears.  On 4.10 to 4.18 an @media block is a parse error, and
+   gtkcssprovider.c documents that parsing errors are never fatal and parsing
+   resumes -- so the sheet would still load, the block would still do nothing, and
+   a person who asked their desktop for less motion would get every fade this
+   window has.
+
+   The window adds this class itself, from two readings rather than one:
+   animation.reduce_motion in ~/.config/iarch/settings.json, and
+   Gtk.Settings:gtk-enable-animations, which is the desktop's own preference and
+   is readable on every supported release. */
+
+.iarch-reduce-motion .iarch-glass-card,
+.iarch-reduce-motion .iarch-section-card,
+.iarch-reduce-motion .iarch-glass-tile,
+.iarch-reduce-motion .iarch-glass-hero,
+.iarch-reduce-motion .iarch-glass-preview,
+.iarch-reduce-motion .iarch-quick-tile,
+.iarch-reduce-motion .iarch-nav-row,
+.iarch-reduce-motion .iarch-toast,
+.iarch-reduce-motion .iarch-page-transition,
+.iarch-reduce-motion .iarch-icon-badge,
+.iarch-reduce-motion .iarch-indicator,
+.iarch-reduce-motion .iarch-row {
+  transition-duration: 0ms;
+  transition-delay: 0ms;
+}

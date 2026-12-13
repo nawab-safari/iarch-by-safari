@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.8.0 — a premium interface: the part's own report in docs/PART-REPORT-UI.md
+
+The whole part is cosmetic, and every number it draws is a field of a record. Eight tasks,
+in `docs/PART-PROGRESS-UI.md`, each with the tests that hold it.
+
+- **Visual language.** `docs/UI-DIRECTION.md` and `data/design/ui-tokens.json` (with a
+  schema): layered glass, three elevations, the 8 px grid, radius tiers, a type scale,
+  accent gradients, badge gradients per row category, and two density modes. The stylesheet
+  is *rendered* from the record by `tools/render_ui_css.py`, so the Python and the CSS
+  cannot disagree.
+- **An icon set of our own.** 130 symbolic SVGs vendored from Lucide (ISC), recorded in
+  `THIRD_PARTY_NOTICES.md`, registered through a `Gtk.IconTheme` search path with an
+  `assets/icons` fallback chain, and checked name by name against every design record.
+- **The settings window.** A floating glass sidebar with grouped sections and a sliding
+  indicator, live search, page headers with icon badges, section cards, rows with a badge,
+  a subtitle and a control, restyled switches, sliders with a value bubble, dropdowns,
+  segmented controls, swatches and key capture, empty/error/denied/busy states, toasts, a
+  200 ms slide-and-fade page transition, hover and press feedback, comfortable and compact
+  density, and a new Home page with a hero preview and a status strip.
+- **About**, with the Developer card (Nawab Safari / Nawab Safari Development), six icon
+  buttons with Open and Copy, `data/contacts.default.json` at schema v3, strict
+  `https`/`mailto` validation, and Contact as an alias of it.
+- **The bar.** Six presets for the classic engine, the dynamic engine's widgets named and
+  resolved against the shell's own QML, and a sixteenth page — the Bar Designer — with a
+  live preview, zones you reorder with the pointer or the keyboard, every geometry option
+  from the record, and a ten-second Undo that rolls a failed apply back.
+- **The Theme Studio.** A gallery of every preset in its own colours, the preset's accent
+  roles as a picture rather than an override, and export/import of a look (three blocks,
+  validated against the settings schema on the way back in).
+- **Motion.** `services/motion.py` answers the five motions as arithmetic — a Bézier
+  sampled by bisection, a spring that lands exactly on its target, a roll-up that keeps its
+  precision, a stagger truncated by the record's guard, a lift from two elevations' offsets
+  — and reduce-motion sets every duration to zero.
+- **Quality.** A seventeenth page that draws every widget in every state and writes
+  nothing; `tools/capture_ui.sh` with four strategies and documented manual steps;
+  `docs/UI-REVIEW.md` with six checklists, each line naming the test or the step that
+  answers it.
+
+Every claim that needs a display is in `docs/UNVERIFIED.md` as UI-13 to UI-17: no window
+was rendered here, so the motion, the gradients, the gallery and the live bar preview are
+specified and tested but unseen.
+
 ## 0.7.9 — the first session after 0.7.8, and what it said
 
 Three defects a real Hyprland session reported that no test here could, each fixed at

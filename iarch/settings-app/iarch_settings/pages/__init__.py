@@ -99,6 +99,12 @@ PAGES: Tuple[PageSpec, ...] = (
         ("bar", "dock", "panel", "shell", "workspace", "buttons", "size",
          "position")),
     PageSpec(
+        "designer", "Bar Designer", "layout-panel-top-symbolic", "designer",
+        "A bar you can see before you apply it: a preset, the widget order, and every "
+        "geometry option, with a ten-second undo.",
+        ("bar designer", "designer", "preset", "island", "notch", "split pills", "dock",
+         "widget order", "reorder", "preview", "undo")),
+    PageSpec(
         "display", "Display", "preferences-desktop-display-symbolic", "display",
         "Monitors, resolutions, scale, rotation and arrangement.",
         ("monitor", "screen", "resolution", "scale", "refresh", "transform",
@@ -140,6 +146,11 @@ PAGES: Tuple[PageSpec, ...] = (
         "contact", "Contact", "user-info-symbolic", "contact",
         "How to reach the person who made this, and the portfolio.",
         ("contact", "portfolio", "email", "website", "social", "creator", "copy")),
+    PageSpec(
+        "gallery", "Gallery", "view-grid-symbolic", "gallery",
+        "Every widget this window draws, in every state it can be in: the page a review "
+        "is a reading of.",
+        ("gallery", "states", "empty", "error", "busy", "readonly", "review", "design")),
     PageSpec(
         "about", "About", "dialog-information-symbolic", "about",
         "What this is, what it is built from, and the open-source licenses.",

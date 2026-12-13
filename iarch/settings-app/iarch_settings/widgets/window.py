@@ -47,14 +47,17 @@ from ..gtkenv import Adw, Gdk, Gio, GLib, Gtk
 from ..pages import DEFAULT_PAGE, PAGES
 from ..pages import build as build_page
 from ..pages.plan import RESPONSE_CANCEL, RESPONSE_CONFIRM, Context
-from ..services import config_store, gtk_settings, themes
+from ..services import config_store, design, gtk_settings, motion, themes
 from . import Renderer
 from .search import highlight_for as _highlight_for, search_entries as _index
 from .search_panel import SearchPanel
+from .surface import Surface
 
 __all__ = ("Window", "WINDOW_WIDTH", "WINDOW_HEIGHT", "MINIMUM_WIDTH", "MINIMUM_HEIGHT",
            "STYLE_PROVIDER_PRIORITY", "REDUCE_MOTION_CLASS", "SIDEBAR_CLASS",
-           "HIGHLIGHT_CLASS", "ANIMATIONS_KEY", "sidebar_spacing")
+           "HIGHLIGHT_CLASS", "ANIMATIONS_KEY", "TRANSITION_CLASS", "NAV_ROW_CLASS",
+           "NAV_INDICATOR_CLASS", "sidebar_spacing", "sidebar_width",
+           "density_mode_for", "transition_ms")
 
 #: The window's default and minimum size, from ``data/design/adwaita.json``'s entry for
 #: ``Adw.ApplicationWindow`` rather than from a number chosen in this file.
@@ -78,6 +81,14 @@ STYLE_PROVIDER_PRIORITY = 600
 REDUCE_MOTION_CLASS = "iarch-reduce-motion"
 SIDEBAR_CLASS = "iarch-glass-sidebar"
 HIGHLIGHT_CLASS = "iarch-highlight"
+
+#: The three classes Part UI added to the navigation: the pane a page change slides into,
+#: one sidebar row, and the stripe that marks the selected row. All three are in
+#: ``glass.css`` and in ``data/design/adwaita.json``, so a rename is two records and a
+#: test rather than a selector that quietly matches nothing.
+TRANSITION_CLASS = "iarch-page-transition"
+NAV_ROW_CLASS = "iarch-nav-row"
+NAV_INDICATOR_CLASS = "iarch-indicator"
 
 #: The desktop's own animation switch, one of the eleven keys
 #: ``data/design/gtk-settings.json`` records. It is read out of the person's
@@ -103,6 +114,36 @@ def sidebar_spacing(root: Optional[Path] = None) -> int:
             _TOKENS = {}
     spacing = ((_TOKENS.get("spacing") or {}).get("sm"))
     return int(spacing) if spacing is not None else 0
+
+
+def sidebar_width(root: Optional[Path] = None, mode: str = "") -> int:
+    """The floating sidebar's width, from the density mode's own measurement.
+
+    Part UI made the sidebar narrower in compact density (248 -> 224) and the number lives
+    in ``ui-tokens.json:density.modes``, so the split view's minimum and maximum are both
+    set from it rather than left at libadwaita's default -- a sidebar that kept one width
+    while its rows compressed would read as a column of buttons in a wider card.
+    """
+    return int(design.density(mode, root)["sidebar_width"])
+
+
+def density_mode_for(settings: Optional[Dict[str, Any]] = None) -> str:
+    """The density mode the settings document asks for, or the record's default.
+
+    ``appearance.density`` is a free string in the schema, so an unknown one -- a hand
+    edit, a value from a newer version -- falls back to the default rather than raising
+    while a window is opening. The record refuses the unknown name; :func:`density_mode`
+    is what a test asserts that with.
+    """
+    wanted = str((settings or {}).get("appearance", {}).get("density") or "").strip()
+    default = str(design.token("density.default"))
+    known = tuple(design.token("density.modes"))
+    return wanted if wanted in known else default
+
+
+def transition_ms(root: Optional[Path] = None) -> int:
+    """How long a page change animates for: ``ui-tokens.json:motion.durations.page``."""
+    return design.motion_ms("page", root)
 
 
 def animations_disabled(read: Optional[Dict[str, Any]] = None) -> bool:
@@ -136,6 +177,17 @@ class Window:
         self.env = dict(env) if env else None
         self.context = context if context is not None else self._open_context()
         self.renderer = Renderer(self.context, toast=self.toast, confirm=self.confirm)
+        #: The redesigned window's own pieces -- page headers, badges, hero, tiles, the
+        #: status strip, the empty states. It draws through the renderer, so it has no
+        #: second way to read a setting or call an action.
+        self.surface = Surface(self.renderer, root=self.root)
+        #: The density mode this window draws in, read once at build time from the
+        #: settings document and the record's default behind it.
+        self.density = density_mode_for(self.context.settings)
+        #: Whether motion is suppressed, set by :meth:`apply_reduce_motion`. A page change
+        #: reads it before adding the transition class, so the rule lives here and not in
+        #: the stylesheet: the sheet cannot stop a class being added.
+        self.reduced_motion = False
         #: The CSS providers this window attached. A provider with no Python reference
         #: left pointing at it is collected, and a collected provider stops styling, so
         #: the list is what keeps ``glass.css`` applied for as long as the window lives.
@@ -177,8 +229,15 @@ class Window:
         """The window and everything in it."""
         self.renderer.ensure()
         self.load_style()
+        self.register_icons()
         self.overlay = Adw.ToastOverlay()
         self.split = Adw.NavigationSplitView()
+        width = sidebar_width(self.root, self.density)
+        # Both bounds, not one: a split view whose minimum is below its maximum lets the
+        # person drag the sidebar to a width the density mode was not measured for, and
+        # the floating card then has a row of text its own card cannot hold.
+        self.split.set_min_sidebar_width(float(width))
+        self.split.set_max_sidebar_width(float(width))
         self.view = Adw.NavigationView()
         self._build_pages()
         self.split.set_sidebar(Adw.NavigationPage.new(self.sidebar(), i18n._("Pages")))
@@ -191,6 +250,7 @@ class Window:
             if self.application is not None else Adw.ApplicationWindow()
         self.window.set_content(self.toolbar)
         self.window.set_default_size(WINDOW_WIDTH, WINDOW_HEIGHT)
+        self.apply_density()
         self.apply_reduce_motion()
         self.show_page(self.start_page())
         return self.window
@@ -228,13 +288,56 @@ class Window:
             if first is None:
                 first = button
             column.append(button)
+        # The moving indicator: one stripe for the whole column, placed when the first row
+        # has a height. It is one widget rather than one per row because a stripe that
+        # blinks on and off per row is a second thing to animate; one that slides is the
+        # brief's "animated active indicator".
+        self.indicator = Gtk.Box()
+        self.renderer.add_classes(self.indicator, (NAV_INDICATOR_CLASS,))
+        column.append(self.indicator)
+        self.sidebar_rows = [self.buttons[spec.id] for spec in PAGES]
         return column
+
+    def place_indicator(self) -> bool:
+        """Put the stripe beside the selected row, from the rows' measured geometry.
+
+        Two readings and one decision. The *geometry* is each row's allocation in the
+        sidebar's coordinates, because a row's height is the density mode's and the column
+        scrolls; the *decision* is :func:`iarch_settings.services.motion.indicator_offset`,
+        which answers a y and a height. Nothing moves when motion is reduced: the stripe is
+        relocated without a transition, which is what the sheet's reduce-motion block says.
+        """
+        if getattr(self, "indicator", None) is None:
+            return False
+        rows: List[Any] = getattr(self, "sidebar_rows", [])
+        if not rows:
+            return False
+        index = 0
+        for position, button in enumerate(rows):
+            if button.get_active():
+                index = position
+                break
+        heights = []
+        for button in rows:
+            allocation = button.get_allocation()
+            heights.append((float(allocation.y), float(allocation.height)))
+        top, height = motion.indicator_offset(heights, index)
+        self.indicator.set_size_request(-1, int(height))
+        self.indicator.set_margin_top(int(top) - int(heights[index][0]) if heights else 0)
+        return True
 
     def _sidebar_button(self, spec: Any, spacing: int, group: Any) -> Any:
         button = Gtk.ToggleButton()
+        self.renderer.add_classes(button, (NAV_ROW_CLASS,))
         row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=spacing)
         if str(spec.icon or ""):
-            row.append(Gtk.Image.new_from_icon_name(str(spec.icon)))
+            # The vendored symbol first, the Adwaita name it replaces second: a page's
+            # icon is the one thing in the sidebar a person uses to find the page, so it
+            # is looked up through the record's chain rather than by its Adwaita name.
+            chain = design.icon_chain(str(spec.icon), self.root)
+            image = Gtk.Image.new_from_icon_name(chain[0] if chain else str(spec.icon))
+            self.renderer.add_class(image, "iarch-nav-icon")
+            row.append(image)
         label = Gtk.Label.new(str(spec.label))
         # Wrapped rather than ellipsised: a page name that is cut off is a page a person
         # cannot identify, and the sidebar is at its narrowest exactly when the window is.
@@ -256,12 +359,135 @@ class Window:
         """Build all fifteen pages once and add them without pushing any of them."""
         for spec in PAGES:
             plan = build_page(spec.id, self.context)
-            widget = self.renderer.preferences_page(plan)
+            widget = self.page_for(plan)
             page = Adw.NavigationPage.new_with_tag(widget, str(plan.title), str(spec.id))
             self.view.add(page)
             self.pages[spec.id] = page
 
+    def page_for(self, plan: Any) -> Any:
+        """One page as the redesigned window draws it: header, banner, cards.
+
+        The header is the first thing inside the scrolling page rather than a title in the
+        toolbar -- see :meth:`iarch_settings.widgets.surface.Surface.page_header` for why --
+        and it carries the plan's own icon, title, description and header actions. Below it
+        a banner (if the plan has one that applies right now), then one widget per group,
+        drawn in the shape the group's ``layout`` names.
+
+        The page itself is a :class:`Gtk.ScrolledWindow` holding a vertical box, not an
+        :class:`Adw.PreferencesPage`, because a hero and a tile grid are not rows in a
+        preferences list: a preferences page would pad them as if they were, and the card
+        the sheet draws for a group is the card the group asked for.
+        """
+        self.renderer.ensure()
+        scroller = Gtk.ScrolledWindow()
+        scroller.set_hexpand(True)
+        scroller.set_vexpand(True)
+        column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL,
+                         spacing=int(design.token("grid.base", self.root, 8)))
+        self.renderer.add_classes(column, ("iarch-page-body",))
+        column.append(self.surface.page_header(plan))
+        for banner in tuple(getattr(plan, "banners", ()) or ()):
+            if not self.surface_banner_visible(banner):
+                continue
+            column.append(self.surface.banner_widget(banner))
+        for group in tuple(getattr(plan, "groups", ()) or ()):
+            built = self.group_for(group)
+            if built is not None:
+                column.append(built)
+        scroller.set_child(column)
+        self.renderer.add_classes(column, tuple(getattr(plan, "styles", ()) or ()))
+        return scroller
+
+    def surface_banner_visible(self, banner: Any) -> bool:
+        """Whether a banner's ``when`` is true right now."""
+        return bool(self.renderer.visible_banner(banner))
+
+    def group_for(self, group: Any) -> Any:
+        """One group in the shape its ``layout`` names, or ``None`` when it has no rows.
+
+        The four shapes are :data:`iarch_settings.pages.plan.GROUP_LAYOUTS`: a card of
+        rows (the default), the page's hero, a grid of tiles, a strip of pills. A group of
+        cards goes through the renderer, so its rows are the same widgets every other
+        page's rows are; the other three go through :class:`Surface`, which draws the
+        shape and leaves each row's behaviour where it was.
+        """
+        layout = str(getattr(group, "layout", "cards") or "cards")
+        rows = [row for row in tuple(getattr(group, "rows", ()) or ())
+                if self.renderer.visible(row)]
+        if not rows:
+            return None
+        if layout == "hero":
+            return self.surface.hero(group)
+        if layout == "tiles":
+            return self.group_card(group, self.surface.tile_grid(group))
+        if layout == "status":
+            return self.group_card(group, self.surface.status_strip(rows))
+        widget = self.renderer.group_widget(group)
+        self.renderer.add_class(widget, "iarch-section-card")
+        return widget
+
+    def group_card(self, group: Any, body: Any) -> Any:
+        """A titled card around a body that is not a list of rows.
+
+        A tile grid and a status strip have no title of their own, and both belong in the
+        same card every other group on the page is in -- a grid of tiles floating on the
+        canvas beside four cards would read as part of the page background.
+        """
+        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        self.renderer.add_classes(card, ("iarch-section-card", "iarch-group-card"))
+        title = str(getattr(group, "title", "") or "").strip()
+        if title:
+            label = Gtk.Label.new(title)
+            label.set_xalign(0.0)
+            self.renderer.add_classes(label, ("heading",))
+            card.append(label)
+        description = str(getattr(group, "description", "") or "").strip()
+        if description:
+            text = Gtk.Label.new(description)
+            text.set_xalign(0.0)
+            text.set_wrap(True)
+            self.renderer.add_classes(text, ("dim-label", "caption"))
+            card.append(text)
+        card.append(body)
+        self.renderer.add_classes(card, tuple(getattr(group, "style_classes", ()) or ()))
+        return card
+
     # --------------------------------------------------------------------- the style
+
+    def apply_density(self) -> str:
+        """Put the density class on the window and answer which mode it is.
+
+        Comfortable is the shape ``glass.css`` draws without being asked, so its class is
+        empty and nothing is added: a class for the default would be a second copy of
+        every measurement in the sheet, waiting to disagree with the first.
+        """
+        name = density_class(self.density, self.root)
+        if name and self.window is not None:
+            self.renderer.add_class(self.window, name)
+        return name
+
+    def register_icons(self) -> List[str]:
+        """Add ``assets/icons`` to the display's icon theme, answering the paths added.
+
+        Before the first icon is drawn, and to the *display's* theme rather than to a
+        theme of this window's own: a symbolic icon looked up through a search path the
+        display knows about is the icon every widget in the window finds, and a theme
+        attached to one widget would leave the other four hundred lookups on the fallback.
+
+        A machine with no display -- a test, a headless build -- answers the empty list:
+        there is nothing to add a path to, and the fallback chain in
+        :func:`iarch_settings.services.design.icon_chain` is what draws nothing broken.
+        """
+        paths_found = list(design.icon_theme_dirs(self.root))
+        display = Gdk.Display.get_default()
+        if display is None or not paths_found:
+            return []
+        theme = Gtk.IconTheme.get_for_display(display)
+        added: List[str] = []
+        for path in paths_found:
+            theme.add_search_path(str(path))
+            added.append(str(path))
+        return added
 
     def load_style(self) -> Optional[Path]:
         """Attach ``style/glass.css`` to the display, answering the path it loaded.
@@ -302,8 +528,11 @@ class Window:
         except Exception:  # noqa: BLE001 - an unreadable ini is not a request for motion
             desktop = False
         if wanted or desktop:
-            self.renderer.add_class(self.window, REDUCE_MOTION_CLASS)
+            self.reduced_motion = True
+            if self.window is not None:
+                self.renderer.add_class(self.window, REDUCE_MOTION_CLASS)
             return True
+        self.reduced_motion = False
         return False
 
     # ------------------------------------------------------------------- navigation
@@ -326,16 +555,55 @@ class Window:
         return DEFAULT_PAGE
 
     def show_page(self, page_id: str) -> bool:
-        """Make one page the visible one, replacing rather than pushing."""
+        """Make one page the visible one, replacing rather than pushing.
+
+        **The transition.** Part UI asked for a 200 ms slide and fade between pages, and
+        ``Adw.NavigationView`` already animates a ``replace`` -- but only in the direction
+        it was told to, and not at the duration the design record states. So the pane
+        carrying the new page wears :data:`TRANSITION_CLASS` for one duration and loses it
+        afterwards, which is what makes the fade the record's rather than libadwaita's.
+        The class is removed on a timeout of exactly ``motion.durations.page``, so the
+        sheet's transition and this removal cannot disagree about how long it ran.
+
+        With reduce-motion on, the class is not added at all and the replace is a swap:
+        the interface promised not to animate, and a 0 ms transition that still goes
+        through the class would be motion the sheet has to undo.
+        """
         page = self.pages.get(str(page_id))
         if page is None:
             self.renderer.say(f"{page_id} is not a page this window has")
             return False
+        self.transition_page(page)
         self.view.replace(page)
+        self.place_indicator()
         store = getattr(self.context, "store", None)
         if store is not None:
             store.set("app.last_page", str(page_id))
         return True
+
+    def transition_page(self, page: Any) -> bool:
+        """Put the transition class on a page's pane, and take it off again.
+
+        Answers whether the class was added, so a test on a machine with no toolkit can
+        assert the rule -- "reduced motion means no transition class" -- without a display.
+        """
+        if self.reduced_motion:
+            return False
+        widget = page.get_child() if hasattr(page, "get_child") else None
+        if widget is None:
+            return False
+        self.renderer.add_class(widget, TRANSITION_CLASS)
+        delay = transition_ms(self.root)
+        # A machine with no toolkit -- a test, a headless build -- has no main loop to put
+        # a timeout on, and the class is simply left for the next page to replace.
+        if delay > 0 and GLib is not None:
+            GLib.timeout_add(delay, self._drop_transition, widget)
+        return True
+
+    def _drop_transition(self, widget: Any) -> bool:
+        """Remove the transition class, once the animation the record states has run."""
+        self.renderer.remove_class(widget, TRANSITION_CLASS)
+        return False
 
     def current_page(self) -> Optional[str]:
         """The tag of the visible page, which is the page id it was built with."""

@@ -314,14 +314,22 @@ class TestTheSheetUsesOnlyWhatTheRecordSaysGtkHas(unittest.TestCase):
                                      "a reduce-motion transition-delay that is not 0ms still "
                                      "waits before it starts")
 
-    def test_the_seven_classes_the_sheet_defines_are_the_seven_the_record_lists(self):
+    def test_the_classes_the_sheet_defines_are_the_classes_the_record_lists(self):
+        """Partly UI added ten classes for the redesigned window, then twenty more for
+        its rows, badges, swatches, banners and empty states, so the count changed.
+
+        What did not change is the rule: the two lists are the same list, in both
+        directions. The count stays asserted because a class added to the record and
+        forgotten in the sheet is exactly the failure this test exists for, and a
+        number somebody has to edit is how that failure is noticed.
+        """
         recorded = {name for name in ADWAITA["style_classes"]["names"]
                     if name.startswith("iarch-")}
         used = set(CLASS.findall(COMMENT.sub(" ", CSS)))
         self.assertEqual(recorded, used & recorded,
                          "the record lists an iarch class the sheet does not define, or the "
                          "sheet defines one the record does not list")
-        self.assertEqual(9, len(recorded), f"{sorted(recorded)}")
+        self.assertEqual(43, len(recorded), f"{sorted(recorded)}")
 
     def test_every_property_the_sheet_sets_is_one_the_record_says_gtk_has(self):
         allowed = set(ADWAITA["css_properties"]["names"])

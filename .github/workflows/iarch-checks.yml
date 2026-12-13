@@ -165,6 +165,8 @@ jobs:
         run: |
           set -euo pipefail
           python tools/notices.py --check           # THIRD_PARTY_NOTICES.md + data/licenses.json
+          python tools/vendor_icons.py --check       # assets/icons is what data/design/ui-icons.json renders
+          python tools/render_ui_css.py --check      # glass.css is what ui-tokens.json renders
           python tools/iarch_brand.py --check       # product.env is self-consistent
           python tools/branding_lint.py             # no old name on an everyday-UI surface
           python tools/lint_no_hex_qml.py            # QML colours belong in theme defaults
@@ -239,6 +241,7 @@ jobs:
               "data/design/glass.tokens.json": "data/schemas/design-tokens.schema.json",
               "data/design/tokens.json": "data/schemas/tokens.schema.json",
               "data/design/noctalia.json": "data/schemas/noctalia.schema.json",
+              "data/design/bar-presets.json": "data/schemas/bar-presets.schema.json",
               "data/design/noctalia-ipc.json": "data/schemas/noctalia-ipc.schema.json",
               "data/design/hyprlock.json": "data/schemas/hyprlock.schema.json",
               "data/design/greeter.json": "data/schemas/greeter.schema.json",
@@ -253,6 +256,8 @@ jobs:
               "data/design/xdg-defaults.json": "data/schemas/xdg-defaults.schema.json",
               "data/design/keybinds.json": "data/schemas/design-keybinds.schema.json",
               "data/design/adwaita.json": "data/schemas/adwaita.schema.json",
+              "data/design/ui-tokens.json": "data/schemas/ui-tokens.schema.json",
+              "data/design/ui-icons.json": "data/schemas/ui-icons.schema.json",
               "data/licenses.json": "data/schemas/licenses.schema.json",
               # The six Dynamic packs: seven documents each, expanded from one list.
               **{

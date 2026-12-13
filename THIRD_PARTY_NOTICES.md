@@ -442,17 +442,36 @@ Impulse response WAV files selectable by the virtual surround convolver profile.
 - **Notes:** 624 WAV files, about 32 MB. Several names refer to commercial vendor surround products, so the redistribution rights are not established. Review before publishing a release or mirroring this repository.
 - **Open verification items:** `TP-03` in `docs/UNVERIFIED.md`
 
-### Lucide icons
+### Lucide icons (shell and settings application)
 
-A small set of icons for the dynamic shell.
+The shell's icon set and the settings application's own icon set: every glyph the settings window draws is vendored from Lucide.
 
 - **License:** ISC AND MIT
 - **Copyright:** Copyright (c) 2026 Lucide Icons and Contributors; Copyright (c) 2013-present Cole Bemis
 - **Version checked:** e00b2b26350fe4dfb6f5273aa366f94974430903
 - **Upstream:** https://github.com/lucide-icons/lucide
 - **Used by:**
+  - `assets/icons/`
   - `assets/icons/shell/`
-- **Notes:** Unmodified SVG files and the complete upstream license; the upstream license identifies which icons derive from Feather and carry the additional MIT notice.
+  - `data/design/ui-icons.json`
+  - `tools/vendor_icons.py`
+- **Notes:** Unmodified Lucide outlines, geometry carried in data/design/ui-icons.json and rendered by tools/vendor_icons.py; assets/icons/shell/LICENSE.txt is the complete upstream ISC licence with its list of Feather-derived icons and their MIT notice. Nothing in assets/icons/ is drawn by this project: an icon's geometry is the reviewed element list, which is what tools/vendor_icons.py --check enforces.
+
+### Simple Icons (brand marks)
+
+The four brand marks the Contact and About pages show: GitHub, Instagram, TikTok and WhatsApp.
+
+- **License:** CC0-1.0
+- **Copyright:** CC0 1.0 Universal: the upstream project dedicates the marks to the public domain; the trademarks themselves belong to their owners and are used only to name the service a row links to.
+- **Version checked:** develop, read when the marks were vendored
+- **Upstream:** https://github.com/simple-icons/simple-icons
+- **Used by:**
+  - `assets/icons/iarch-github.svg`
+  - `assets/icons/iarch-instagram.svg`
+  - `assets/icons/iarch-tiktok.svg`
+  - `assets/icons/iarch-whatsapp.svg`
+  - `data/design/ui-icons.json`
+- **Notes:** Four path outlines copied from the upstream icons/ directory and recorded with their licence in data/design/ui-icons.json. A brand mark names the service a link goes to; it does not imply endorsement.
 
 ## Third-party services, repositories and registries
 

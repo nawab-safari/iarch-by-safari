@@ -1,0 +1,3465 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "version": 1,
+  "name": "iarch-icons",
+  "description": "The application's own icon set: every glyph the settings app draws, the outline it was read from, the licence that outline is under, and the Adwaita name each one replaces. tools/vendor_icons.py renders assets/icons from this record; a name not in here has no file, and tests/test_icons.py fails the build if the two disagree.",
+  "verified_against": {
+    "lucide": {
+      "project": "lucide-icons/lucide",
+      "ref": "main, read when the outlines were vendored",
+      "what": "icons/*.svg for every geometry the record carries, and the ISC licence with its Feather-derived MIT list at LICENSE"
+    },
+    "simple-icons": {
+      "project": "simple-icons/simple-icons",
+      "ref": "develop, read when the four brand marks were vendored",
+      "what": "icons/{github,instagram,tiktok,whatsapp}.svg and LICENSE.md (CC0-1.0)"
+    },
+    "adwaita_icon_theme": {
+      "project": "GNOME/adwaita-icon-theme",
+      "ref": "48.1",
+      "what": "the symbolic names in data/design/adwaita.json that this set aliases, so the alias map names real Adwaita names"
+    }
+  },
+  "source": "lucide-icons/lucide at main for every outline under icons/*.svg, simple-icons/simple-icons at develop for the four brand marks, and GNOME/adwaita-icon-theme 48.1 for the alias names. Each icon in `icons` also carries its own upstream and source line, so the record says where one geometry came from without a reader having to look it up here.",
+  "_note": "A symbolic icon is a stroke-only outline: colour comes from the widget, so one file serves dark mode, light mode and every accent. The full-colour twin beside it is the same outline on the badge gradient. The geometry is the reviewed element list, not a line drawn from memory, and the renderer refuses an element or an attribute that is not in its own table.",
+  "licences": {
+    "ISC": "ISC License",
+    "MIT": "MIT License",
+    "CC0-1.0": "CC0 1.0 Universal"
+  },
+  "alias_of_adwaita": {
+    "user-home-symbolic": {
+      "icon": "home",
+      "why": "user-home-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "preferences-desktop-appearance-symbolic": {
+      "icon": "swatch-book",
+      "why": "preferences-desktop-appearance-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "view-conceal-symbolic": {
+      "icon": "layers",
+      "why": "view-conceal-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "media-playback-start-symbolic": {
+      "icon": "timer",
+      "why": "media-playback-start-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "preferences-desktop-font-symbolic": {
+      "icon": "type",
+      "why": "preferences-desktop-font-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "sidebar-show-symbolic": {
+      "icon": "panel-top",
+      "why": "sidebar-show-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "preferences-desktop-display-symbolic": {
+      "icon": "monitor",
+      "why": "preferences-desktop-display-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "network-wireless-symbolic": {
+      "icon": "wifi",
+      "why": "network-wireless-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "preferences-desktop-keyboard-shortcuts-symbolic": {
+      "icon": "keyboard",
+      "why": "preferences-desktop-keyboard-shortcuts-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "preferences-desktop-apps-symbolic": {
+      "icon": "rocket",
+      "why": "preferences-desktop-apps-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "gnome-power-manager-symbolic": {
+      "icon": "battery-charging",
+      "why": "gnome-power-manager-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "application-x-addon-symbolic": {
+      "icon": "puzzle",
+      "why": "application-x-addon-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "document-save-symbolic": {
+      "icon": "archive",
+      "why": "document-save-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "document-save-as-symbolic": {
+      "icon": "save",
+      "why": "document-save-as-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "user-info-symbolic": {
+      "icon": "user-round",
+      "why": "user-info-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "dialog-information-symbolic": {
+      "icon": "info",
+      "why": "dialog-information-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "dialog-warning-symbolic": {
+      "icon": "triangle-exclamation-point",
+      "why": "dialog-warning-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "dialog-error-symbolic": {
+      "icon": "circle-exclamation-point",
+      "why": "dialog-error-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "edit-copy-symbolic": {
+      "icon": "copy",
+      "why": "edit-copy-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "edit-clear-symbolic": {
+      "icon": "x",
+      "why": "edit-clear-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "edit-find-symbolic": {
+      "icon": "search",
+      "why": "edit-find-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "web-browser-symbolic": {
+      "icon": "globe",
+      "why": "web-browser-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "mail-unread-symbolic": {
+      "icon": "mail",
+      "why": "mail-unread-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "insert-link-symbolic": {
+      "icon": "link",
+      "why": "insert-link-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "go-next-symbolic": {
+      "icon": "arrow-down",
+      "why": "go-next-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "list-add-symbolic": {
+      "icon": "plus",
+      "why": "list-add-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "list-remove-symbolic": {
+      "icon": "minus",
+      "why": "list-remove-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "window-close-symbolic": {
+      "icon": "x",
+      "why": "window-close-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "view-refresh-symbolic": {
+      "icon": "refresh-cw",
+      "why": "view-refresh-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "system-search-symbolic": {
+      "icon": "search",
+      "why": "system-search-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "system-users-symbolic": {
+      "icon": "users",
+      "why": "system-users-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "user-available-symbolic": {
+      "icon": "user-round",
+      "why": "user-available-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "avatar-default-symbolic": {
+      "icon": "user-round",
+      "why": "avatar-default-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "computer-symbolic": {
+      "icon": "monitor",
+      "why": "computer-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "applications-system-symbolic": {
+      "icon": "settings",
+      "why": "applications-system-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "preferences-system-symbolic": {
+      "icon": "settings",
+      "why": "preferences-system-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "utilities-terminal-symbolic": {
+      "icon": "square-terminal",
+      "why": "utilities-terminal-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "folder-pictures-symbolic": {
+      "icon": "image",
+      "why": "folder-pictures-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "night-light-symbolic": {
+      "icon": "moon",
+      "why": "night-light-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "display-brightness-symbolic": {
+      "icon": "sun",
+      "why": "display-brightness-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "camera-photo-symbolic": {
+      "icon": "image",
+      "why": "camera-photo-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "camera-video-symbolic": {
+      "icon": "play",
+      "why": "camera-video-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "chat-message-new-symbolic": {
+      "icon": "bell-dot",
+      "why": "chat-message-new-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "audio-volume-high-symbolic": {
+      "icon": "audio-lines",
+      "why": "audio-volume-high-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "battery-good-symbolic": {
+      "icon": "battery-charging",
+      "why": "battery-good-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "bluetooth-symbolic": {
+      "icon": "bluetooth",
+      "why": "bluetooth-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "drive-harddisk-symbolic": {
+      "icon": "hard-drive",
+      "why": "drive-harddisk-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "view-grid-symbolic": {
+      "icon": "gallery",
+      "why": "view-grid-symbolic is the name the interface asks for; the vendored set draws it so the glyph arrives from assets/icons rather than from whichever theme the session runs."
+    },
+    "view-app-grid-symbolic": {
+      "icon": "boxes",
+      "why": "view-app-grid-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "object-select-symbolic": {
+      "icon": "check",
+      "why": "object-select-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "open-menu-symbolic": {
+      "icon": "ellipsis",
+      "why": "open-menu-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "face-cool-symbolic": {
+      "icon": "sparkle",
+      "why": "face-cool-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "application-x-executable-symbolic": {
+      "icon": "rocket",
+      "why": "application-x-executable-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "view-list-symbolic": {
+      "icon": "rows-3",
+      "why": "view-list-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "document-open-symbolic": {
+      "icon": "folder-open",
+      "why": "document-open-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "document-export-symbolic": {
+      "icon": "upload",
+      "why": "document-export-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "edit-paste-symbolic": {
+      "icon": "copy",
+      "why": "edit-paste-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "emblem-ok-symbolic": {
+      "icon": "circle-check",
+      "why": "emblem-ok-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "starred-symbolic": {
+      "icon": "star",
+      "why": "starred-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "preferences-desktop-theme-symbolic": {
+      "icon": "palette",
+      "why": "preferences-desktop-theme-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "config-tools-symbolic": {
+      "icon": "layout-dashboard",
+      "why": "config-tools-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "chronometer-symbolic": {
+      "icon": "timer",
+      "why": "chronometer-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "dialog-password-symbolic": {
+      "icon": "lock",
+      "why": "dialog-password-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "go-up-symbolic": {
+      "icon": "arrow-up",
+      "why": "go-up-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "go-down-symbolic": {
+      "icon": "arrow-down",
+      "why": "go-down-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "media-playback-pause-symbolic": {
+      "icon": "play",
+      "why": "media-playback-pause-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "view-reveal-symbolic": {
+      "icon": "eye-off",
+      "why": "view-reveal-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "smartphone-symbolic": {
+      "icon": "monitor-smartphone",
+      "why": "smartphone-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "preferences-desktop-remote-desktop-symbolic": {
+      "icon": "monitor",
+      "why": "preferences-desktop-remote-desktop-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "text-x-generic-symbolic": {
+      "icon": "file-text",
+      "why": "text-x-generic-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "system-run-symbolic": {
+      "icon": "square-terminal",
+      "why": "system-run-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "emblem-downloads-symbolic": {
+      "icon": "download",
+      "why": "emblem-downloads-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "dialog-question-symbolic": {
+      "icon": "circle-question-mark",
+      "why": "dialog-question-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "folder-download-symbolic": {
+      "icon": "download",
+      "why": "folder-download-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "emblem-system-symbolic": {
+      "icon": "settings",
+      "why": "emblem-system-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "accessories-text-editor-symbolic": {
+      "icon": "code",
+      "why": "accessories-text-editor-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "applications-games-symbolic": {
+      "icon": "puzzle",
+      "why": "applications-games-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "preferences-desktop-screensaver-symbolic": {
+      "icon": "moon",
+      "why": "preferences-desktop-screensaver-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "system-lock-screen-symbolic": {
+      "icon": "lock",
+      "why": "system-lock-screen-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "user-bookmarks-symbolic": {
+      "icon": "star",
+      "why": "user-bookmarks-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "user-trash-symbolic": {
+      "icon": "archive",
+      "why": "user-trash-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "window-restore-symbolic": {
+      "icon": "app-window",
+      "why": "window-restore-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "x-office-document-symbolic": {
+      "icon": "file-text",
+      "why": "x-office-document-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "input-keyboard-symbolic": {
+      "icon": "keyboard",
+      "why": "input-keyboard-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "preferences-other-symbolic": {
+      "icon": "settings",
+      "why": "preferences-other-symbolic is the Adwaita name the application asked for; the vendored set draws it, so the icon resolves from assets/icons before the fallback theme is consulted."
+    },
+    "folder-open-symbolic": {
+      "icon": "folder-open",
+      "why": "The folder chooser the wallpaper and backup pages open; the vendored set draws it so the row's icon matches its neighbours."
+    },
+    "github-symbolic": {
+      "icon": "github",
+      "why": "github-symbolic is an Adwaita name the application asks for; the vendored set draws it so the icon arrives from assets/icons instead of depending on the fallback theme."
+    },
+    "repository-symbolic": {
+      "icon": "code",
+      "why": "repository-symbolic is an Adwaita name the application asks for; the vendored set draws it so the icon arrives from assets/icons instead of depending on the fallback theme."
+    },
+    "issues-symbolic": {
+      "icon": "circle-question-mark",
+      "why": "issues-symbolic is an Adwaita name the application asks for; the vendored set draws it so the icon arrives from assets/icons instead of depending on the fallback theme."
+    },
+    "releases-symbolic": {
+      "icon": "download",
+      "why": "releases-symbolic is an Adwaita name the application asks for; the vendored set draws it so the icon arrives from assets/icons instead of depending on the fallback theme."
+    },
+    "instagram-symbolic": {
+      "icon": "instagram",
+      "why": "instagram-symbolic is an Adwaita name the application asks for; the vendored set draws it so the icon arrives from assets/icons instead of depending on the fallback theme."
+    },
+    "tiktok-symbolic": {
+      "icon": "tiktok",
+      "why": "tiktok-symbolic is an Adwaita name the application asks for; the vendored set draws it so the icon arrives from assets/icons instead of depending on the fallback theme."
+    },
+    "whatsapp-symbolic": {
+      "icon": "whatsapp",
+      "why": "whatsapp-symbolic is an Adwaita name the application asks for; the vendored set draws it so the icon arrives from assets/icons instead of depending on the fallback theme."
+    },
+    "object-check-symbolic": {
+      "icon": "check",
+      "why": "object-check-symbolic is an Adwaita name the application asks for; the vendored set draws it so the icon arrives from assets/icons instead of depending on the fallback theme."
+    },
+    "user-round-symbolic": {
+      "icon": "user-round",
+      "why": "user-round-symbolic is an Adwaita name the application asks for; the vendored set draws it so the icon arrives from assets/icons instead of depending on the fallback theme."
+    },
+    "shield-check-symbolic": {
+      "icon": "shield-check",
+      "why": "shield-check-symbolic is an Adwaita name the application asks for; the vendored set draws it so the icon arrives from assets/icons instead of depending on the fallback theme."
+    },
+    "code-symbolic": {
+      "icon": "code",
+      "why": "code-symbolic is an Adwaita name the application asks for; the vendored set draws it so the icon arrives from assets/icons instead of depending on the fallback theme."
+    },
+    "telephone-symbolic": {
+      "icon": "audio-lines",
+      "why": "telephone-symbolic is an Adwaita name the application asks for; the vendored set draws it so the icon arrives from assets/icons instead of depending on the fallback theme."
+    },
+    "mail-message-new-symbolic": {
+      "icon": "mail",
+      "why": "mail-message-new-symbolic is an Adwaita name the application asks for; the vendored set draws it so the icon arrives from assets/icons instead of depending on the fallback theme."
+    },
+    "inbox-symbolic": {
+      "icon": "inbox",
+      "why": "inbox-symbolic is the name the interface asks for; the vendored set draws it so the glyph arrives from assets/icons rather than from whichever theme the session runs."
+    },
+    "process-working-symbolic": {
+      "icon": "loader-circle",
+      "why": "process-working-symbolic is the name the interface asks for; the vendored set draws it so the glyph arrives from assets/icons rather than from whichever theme the session runs."
+    },
+    "help-about-symbolic": {
+      "icon": "circle-help",
+      "why": "help-about-symbolic is the name the interface asks for; the vendored set draws it so the glyph arrives from assets/icons rather than from whichever theme the session runs."
+    },
+    "edit-undo-symbolic": {
+      "icon": "undo",
+      "why": "edit-undo-symbolic is the name the interface asks for; the vendored set draws it so the glyph arrives from assets/icons rather than from whichever theme the session runs."
+    },
+    "bolt-symbolic": {
+      "icon": "zap",
+      "why": "bolt-symbolic is the name the interface asks for; the vendored set draws it so the glyph arrives from assets/icons rather than from whichever theme the session runs."
+    },
+    "layout-panel-top-symbolic": {
+      "icon": "panels-top-left",
+      "why": "layout-panel-top-symbolic is the name the interface asks for; the vendored set draws it so the glyph arrives from assets/icons rather than from whichever theme the session runs."
+    },
+    "sliders-horizontal-symbolic": {
+      "icon": "sliders-horizontal",
+      "why": "sliders-horizontal-symbolic is the name the interface asks for; the vendored set draws it so the glyph arrives from assets/icons rather than from whichever theme the session runs."
+    },
+    "grip-vertical-symbolic": {
+      "icon": "grip-vertical",
+      "why": "grip-vertical-symbolic is the name the interface asks for; the vendored set draws it so the glyph arrives from assets/icons rather than from whichever theme the session runs."
+    },
+    "input-mouse-symbolic": {
+      "icon": "mouse-pointer",
+      "why": "input-mouse-symbolic is the name the interface asks for; the vendored set draws it so the glyph arrives from assets/icons rather than from whichever theme the session runs."
+    },
+    "swatch-book-symbolic": {
+      "icon": "swatch-book",
+      "why": "swatch-book-symbolic is the name the interface asks for; the vendored set draws it so the glyph arrives from assets/icons rather than from whichever theme the session runs."
+    },
+    "preferences-desktop-accessibility-symbolic": {
+      "icon": "accessibility",
+      "why": "preferences-desktop-accessibility-symbolic is the name the interface asks for; the vendored set draws it so the glyph arrives from assets/icons rather than from whichever theme the session runs."
+    }
+  },
+  "icons": {
+    "home": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/house",
+      "used_for": "Home page, and the Home entry in the sidebar",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"
+        },
+        {
+          "kind": "path",
+          "d": "M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+        }
+      ]
+    },
+    "swatch-book": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/swatch-book",
+      "used_for": "Theme Studio page and the Appearance entry in the sidebar",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M11 17a4 4 0 0 1-8 0V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2Z"
+        },
+        {
+          "kind": "path",
+          "d": "M16.7 13H19a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H7"
+        },
+        {
+          "kind": "path",
+          "d": "M7 17h.01"
+        },
+        {
+          "kind": "path",
+          "d": "m11 8 2.3-2.3a2.4 2.4 0 0 1 3.404.004L18.6 7.6a2.4 2.4 0 0 1 .026 3.434L9.9 19.8"
+        }
+      ]
+    },
+    "layers": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/layers",
+      "used_for": "Glass page and its sidebar entry: layered translucency",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"
+        },
+        {
+          "kind": "path",
+          "d": "M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"
+        },
+        {
+          "kind": "path",
+          "d": "M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"
+        }
+      ]
+    },
+    "timer": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/timer",
+      "used_for": "Animations page and its sidebar entry: motion and duration",
+      "shapes": [
+        {
+          "kind": "line",
+          "x1": "10",
+          "y1": "2",
+          "x2": "14",
+          "y2": "2"
+        },
+        {
+          "kind": "line",
+          "x1": "12",
+          "y1": "14",
+          "x2": "15",
+          "y2": "11"
+        },
+        {
+          "kind": "circle",
+          "cx": "12",
+          "cy": "14",
+          "r": "8"
+        }
+      ]
+    },
+    "type": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/type",
+      "used_for": "Fonts & Icons page and its sidebar entry",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M12 4v16"
+        },
+        {
+          "kind": "path",
+          "d": "M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"
+        },
+        {
+          "kind": "path",
+          "d": "M9 20h6"
+        }
+      ]
+    },
+    "panel-top": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/panel-top",
+      "used_for": "Bar, Dock & Panels page and its sidebar entry",
+      "shapes": [
+        {
+          "kind": "rect",
+          "rx": "2",
+          "x": "3",
+          "y": "3",
+          "width": "18",
+          "height": "18"
+        },
+        {
+          "kind": "path",
+          "d": "M3 9h18"
+        }
+      ]
+    },
+    "monitor": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/monitor",
+      "used_for": "Display page and its sidebar entry",
+      "shapes": [
+        {
+          "kind": "rect",
+          "rx": "2",
+          "x": "2",
+          "y": "3",
+          "width": "20",
+          "height": "14"
+        },
+        {
+          "kind": "line",
+          "x1": "8",
+          "y1": "21",
+          "x2": "16",
+          "y2": "21"
+        },
+        {
+          "kind": "line",
+          "x1": "12",
+          "y1": "17",
+          "x2": "12",
+          "y2": "21"
+        }
+      ]
+    },
+    "volume-2": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/volume-2",
+      "used_for": "Sound, Network & Bluetooth page and its sidebar entry",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"
+        },
+        {
+          "kind": "path",
+          "d": "M16 9a5 5 0 0 1 0 6"
+        },
+        {
+          "kind": "path",
+          "d": "M19.364 18.364a9 9 0 0 0 0-12.728"
+        }
+      ]
+    },
+    "keyboard": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/keyboard",
+      "used_for": "Shortcuts page and its sidebar entry",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M10 8h.01"
+        },
+        {
+          "kind": "path",
+          "d": "M12 12h.01"
+        },
+        {
+          "kind": "path",
+          "d": "M14 8h.01"
+        },
+        {
+          "kind": "path",
+          "d": "M16 12h.01"
+        },
+        {
+          "kind": "path",
+          "d": "M18 8h.01"
+        },
+        {
+          "kind": "path",
+          "d": "M6 8h.01"
+        },
+        {
+          "kind": "path",
+          "d": "M7 16h10"
+        },
+        {
+          "kind": "path",
+          "d": "M8 12h.01"
+        },
+        {
+          "kind": "rect",
+          "rx": "2",
+          "x": "2",
+          "y": "4",
+          "width": "20",
+          "height": "16"
+        }
+      ]
+    },
+    "rocket": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/rocket",
+      "used_for": "Startup & Default apps page and its sidebar entry",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"
+        },
+        {
+          "kind": "path",
+          "d": "M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09"
+        },
+        {
+          "kind": "path",
+          "d": "M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z"
+        },
+        {
+          "kind": "path",
+          "d": "M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05"
+        }
+      ]
+    },
+    "battery-charging": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/battery-charging",
+      "used_for": "Power & Idle page and its sidebar entry",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "m11 7-3 5h4l-3 5"
+        },
+        {
+          "kind": "path",
+          "d": "M14.856 6H16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.935"
+        },
+        {
+          "kind": "path",
+          "d": "M22 14v-4"
+        },
+        {
+          "kind": "path",
+          "d": "M5.14 18H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2.936"
+        }
+      ]
+    },
+    "puzzle": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/puzzle",
+      "used_for": "Features page and its sidebar entry",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"
+        }
+      ]
+    },
+    "archive": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/archive",
+      "used_for": "Backup & Restore page and its sidebar entry",
+      "shapes": [
+        {
+          "kind": "rect",
+          "rx": "1",
+          "x": "2",
+          "y": "3",
+          "width": "20",
+          "height": "5"
+        },
+        {
+          "kind": "path",
+          "d": "M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"
+        },
+        {
+          "kind": "path",
+          "d": "M10 12h4"
+        }
+      ]
+    },
+    "layout-dashboard": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/layout-dashboard",
+      "used_for": "Bar Designer page and its sidebar entry",
+      "shapes": [
+        {
+          "kind": "rect",
+          "rx": "1",
+          "x": "3",
+          "y": "3",
+          "width": "7",
+          "height": "9"
+        },
+        {
+          "kind": "rect",
+          "rx": "1",
+          "x": "14",
+          "y": "3",
+          "width": "7",
+          "height": "5"
+        },
+        {
+          "kind": "rect",
+          "rx": "1",
+          "x": "14",
+          "y": "12",
+          "width": "7",
+          "height": "9"
+        },
+        {
+          "kind": "rect",
+          "rx": "1",
+          "x": "3",
+          "y": "16",
+          "width": "7",
+          "height": "5"
+        }
+      ]
+    },
+    "info": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/info",
+      "used_for": "About page, and the information banners on every page",
+      "shapes": [
+        {
+          "kind": "circle",
+          "cx": "12",
+          "cy": "12",
+          "r": "10"
+        },
+        {
+          "kind": "path",
+          "d": "M12 16v-4"
+        },
+        {
+          "kind": "path",
+          "d": "M12 8h.01"
+        }
+      ]
+    },
+    "settings": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/settings",
+      "used_for": "A section card whose rows change how the application itself behaves",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"
+        },
+        {
+          "kind": "circle",
+          "cx": "12",
+          "cy": "12",
+          "r": "3"
+        }
+      ]
+    },
+    "sliders-horizontal": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/sliders-horizontal",
+      "used_for": "A section card of adjustable numeric values",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M10 5H3"
+        },
+        {
+          "kind": "path",
+          "d": "M12 19H3"
+        },
+        {
+          "kind": "path",
+          "d": "M14 3v4"
+        },
+        {
+          "kind": "path",
+          "d": "M16 17v4"
+        },
+        {
+          "kind": "path",
+          "d": "M21 12h-9"
+        },
+        {
+          "kind": "path",
+          "d": "M21 19h-5"
+        },
+        {
+          "kind": "path",
+          "d": "M21 5h-7"
+        },
+        {
+          "kind": "path",
+          "d": "M8 10v4"
+        },
+        {
+          "kind": "path",
+          "d": "M8 12H3"
+        }
+      ]
+    },
+    "toggle-left": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/toggle-left",
+      "used_for": "A section card of switches",
+      "shapes": [
+        {
+          "kind": "circle",
+          "cx": "9",
+          "cy": "12",
+          "r": "3"
+        },
+        {
+          "kind": "rect",
+          "rx": "7",
+          "x": "2",
+          "y": "5",
+          "width": "20",
+          "height": "14"
+        }
+      ]
+    },
+    "palette": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/palette",
+      "used_for": "A section card of colours, accents and presets",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"
+        },
+        {
+          "kind": "dot",
+          "cx": "13.5",
+          "cy": "6.5",
+          "r": ".5"
+        },
+        {
+          "kind": "dot",
+          "cx": "17.5",
+          "cy": "10.5",
+          "r": ".5"
+        },
+        {
+          "kind": "dot",
+          "cx": "6.5",
+          "cy": "12.5",
+          "r": ".5"
+        },
+        {
+          "kind": "dot",
+          "cx": "8.5",
+          "cy": "7.5",
+          "r": ".5"
+        }
+      ]
+    },
+    "check": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/check",
+      "used_for": "A satisfied check: a value that validated, a state that is true",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M20 6 9 17l-5-5"
+        }
+      ]
+    },
+    "circle-check": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/circle-check",
+      "used_for": "A success toast and the empty state of a page that has nothing to report",
+      "shapes": [
+        {
+          "kind": "circle",
+          "cx": "12",
+          "cy": "12",
+          "r": "10"
+        },
+        {
+          "kind": "path",
+          "d": "m16 9-5.5 5.5L8 12"
+        }
+      ]
+    },
+    "circle-exclamation-point": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/circle-exclamation-point",
+      "used_for": "An error toast and the error state of a page whose reader failed",
+      "shapes": [
+        {
+          "kind": "circle",
+          "cx": "12",
+          "cy": "12",
+          "r": "10"
+        },
+        {
+          "kind": "line",
+          "x1": "12",
+          "y1": "8",
+          "x2": "12",
+          "y2": "12"
+        },
+        {
+          "kind": "line",
+          "x1": "12",
+          "y1": "16",
+          "x2": "12.01",
+          "y2": "16"
+        }
+      ]
+    },
+    "triangle-exclamation-point": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/triangle-exclamation-point",
+      "used_for": "A warning banner and the warning row of the status strip",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"
+        },
+        {
+          "kind": "path",
+          "d": "M12 9v4"
+        },
+        {
+          "kind": "path",
+          "d": "M12 17h.01"
+        }
+      ]
+    },
+    "circle-question-mark": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/circle-question-mark",
+      "used_for": "An empty state: a question the page cannot answer yet",
+      "shapes": [
+        {
+          "kind": "circle",
+          "cx": "12",
+          "cy": "12",
+          "r": "10"
+        },
+        {
+          "kind": "path",
+          "d": "M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5"
+        },
+        {
+          "kind": "path",
+          "d": "M12 17h.01"
+        }
+      ]
+    },
+    "loader-circle": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/loader-circle",
+      "used_for": "A busy state, and the unwind of a slider being dragged",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M21 12a9 9 0 1 1-6.219-8.56"
+        }
+      ]
+    },
+    "copy": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/copy",
+      "used_for": "The Copy link button on an About or Contact row",
+      "shapes": [
+        {
+          "kind": "rect",
+          "rx": "2",
+          "ry": "2",
+          "x": "8",
+          "y": "8",
+          "width": "14",
+          "height": "14"
+        },
+        {
+          "kind": "path",
+          "d": "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"
+        }
+      ]
+    },
+    "external-link": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/external-link",
+      "used_for": "The Open button on a row that opens a link elsewhere",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M15 3h6v6"
+        },
+        {
+          "kind": "path",
+          "d": "M10 14 21 3"
+        },
+        {
+          "kind": "path",
+          "d": "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"
+        }
+      ]
+    },
+    "mail": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/mail",
+      "used_for": "The Email row on the About page, and any mailto: row",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"
+        },
+        {
+          "kind": "rect",
+          "rx": "2",
+          "x": "2",
+          "y": "4",
+          "width": "20",
+          "height": "16"
+        }
+      ]
+    },
+    "undo-2": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/undo-2",
+      "used_for": "The Undo button of the bar designer, and the restore action of a backup",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M9 14 4 9l5-5"
+        },
+        {
+          "kind": "path",
+          "d": "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"
+        }
+      ]
+    },
+    "redo-2": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/redo-2",
+      "used_for": "Redo, beside Undo in the bar designer",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "m15 14 5-5-5-5"
+        },
+        {
+          "kind": "path",
+          "d": "M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.5 20H13"
+        }
+      ]
+    },
+    "refresh-cw": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/refresh-cw",
+      "used_for": "Refresh: re-read what the session reports",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"
+        },
+        {
+          "kind": "path",
+          "d": "M21 3v5h-5"
+        },
+        {
+          "kind": "path",
+          "d": "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"
+        },
+        {
+          "kind": "path",
+          "d": "M8 16H3v5"
+        }
+      ]
+    },
+    "save": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/save",
+      "used_for": "Save, and the backup page's restore-point rows",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"
+        },
+        {
+          "kind": "path",
+          "d": "M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"
+        },
+        {
+          "kind": "path",
+          "d": "M7 3v4a1 1 0 0 0 1 1h7"
+        }
+      ]
+    },
+    "folder-open": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/folder-open",
+      "used_for": "A folder chooser row, and the wallpaper row that opens one",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"
+        }
+      ]
+    },
+    "file-text": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/file-text",
+      "used_for": "A text or configuration file, and the diagnostics report",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"
+        },
+        {
+          "kind": "path",
+          "d": "M14 2v5a1 1 0 0 0 1 1h5"
+        },
+        {
+          "kind": "path",
+          "d": "M10 9H8"
+        },
+        {
+          "kind": "path",
+          "d": "M16 13H8"
+        },
+        {
+          "kind": "path",
+          "d": "M16 17H8"
+        }
+      ]
+    },
+    "download": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/download",
+      "used_for": "Import a theme pack, and the Releases row of the About page",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M12 15V3"
+        },
+        {
+          "kind": "path",
+          "d": "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"
+        },
+        {
+          "kind": "path",
+          "d": "m7 10 5 5 5-5"
+        }
+      ]
+    },
+    "upload": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/upload",
+      "used_for": "Export a theme pack to a file",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M12 3v12"
+        },
+        {
+          "kind": "path",
+          "d": "m17 8-5-5-5 5"
+        },
+        {
+          "kind": "path",
+          "d": "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"
+        }
+      ]
+    },
+    "link": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/link",
+      "used_for": "A link row that opens an address in the browser",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"
+        },
+        {
+          "kind": "path",
+          "d": "m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"
+        },
+        {
+          "kind": "path",
+          "d": "m9 15 6-6"
+        }
+      ]
+    },
+    "grip-vertical": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/grip-vertical",
+      "used_for": "The drag handle of a bar widget in the designer's list",
+      "shapes": [
+        {
+          "kind": "circle",
+          "cx": "9",
+          "cy": "12",
+          "r": "1"
+        },
+        {
+          "kind": "circle",
+          "cx": "9",
+          "cy": "5",
+          "r": "1"
+        },
+        {
+          "kind": "circle",
+          "cx": "9",
+          "cy": "19",
+          "r": "1"
+        },
+        {
+          "kind": "circle",
+          "cx": "15",
+          "cy": "12",
+          "r": "1"
+        },
+        {
+          "kind": "circle",
+          "cx": "15",
+          "cy": "5",
+          "r": "1"
+        },
+        {
+          "kind": "circle",
+          "cx": "15",
+          "cy": "19",
+          "r": "1"
+        }
+      ]
+    },
+    "arrow-up": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/arrow-up",
+      "used_for": "Move a widget up in the bar designer, the keyboard fallback for a drag",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "m5 12 7-7 7 7"
+        },
+        {
+          "kind": "path",
+          "d": "M12 19V5"
+        }
+      ]
+    },
+    "arrow-down": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/arrow-down",
+      "used_for": "Move a widget down in the bar designer, the keyboard fallback for a drag",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M12 5v14"
+        },
+        {
+          "kind": "path",
+          "d": "m19 12-7 7-7-7"
+        }
+      ]
+    },
+    "plus": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/plus",
+      "used_for": "Add: a new per-monitor override, a new bar widget",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M5 12h14"
+        },
+        {
+          "kind": "path",
+          "d": "M12 5v14"
+        }
+      ]
+    },
+    "minus": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/minus",
+      "used_for": "Remove: the row it sits beside",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M5 12h14"
+        }
+      ]
+    },
+    "x": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/x",
+      "used_for": "Dismiss: a toast, a banner, a search field with text in it",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M18 6 6 18"
+        },
+        {
+          "kind": "path",
+          "d": "m6 6 12 12"
+        }
+      ]
+    },
+    "chevron-down": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/chevron-down",
+      "used_for": "An expander that is closed, and a dropdown's own opening arrow",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "m6 9 6 6 6-6"
+        }
+      ]
+    },
+    "ellipsis": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/ellipsis",
+      "used_for": "The overflow menu of a page header",
+      "shapes": [
+        {
+          "kind": "circle",
+          "cx": "12",
+          "cy": "12",
+          "r": "1"
+        },
+        {
+          "kind": "circle",
+          "cx": "19",
+          "cy": "12",
+          "r": "1"
+        },
+        {
+          "kind": "circle",
+          "cx": "5",
+          "cy": "12",
+          "r": "1"
+        }
+      ]
+    },
+    "search": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/search",
+      "used_for": "The sidebar search field, and the empty state of a search with no results",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "m21 21-4.34-4.34"
+        },
+        {
+          "kind": "circle",
+          "cx": "11",
+          "cy": "11",
+          "r": "8"
+        }
+      ]
+    },
+    "scan-eye": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/scan-eye",
+      "used_for": "The live preview toggle of the bar designer and the Theme Studio",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M3 7V5a2 2 0 0 1 2-2h2"
+        },
+        {
+          "kind": "path",
+          "d": "M17 3h2a2 2 0 0 1 2 2v2"
+        },
+        {
+          "kind": "path",
+          "d": "M21 17v2a2 2 0 0 1-2 2h-2"
+        },
+        {
+          "kind": "path",
+          "d": "M7 21H5a2 2 0 0 1-2-2v-2"
+        },
+        {
+          "kind": "circle",
+          "cx": "12",
+          "cy": "12",
+          "r": "1"
+        },
+        {
+          "kind": "path",
+          "d": "M18.944 12.33a1 1 0 0 0 0-.66 7.5 7.5 0 0 0-13.888 0 1 1 0 0 0 0 .66 7.5 7.5 0 0 0 13.888 0"
+        }
+      ]
+    },
+    "wand-sparkles": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/wand-sparkles",
+      "used_for": "Apply: the button that writes a whole page's preset at once",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"
+        },
+        {
+          "kind": "path",
+          "d": "m14 7 3 3"
+        },
+        {
+          "kind": "path",
+          "d": "M5 6v4"
+        },
+        {
+          "kind": "path",
+          "d": "M19 14v4"
+        },
+        {
+          "kind": "path",
+          "d": "M10 2v2"
+        },
+        {
+          "kind": "path",
+          "d": "M7 8H3"
+        },
+        {
+          "kind": "path",
+          "d": "M21 16h-4"
+        },
+        {
+          "kind": "path",
+          "d": "M11 3H9"
+        }
+      ]
+    },
+    "sparkle": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/sparkle",
+      "used_for": "A decorative accent in the Home hero card",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"
+        }
+      ]
+    },
+    "app-window": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/app-window",
+      "used_for": "The Home hero's theme preview: the window the card is showing",
+      "shapes": [
+        {
+          "kind": "rect",
+          "rx": "2",
+          "x": "2",
+          "y": "4",
+          "width": "20",
+          "height": "16"
+        },
+        {
+          "kind": "path",
+          "d": "M14 4v4"
+        },
+        {
+          "kind": "path",
+          "d": "M18 4v4"
+        },
+        {
+          "kind": "path",
+          "d": "M2 8h20"
+        }
+      ]
+    },
+    "layout-grid": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/layout-grid",
+      "used_for": "The Home quick-action tile grid",
+      "shapes": [
+        {
+          "kind": "rect",
+          "rx": "1",
+          "x": "3",
+          "y": "3",
+          "width": "7",
+          "height": "7"
+        },
+        {
+          "kind": "rect",
+          "rx": "1",
+          "x": "14",
+          "y": "3",
+          "width": "7",
+          "height": "7"
+        },
+        {
+          "kind": "rect",
+          "rx": "1",
+          "x": "14",
+          "y": "14",
+          "width": "7",
+          "height": "7"
+        },
+        {
+          "kind": "rect",
+          "rx": "1",
+          "x": "3",
+          "y": "14",
+          "width": "7",
+          "height": "7"
+        }
+      ]
+    },
+    "chart-line": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/chart-line",
+      "used_for": "The Home status strip's history, and the mini charts of the bar pills",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M3 3v16a2 2 0 0 0 2 2h16"
+        },
+        {
+          "kind": "path",
+          "d": "m19 9-5 5-4-4-3 3"
+        }
+      ]
+    },
+    "activity": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/activity",
+      "used_for": "The system status strip: CPU load",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"
+        }
+      ]
+    },
+    "cpu": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/cpu",
+      "used_for": "The status strip's CPU reading and the bar's CPU pill",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M12 20v2"
+        },
+        {
+          "kind": "path",
+          "d": "M12 2v2"
+        },
+        {
+          "kind": "path",
+          "d": "M17 20v2"
+        },
+        {
+          "kind": "path",
+          "d": "M17 2v2"
+        },
+        {
+          "kind": "path",
+          "d": "M2 12h2"
+        },
+        {
+          "kind": "path",
+          "d": "M2 17h2"
+        },
+        {
+          "kind": "path",
+          "d": "M2 7h2"
+        },
+        {
+          "kind": "path",
+          "d": "M20 12h2"
+        },
+        {
+          "kind": "path",
+          "d": "M20 17h2"
+        },
+        {
+          "kind": "path",
+          "d": "M20 7h2"
+        },
+        {
+          "kind": "path",
+          "d": "M7 20v2"
+        },
+        {
+          "kind": "path",
+          "d": "M7 2v2"
+        },
+        {
+          "kind": "rect",
+          "rx": "2",
+          "x": "4",
+          "y": "4",
+          "width": "16",
+          "height": "16"
+        },
+        {
+          "kind": "rect",
+          "rx": "1",
+          "x": "8",
+          "y": "8",
+          "width": "8",
+          "height": "8"
+        }
+      ]
+    },
+    "memory-stick": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/memory-stick",
+      "used_for": "The status strip's memory reading and the bar's RAM pill",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M12 12v-2"
+        },
+        {
+          "kind": "path",
+          "d": "M12 18v-2"
+        },
+        {
+          "kind": "path",
+          "d": "M16 12v-2"
+        },
+        {
+          "kind": "path",
+          "d": "M16 18v-2"
+        },
+        {
+          "kind": "path",
+          "d": "M2 11h1.5"
+        },
+        {
+          "kind": "path",
+          "d": "M20 18v-2"
+        },
+        {
+          "kind": "path",
+          "d": "M20.5 11H22"
+        },
+        {
+          "kind": "path",
+          "d": "M4 18v-2"
+        },
+        {
+          "kind": "path",
+          "d": "M8 12v-2"
+        },
+        {
+          "kind": "path",
+          "d": "M8 18v-2"
+        },
+        {
+          "kind": "rect",
+          "rx": "2",
+          "x": "2",
+          "y": "6",
+          "width": "20",
+          "height": "10"
+        }
+      ]
+    },
+    "hard-drive": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/hard-drive",
+      "used_for": "The status strip's disk reading",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M10 16h.01"
+        },
+        {
+          "kind": "path",
+          "d": "M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"
+        },
+        {
+          "kind": "path",
+          "d": "M21.946 12.013H2.054"
+        },
+        {
+          "kind": "path",
+          "d": "M6 16h.01"
+        }
+      ]
+    },
+    "wifi": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/wifi",
+      "used_for": "The status strip's network reading and the bar's network pill",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M12 20h.01"
+        },
+        {
+          "kind": "path",
+          "d": "M2 8.82a15 15 0 0 1 20 0"
+        },
+        {
+          "kind": "path",
+          "d": "M5 12.859a10 10 0 0 1 14 0"
+        },
+        {
+          "kind": "path",
+          "d": "M8.5 16.429a5 5 0 0 1 7 0"
+        }
+      ]
+    },
+    "bluetooth": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/bluetooth",
+      "used_for": "The bluetooth row of the sound page and the bar's bluetooth block",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "m7 7 10 10-5 5V2l5 5L7 17"
+        }
+      ]
+    },
+    "globe": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/globe",
+      "used_for": "The network reading when the connection is wired",
+      "shapes": [
+        {
+          "kind": "circle",
+          "cx": "12",
+          "cy": "12",
+          "r": "10"
+        },
+        {
+          "kind": "path",
+          "d": "M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"
+        },
+        {
+          "kind": "path",
+          "d": "M2 12h20"
+        }
+      ]
+    },
+    "clock-3": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/clock-3",
+      "used_for": "The status strip's uptime and the bar's clock block",
+      "shapes": [
+        {
+          "kind": "circle",
+          "cx": "12",
+          "cy": "12",
+          "r": "10"
+        },
+        {
+          "kind": "path",
+          "d": "M12 6v6h4"
+        }
+      ]
+    },
+    "calendar-days": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/calendar-days",
+      "used_for": "The calendar the bar clock expands into",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M8 2v3"
+        },
+        {
+          "kind": "path",
+          "d": "M16 2v3"
+        },
+        {
+          "kind": "rect",
+          "rx": "2",
+          "x": "3",
+          "y": "3",
+          "width": "18",
+          "height": "18"
+        },
+        {
+          "kind": "path",
+          "d": "M3 9h18"
+        },
+        {
+          "kind": "path",
+          "d": "M8 13h.01"
+        },
+        {
+          "kind": "path",
+          "d": "M12 13h.01"
+        },
+        {
+          "kind": "path",
+          "d": "M16 13h.01"
+        },
+        {
+          "kind": "path",
+          "d": "M8 17h.01"
+        },
+        {
+          "kind": "path",
+          "d": "M12 17h.01"
+        },
+        {
+          "kind": "path",
+          "d": "M16 17h.01"
+        }
+      ]
+    },
+    "bell-dot": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/bell-dot",
+      "used_for": "The notification bell of the bar and its unread badge",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M10.268 21a2 2 0 0 0 3.464 0"
+        },
+        {
+          "kind": "path",
+          "d": "M11.68 2.009A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673c-.824-.85-1.678-1.731-2.21-3.348"
+        },
+        {
+          "kind": "circle",
+          "cx": "18",
+          "cy": "5",
+          "r": "3"
+        }
+      ]
+    },
+    "sun": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/sun",
+      "used_for": "The light mode choice of the appearance page",
+      "shapes": [
+        {
+          "kind": "circle",
+          "cx": "12",
+          "cy": "12",
+          "r": "4"
+        },
+        {
+          "kind": "path",
+          "d": "M12 2v2"
+        },
+        {
+          "kind": "path",
+          "d": "M12 20v2"
+        },
+        {
+          "kind": "path",
+          "d": "m4.93 4.93 1.41 1.41"
+        },
+        {
+          "kind": "path",
+          "d": "m17.66 17.66 1.41 1.41"
+        },
+        {
+          "kind": "path",
+          "d": "M2 12h2"
+        },
+        {
+          "kind": "path",
+          "d": "M20 12h2"
+        },
+        {
+          "kind": "path",
+          "d": "m6.34 17.66-1.41 1.41"
+        },
+        {
+          "kind": "path",
+          "d": "m19.07 4.93-1.41 1.41"
+        }
+      ]
+    },
+    "moon": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/moon",
+      "used_for": "The dark mode choice of the appearance page",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"
+        }
+      ]
+    },
+    "moon-star": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/moon-star",
+      "used_for": "The theme preset gallery's dark-mode thumbnails",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M18 5h4"
+        },
+        {
+          "kind": "path",
+          "d": "M20 3v4"
+        },
+        {
+          "kind": "path",
+          "d": "M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"
+        }
+      ]
+    },
+    "eclipse": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/eclipse",
+      "used_for": "A preset that follows the session's mode automatically",
+      "shapes": [
+        {
+          "kind": "circle",
+          "cx": "12",
+          "cy": "12",
+          "r": "10"
+        },
+        {
+          "kind": "path",
+          "d": "M12 2a7 7 0 1 0 10 10"
+        }
+      ]
+    },
+    "star": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/star",
+      "used_for": "A favourited preset in the Theme Studio gallery",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"
+        }
+      ]
+    },
+    "heart": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/heart",
+      "used_for": "The acknowledgement section of the About page",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"
+        }
+      ]
+    },
+    "shield-check": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/shield-check",
+      "used_for": "A verified state: an item docs/UNVERIFIED.md has closed",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"
+        },
+        {
+          "kind": "path",
+          "d": "m9 12 2 2 4-4"
+        }
+      ]
+    },
+    "lock": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/lock",
+      "used_for": "A password or a value the page will not show",
+      "shapes": [
+        {
+          "kind": "rect",
+          "rx": "2",
+          "ry": "2",
+          "x": "3",
+          "y": "11",
+          "width": "18",
+          "height": "11"
+        },
+        {
+          "kind": "path",
+          "d": "M7 11V7a5 5 0 0 1 10 0v4"
+        }
+      ]
+    },
+    "eye-off": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/eye-off",
+      "used_for": "The reveal toggle of a hidden value",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49"
+        },
+        {
+          "kind": "path",
+          "d": "M14.084 14.158a3 3 0 0 1-4.242-4.242"
+        },
+        {
+          "kind": "path",
+          "d": "M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"
+        },
+        {
+          "kind": "path",
+          "d": "m2 2 20 20"
+        }
+      ]
+    },
+    "ruler": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/ruler",
+      "used_for": "The radius and spacing rows of the Theme Studio",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"
+        },
+        {
+          "kind": "path",
+          "d": "m14.5 12.5 2-2"
+        },
+        {
+          "kind": "path",
+          "d": "m11.5 9.5 2-2"
+        },
+        {
+          "kind": "path",
+          "d": "m8.5 6.5 2-2"
+        },
+        {
+          "kind": "path",
+          "d": "m17.5 15.5 2-2"
+        }
+      ]
+    },
+    "droplet": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/droplet",
+      "used_for": "The transparency and blur rows of the Glass page",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7"
+        }
+      ]
+    },
+    "image": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/image",
+      "used_for": "The wallpaper row of the appearance page",
+      "shapes": [
+        {
+          "kind": "rect",
+          "rx": "2",
+          "ry": "2",
+          "x": "3",
+          "y": "3",
+          "width": "18",
+          "height": "18"
+        },
+        {
+          "kind": "circle",
+          "cx": "9",
+          "cy": "9",
+          "r": "2"
+        },
+        {
+          "kind": "path",
+          "d": "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"
+        }
+      ]
+    },
+    "gauge": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/gauge",
+      "used_for": "The performance and quality guard of the motion page",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "m12 14 4-4"
+        },
+        {
+          "kind": "path",
+          "d": "M3.34 19a10 10 0 1 1 17.32 0"
+        }
+      ]
+    },
+    "power": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/power",
+      "used_for": "The power profile row and the session's power menu",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M12 2v10"
+        },
+        {
+          "kind": "path",
+          "d": "M18.4 6.6a9 9 0 1 1-12.77.04"
+        }
+      ]
+    },
+    "users": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/users",
+      "used_for": "The installer's account step, shown on the Home page's setup status",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"
+        },
+        {
+          "kind": "path",
+          "d": "M16 3.128a4 4 0 0 1 0 7.744"
+        },
+        {
+          "kind": "path",
+          "d": "M22 21v-2a4 4 0 0 0-3-3.87"
+        },
+        {
+          "kind": "circle",
+          "cx": "9",
+          "cy": "7",
+          "r": "4"
+        }
+      ]
+    },
+    "user-round": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/user-round",
+      "used_for": "The Developer card on the About page",
+      "shapes": [
+        {
+          "kind": "circle",
+          "cx": "12",
+          "cy": "8",
+          "r": "5"
+        },
+        {
+          "kind": "path",
+          "d": "M20 21a8 8 0 0 0-16 0"
+        }
+      ]
+    },
+    "package": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/package",
+      "used_for": "A package the session installed, in the About page's credits",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"
+        },
+        {
+          "kind": "path",
+          "d": "M12 22V12"
+        },
+        {
+          "kind": "polyline",
+          "points": "3.29 7 12 12 20.71 7"
+        },
+        {
+          "kind": "path",
+          "d": "m7.5 4.27 9 5.15"
+        }
+      ]
+    },
+    "gift": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/gift",
+      "used_for": "The acknowledgement section's third-party credit",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M12 7v14"
+        },
+        {
+          "kind": "path",
+          "d": "M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"
+        },
+        {
+          "kind": "path",
+          "d": "M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5"
+        },
+        {
+          "kind": "rect",
+          "rx": "1",
+          "x": "3",
+          "y": "7",
+          "width": "18",
+          "height": "4"
+        }
+      ]
+    },
+    "book-open": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/book-open",
+      "used_for": "The open-source licences sub-page of About",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M12 5v16"
+        },
+        {
+          "kind": "path",
+          "d": "M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"
+        }
+      ]
+    },
+    "receipt-text": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/receipt-text",
+      "used_for": "The licences sub-page's list of legal sections",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M13 16H8"
+        },
+        {
+          "kind": "path",
+          "d": "M14 8H8"
+        },
+        {
+          "kind": "path",
+          "d": "M16 12H8"
+        },
+        {
+          "kind": "path",
+          "d": "M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"
+        }
+      ]
+    },
+    "code": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/code",
+      "used_for": "The commit and build rows of the About page",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "m16 18 6-6-6-6"
+        },
+        {
+          "kind": "path",
+          "d": "m8 6-6 6 6 6"
+        }
+      ]
+    },
+    "square-terminal": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/square-terminal",
+      "used_for": "The diagnostics rows, and the button that opens the shell's own window",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "m7 11 2-2-2-2"
+        },
+        {
+          "kind": "path",
+          "d": "M11 13h4"
+        },
+        {
+          "kind": "rect",
+          "rx": "2",
+          "ry": "2",
+          "x": "3",
+          "y": "3",
+          "width": "18",
+          "height": "18"
+        }
+      ]
+    },
+    "database": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/database",
+      "used_for": "The restore-point rows of the backup page",
+      "shapes": [
+        {
+          "kind": "ellipse",
+          "cx": "12",
+          "cy": "5",
+          "rx": "9",
+          "ry": "3"
+        },
+        {
+          "kind": "path",
+          "d": "M3 5v14a9 3 0 0 0 18 0V5"
+        },
+        {
+          "kind": "path",
+          "d": "M3 12a9 3 0 0 0 18 0"
+        }
+      ]
+    },
+    "circle-dot": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/circle-dot",
+      "used_for": "The current item in a list, like the active preset",
+      "shapes": [
+        {
+          "kind": "circle",
+          "cx": "12",
+          "cy": "12",
+          "r": "1"
+        },
+        {
+          "kind": "circle",
+          "cx": "12",
+          "cy": "12",
+          "r": "10"
+        }
+      ]
+    },
+    "frame": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/frame",
+      "used_for": "The window-frame and border rows of the Glass page",
+      "shapes": [
+        {
+          "kind": "line",
+          "x1": "22",
+          "y1": "6",
+          "x2": "2",
+          "y2": "6"
+        },
+        {
+          "kind": "line",
+          "x1": "22",
+          "y1": "18",
+          "x2": "2",
+          "y2": "18"
+        },
+        {
+          "kind": "line",
+          "x1": "6",
+          "y1": "2",
+          "x2": "6",
+          "y2": "22"
+        },
+        {
+          "kind": "line",
+          "x1": "18",
+          "y1": "2",
+          "x2": "18",
+          "y2": "22"
+        }
+      ]
+    },
+    "audio-lines": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/audio-lines",
+      "used_for": "The volume rows of the sound page",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M2 10v3"
+        },
+        {
+          "kind": "path",
+          "d": "M6 6v11"
+        },
+        {
+          "kind": "path",
+          "d": "M10 3v18"
+        },
+        {
+          "kind": "path",
+          "d": "M14 8v7"
+        },
+        {
+          "kind": "path",
+          "d": "M18 5v13"
+        },
+        {
+          "kind": "path",
+          "d": "M22 10v3"
+        }
+      ]
+    },
+    "play": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/play",
+      "used_for": "A live preview that is running",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"
+        }
+      ]
+    },
+    "orbit": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/orbit",
+      "used_for": "The animation personality choices of the Theme Studio",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M20.341 6.484A10 10 0 0 1 10.266 21.85"
+        },
+        {
+          "kind": "path",
+          "d": "M3.659 17.516A10 10 0 0 1 13.74 2.152"
+        },
+        {
+          "kind": "circle",
+          "cx": "12",
+          "cy": "12",
+          "r": "3"
+        },
+        {
+          "kind": "circle",
+          "cx": "19",
+          "cy": "5",
+          "r": "2"
+        },
+        {
+          "kind": "circle",
+          "cx": "5",
+          "cy": "19",
+          "r": "2"
+        }
+      ]
+    },
+    "notepad-text": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/notepad-text",
+      "used_for": "A notes or changelog row",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M8 2v4"
+        },
+        {
+          "kind": "path",
+          "d": "M12 2v4"
+        },
+        {
+          "kind": "path",
+          "d": "M16 2v4"
+        },
+        {
+          "kind": "rect",
+          "rx": "2",
+          "x": "4",
+          "y": "4",
+          "width": "16",
+          "height": "18"
+        },
+        {
+          "kind": "path",
+          "d": "M8 10h6"
+        },
+        {
+          "kind": "path",
+          "d": "M8 14h8"
+        },
+        {
+          "kind": "path",
+          "d": "M8 18h5"
+        }
+      ]
+    },
+    "feather": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/feather",
+      "used_for": "A lightness choice in the density and weight rows",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M14.086 18.412A2 2 0 0 1 12.67 19H5v-7.672a2 2 0 0 1 .586-1.414L11.75 3.75a6 6 0 1 1 8.49 8.49z"
+        },
+        {
+          "kind": "path",
+          "d": "M16 8 2 22"
+        },
+        {
+          "kind": "path",
+          "d": "M17.488 15H9"
+        }
+      ]
+    },
+    "boxes": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/boxes",
+      "used_for": "The Home quick-action tiles as a group",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3z"
+        },
+        {
+          "kind": "path",
+          "d": "m7 16.5-4.74-2.85"
+        },
+        {
+          "kind": "path",
+          "d": "m7 16.5 5-3"
+        },
+        {
+          "kind": "path",
+          "d": "M7 16.5v5.17"
+        },
+        {
+          "kind": "path",
+          "d": "M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5z"
+        },
+        {
+          "kind": "path",
+          "d": "m17 16.5-5-3"
+        },
+        {
+          "kind": "path",
+          "d": "m17 16.5 4.74-2.85"
+        },
+        {
+          "kind": "path",
+          "d": "M17 16.5v5.17"
+        },
+        {
+          "kind": "path",
+          "d": "M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0z"
+        },
+        {
+          "kind": "path",
+          "d": "M12 8 7.26 5.15"
+        },
+        {
+          "kind": "path",
+          "d": "m12 8 4.74-2.85"
+        },
+        {
+          "kind": "path",
+          "d": "M12 13.5V8"
+        }
+      ]
+    },
+    "panel-left-close": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/panel-left-close",
+      "used_for": "The sidebar collapse control in the window header",
+      "shapes": [
+        {
+          "kind": "rect",
+          "rx": "2",
+          "x": "3",
+          "y": "3",
+          "width": "18",
+          "height": "18"
+        },
+        {
+          "kind": "path",
+          "d": "M9 3v18"
+        },
+        {
+          "kind": "path",
+          "d": "m16 15-3-3 3-3"
+        }
+      ]
+    },
+    "touchpad": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/touchpad",
+      "used_for": "The pointer and cursor rows of the Fonts & Icons page",
+      "shapes": [
+        {
+          "kind": "rect",
+          "rx": "2",
+          "x": "2",
+          "y": "4",
+          "width": "20",
+          "height": "16"
+        },
+        {
+          "kind": "path",
+          "d": "M2 14h20"
+        },
+        {
+          "kind": "path",
+          "d": "M12 20v-6"
+        }
+      ]
+    },
+    "monitor-smartphone": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/monitor-smartphone",
+      "used_for": "The per-monitor placement rows of the bar designer",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M10 14v4"
+        },
+        {
+          "kind": "path",
+          "d": "M18 5a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h7"
+        },
+        {
+          "kind": "path",
+          "d": "M7 18h4"
+        },
+        {
+          "kind": "rect",
+          "rx": "2",
+          "x": "15",
+          "y": "9",
+          "width": "7",
+          "height": "12"
+        }
+      ]
+    },
+    "rows-3": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/rows-3",
+      "used_for": "A segmented control: the density modes and the bar positions",
+      "shapes": [
+        {
+          "kind": "rect",
+          "rx": "2",
+          "x": "3",
+          "y": "3",
+          "width": "18",
+          "height": "18"
+        },
+        {
+          "kind": "path",
+          "d": "M21 9H3"
+        },
+        {
+          "kind": "path",
+          "d": "M21 15H3"
+        }
+      ]
+    },
+    "text-cursor-input": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/text-cursor-input",
+      "used_for": "The key-capture row of the shortcuts page",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M12 20h-1a2 2 0 0 1-2-2 2 2 0 0 1-2 2H6"
+        },
+        {
+          "kind": "path",
+          "d": "M13 8h7a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-7"
+        },
+        {
+          "kind": "path",
+          "d": "M5 16H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h1"
+        },
+        {
+          "kind": "path",
+          "d": "M6 4h1a2 2 0 0 1 2 2 2 2 0 0 1 2-2h1"
+        },
+        {
+          "kind": "path",
+          "d": "M9 6v12"
+        }
+      ]
+    },
+    "tag": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/tag",
+      "used_for": "The accent colour swatch picker",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"
+        },
+        {
+          "kind": "dot",
+          "cx": "7.5",
+          "cy": "7.5",
+          "r": ".5"
+        }
+      ]
+    },
+    "clock-alert": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/clock-check",
+      "used_for": "A duration row that is above the motion budget",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M21.95 13a10 10 0 1 0-8.685 8.92"
+        },
+        {
+          "kind": "path",
+          "d": "M12 6v6l4 2"
+        },
+        {
+          "kind": "path",
+          "d": "m16 19 2 2 4-4"
+        }
+      ]
+    },
+    "github": {
+      "license": "CC0-1.0",
+      "upstream": "https://github.com/simple-icons/simple-icons",
+      "source": "simple-icons/github",
+      "used_for": "The GitHub profile and this repository on the About page",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"
+        }
+      ]
+    },
+    "instagram": {
+      "license": "CC0-1.0",
+      "upstream": "https://github.com/simple-icons/simple-icons",
+      "source": "simple-icons/instagram",
+      "used_for": "The Instagram row of the Contact page",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"
+        }
+      ]
+    },
+    "tiktok": {
+      "license": "CC0-1.0",
+      "upstream": "https://github.com/simple-icons/simple-icons",
+      "source": "simple-icons/tiktok",
+      "used_for": "The TikTok row of the Contact page",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"
+        }
+      ]
+    },
+    "whatsapp": {
+      "license": "CC0-1.0",
+      "upstream": "https://github.com/simple-icons/simple-icons",
+      "source": "simple-icons/whatsapp",
+      "used_for": "The WhatsApp row of the Contact page",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"
+        }
+      ]
+    },
+    "repository": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/code",
+      "used_for": "This repository, on the About and Contact pages",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "m16 18 6-6-6-6"
+        },
+        {
+          "kind": "path",
+          "d": "m8 6-6 6 6 6"
+        }
+      ]
+    },
+    "issues": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/circle-question-mark",
+      "used_for": "Report an issue, on the About and Contact pages",
+      "shapes": [
+        {
+          "kind": "circle",
+          "cx": "12",
+          "cy": "12",
+          "r": "10"
+        },
+        {
+          "kind": "path",
+          "d": "M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5"
+        },
+        {
+          "kind": "path",
+          "d": "M12 17h.01"
+        }
+      ]
+    },
+    "releases": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/download",
+      "used_for": "Every release, on the About and Contact pages",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M12 15V3"
+        },
+        {
+          "kind": "path",
+          "d": "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"
+        },
+        {
+          "kind": "path",
+          "d": "m7 10 5 5 5-5"
+        }
+      ]
+    },
+    "insert-link": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/link",
+      "used_for": "A link row that opens an address",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"
+        },
+        {
+          "kind": "path",
+          "d": "m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"
+        },
+        {
+          "kind": "path",
+          "d": "m9 15 6-6"
+        }
+      ]
+    },
+    "object-check": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/circle-check",
+      "used_for": "A satisfied check: a value that validated",
+      "shapes": [
+        {
+          "kind": "circle",
+          "cx": "12",
+          "cy": "12",
+          "r": "10"
+        },
+        {
+          "kind": "path",
+          "d": "m16 9-5.5 5.5L8 12"
+        }
+      ]
+    },
+    "dialog-information": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/info",
+      "used_for": "An information banner",
+      "shapes": [
+        {
+          "kind": "circle",
+          "cx": "12",
+          "cy": "12",
+          "r": "10"
+        },
+        {
+          "kind": "path",
+          "d": "M12 16v-4"
+        },
+        {
+          "kind": "path",
+          "d": "M12 8h.01"
+        }
+      ]
+    },
+    "dialog-warning": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/triangle-exclamation-point",
+      "used_for": "A warning row, and a record that failed to load",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"
+        },
+        {
+          "kind": "path",
+          "d": "M12 9v4"
+        },
+        {
+          "kind": "path",
+          "d": "M12 17h.01"
+        }
+      ]
+    },
+    "dialog-question": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/circle-question-mark",
+      "used_for": "Report an issue: a question for the person who made this",
+      "shapes": [
+        {
+          "kind": "circle",
+          "cx": "12",
+          "cy": "12",
+          "r": "10"
+        },
+        {
+          "kind": "path",
+          "d": "M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5"
+        },
+        {
+          "kind": "path",
+          "d": "M12 17h.01"
+        }
+      ]
+    },
+    "emblem-downloads": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/download",
+      "used_for": "Releases, which download",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M12 15V3"
+        },
+        {
+          "kind": "path",
+          "d": "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"
+        },
+        {
+          "kind": "path",
+          "d": "m7 10 5 5 5-5"
+        }
+      ]
+    },
+    "emblem-system": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/settings",
+      "used_for": "The company line of the Developer card",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"
+        },
+        {
+          "kind": "circle",
+          "cx": "12",
+          "cy": "12",
+          "r": "3"
+        }
+      ]
+    },
+    "avatar-default": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/user-round",
+      "used_for": "The name line of the Developer card",
+      "shapes": [
+        {
+          "kind": "circle",
+          "cx": "12",
+          "cy": "8",
+          "r": "5"
+        },
+        {
+          "kind": "path",
+          "d": "M20 21a8 8 0 0 0-16 0"
+        }
+      ]
+    },
+    "user-info": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/user-round",
+      "used_for": "The role line of the Developer card",
+      "shapes": [
+        {
+          "kind": "circle",
+          "cx": "12",
+          "cy": "8",
+          "r": "5"
+        },
+        {
+          "kind": "path",
+          "d": "M20 21a8 8 0 0 0-16 0"
+        }
+      ]
+    },
+    "web-browser": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/globe",
+      "used_for": "The portfolio, which opens in the browser",
+      "shapes": [
+        {
+          "kind": "circle",
+          "cx": "12",
+          "cy": "12",
+          "r": "10"
+        },
+        {
+          "kind": "path",
+          "d": "M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"
+        },
+        {
+          "kind": "path",
+          "d": "M2 12h20"
+        }
+      ]
+    },
+    "mail-message-new": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/mail",
+      "used_for": "A mailto row and the Email button",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"
+        },
+        {
+          "kind": "rect",
+          "rx": "2",
+          "x": "2",
+          "y": "4",
+          "width": "20",
+          "height": "16"
+        }
+      ]
+    },
+    "telephone": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/audio-lines",
+      "used_for": "A telephone row, when the record carries a number",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M2 10v3"
+        },
+        {
+          "kind": "path",
+          "d": "M6 6v11"
+        },
+        {
+          "kind": "path",
+          "d": "M10 3v18"
+        },
+        {
+          "kind": "path",
+          "d": "M14 8v7"
+        },
+        {
+          "kind": "path",
+          "d": "M18 5v13"
+        },
+        {
+          "kind": "path",
+          "d": "M22 10v3"
+        }
+      ]
+    },
+    "inbox": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/inbox",
+      "used_for": "The empty state: a list with nothing in it, a page with no rows",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M22 12h-6l-2 3h-4l-2-3H2"
+        },
+        {
+          "kind": "path",
+          "d": "M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"
+        }
+      ]
+    },
+    "circle-help": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/circle-help",
+      "used_for": "The bar designer's help: what a preset is, what a widget does",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z"
+        },
+        {
+          "kind": "path",
+          "d": "M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"
+        },
+        {
+          "kind": "path",
+          "d": "M12 17h.01"
+        }
+      ]
+    },
+    "layout-panel-top": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/layout-panel-top",
+      "used_for": "A bar preset's thumbnail: where the bar sits on the screen",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+        },
+        {
+          "kind": "path",
+          "d": "M3 9h18"
+        }
+      ]
+    },
+    "undo": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/undo-2",
+      "used_for": "The ten-second Undo after a bar change, and Backup & Restore",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M9 14 4 9l5-5"
+        },
+        {
+          "kind": "path",
+          "d": "M4 9h10.5a5.5 5.5 0 0 1 0 11H11"
+        }
+      ]
+    },
+    "sparkles": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/sparkles",
+      "used_for": "The Theme Studio's animation personality and the accent picker",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .962 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.962 0z"
+        },
+        {
+          "kind": "path",
+          "d": "M20 3v4"
+        },
+        {
+          "kind": "path",
+          "d": "M22 5h-4"
+        },
+        {
+          "kind": "path",
+          "d": "M4 17v2"
+        },
+        {
+          "kind": "path",
+          "d": "M5 18H3"
+        }
+      ]
+    },
+    "zap": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/zap",
+      "used_for": "The quick-action tiles on Home, and a change that applies at once",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"
+        }
+      ]
+    },
+    "panels-top-left": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/panels-top-left",
+      "used_for": "The Bar Designer page and the preset chooser",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+        },
+        {
+          "kind": "path",
+          "d": "M3 9h18"
+        },
+        {
+          "kind": "path",
+          "d": "M9 21V9"
+        }
+      ]
+    },
+    "list": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/list",
+      "used_for": "The density mode, and the widget vocabulary",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M8 6h13"
+        },
+        {
+          "kind": "path",
+          "d": "M8 12h13"
+        },
+        {
+          "kind": "path",
+          "d": "M8 18h13"
+        },
+        {
+          "kind": "path",
+          "d": "M3 6h.01"
+        },
+        {
+          "kind": "path",
+          "d": "M3 12h.01"
+        },
+        {
+          "kind": "path",
+          "d": "M3 18h.01"
+        }
+      ]
+    },
+    "mouse-pointer": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/mouse-pointer",
+      "used_for": "The cursor row: the pointer theme and size",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M12.586 12.586 19 19"
+        },
+        {
+          "kind": "path",
+          "d": "M3.688 3.037a.497.497 0 0 0-.651.651l6.5 15.999a.501.501 0 0 0 .947-.062l1.569-6.083a2 2 0 0 1 1.448-1.479l6.124-1.579a.5.5 0 0 0 .063-.947z"
+        }
+      ]
+    },
+    "accessibility": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/accessibility",
+      "used_for": "Reduce motion: the switch that sets every duration to zero",
+      "shapes": [
+        {
+          "kind": "circle",
+          "cx": 16,
+          "cy": 4,
+          "r": 1
+        },
+        {
+          "kind": "path",
+          "d": "m18 19 1-7-6 1"
+        },
+        {
+          "kind": "path",
+          "d": "m5 8 3-3 5.5 3-2.36 3.5"
+        },
+        {
+          "kind": "path",
+          "d": "M4.24 14.5a5 5 0 0 0 6.88 6"
+        },
+        {
+          "kind": "path",
+          "d": "M13.76 17.5a5 5 0 0 0-6.88-6"
+        }
+      ]
+    },
+    "gallery": {
+      "license": "ISC",
+      "upstream": "https://github.com/lucide-icons/lucide",
+      "source": "lucide/gallery-horizontal",
+      "used_for": "The Gallery page and its sidebar entry: every widget in every state",
+      "shapes": [
+        {
+          "kind": "path",
+          "d": "M2 3v18"
+        },
+        {
+          "kind": "path",
+          "d": "M22 3v18"
+        },
+        {
+          "kind": "rect",
+          "rx": "2",
+          "x": "6",
+          "y": "3",
+          "width": "12",
+          "height": "18"
+        },
+        {
+          "kind": "path",
+          "d": "M6 9h12"
+        },
+        {
+          "kind": "path",
+          "d": "M6 15h12"
+        }
+      ]
+    }
+  }
+}

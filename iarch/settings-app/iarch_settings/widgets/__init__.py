@@ -45,6 +45,7 @@ from ..gtkenv import Adw, Gtk
 from ..gtkenv import ensure as _ensure_toolkit
 from ..pages import plan as plan_module
 from ..services import MODULES as SERVICE_MODULES
+from .surface import Surface
 
 __all__ = ("Renderer", "RendererError", "UNANSWERED", "TOOLKIT_WIDGETS", "TOOLKIT_CALLS")
 
@@ -101,6 +102,7 @@ WIDGET_BY_KIND: Tuple[Tuple[str, str], ...] = (
     ("flow", "Gtk.FlowBox"),
     ("state", "Adw.ActionRow"),
     ("link", "Adw.ActionRow"),
+    ("custom", "the class the row's widget names"),
 )
 
 
@@ -487,6 +489,13 @@ class Renderer:
             widget.add_css_class(text)
 
     @classmethod
+    def remove_class(widget: Any, name: str) -> None:
+        """Remove one style class, through the call that replaced ``GtkStyleContext``."""
+        text = str(name or "").strip()
+        if text and hasattr(widget, "remove_css_class"):
+            widget.remove_css_class(text)
+
+    @classmethod
     def add_classes(cls, widget: Any, names: Sequence[str]) -> None:
         """Add every style class a row or a group carries."""
         for name in names or ():
@@ -581,9 +590,46 @@ class Renderer:
             return self._flow_row(row)
         if kind in ("state", "link"):
             return self._action_row(row)
+        if kind == "custom":
+            return self._custom_row(row)
         raise RendererError(
             f"{row.title} has the row kind {kind!r}, which has no widget in this renderer; "
             f"the kinds are {', '.join(name for name, _ in WIDGET_BY_KIND)}")
+
+    #: The two custom widgets a plan may name, and the Surface method that draws each.
+    CUSTOM_DRAWERS: Tuple[Tuple[str, str], ...] = (
+        ("bar_preview", "bar_preview"),
+        ("gallery", "gallery_grid"),
+    )
+
+    def _custom_row(self, row: Any) -> Any:
+        """One row drawn by this application rather than by a toolkit row.
+
+        The reader's answer is handed to the Surface method the row's ``widget`` names, so a
+        picture is built from *data the page reported* and not from a service the widget layer
+        reaches for itself. That is the same rule every other row follows: the page decides,
+        the widget draws.
+        """
+        self.ensure()
+        name = str(getattr(row, "drawn_by", "") or "")
+        drawers = dict(self.CUSTOM_DRAWERS)
+        if name not in drawers:
+            raise RendererError(
+                f"{row.title} names the custom widget {name!r}, which has no drawer here; "
+                f"the widgets are {', '.join(sorted(drawers))}")
+        value = self.value_of(row)
+        surface = getattr(self, "surface", None)
+        if surface is None:
+            surface = self.surface = Surface(self)
+        card = self.row_shell(row)
+        drawn = getattr(surface, drawers[name])(value) if value is not None \
+            else surface.empty_state("placeholder")
+        if drawn is not None:
+            if card is not None and card is not drawn and hasattr(card, "append"):
+                card.append(drawn)
+                return card
+            return drawn
+        return card
 
     def _labelled(self, widget: Any, row: Any) -> Any:
         """Give a widget the row's title, subtitle, icon, classes and sensitivity."""

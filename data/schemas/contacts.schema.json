@@ -1,9 +1,9 @@
 {
   "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://github.com/darksafari6/iarch-by-safari/data/schemas/contacts.schema.json",
+  "$id": "https://github.com/nawab-safari/iarch-by-safari/data/schemas/contacts.schema.json",
   "title": "iArch by Safari contact page defaults",
-  "description": "The Contact page's data. Version 2 replaced the version 1 'links' array with a portfolio block and a fixed list of row kinds, because the page needs to know which row is the primary button and which rows are placeholders a person fills in. A row with an empty value is hidden by the page, not shown disabled; a row with a value the link validator refuses is shown with the reason. Only https, mailto and tel values are ever opened.",
+  "description": "The About page's Developer card and the Contact page that is an alias of it. Version 2 replaced the version 1 'links' array with a portfolio block and a fixed list of row kinds. Version 3 added `company`, the `links` block the card builds its buttons from, and four kinds (repository, issues, releases and a shipped email) so the card is never empty on a machine nobody has edited; a person's own file still wins row by row. A row with an empty value is hidden by the page, not shown disabled; a row with a value the link validator refuses is shown with the reason. Only https, mailto and tel values are ever opened.",
   "type": "object",
   "required": [
     "version",
@@ -24,7 +24,7 @@
       "type": "string"
     },
     "version": {
-      "const": 2
+      "const": 3
     },
     "display_name": {
       "type": "string",
@@ -60,7 +60,7 @@
     },
     "rows": {
       "type": "array",
-      "maxItems": 12,
+      "maxItems": 16,
       "items": {
         "type": "object",
         "required": [
@@ -76,6 +76,9 @@
               "portfolio",
               "email",
               "github",
+              "repository",
+              "issues",
+              "releases",
               "instagram",
               "tiktok",
               "whatsapp",
@@ -94,7 +97,7 @@
           "icon": {
             "type": "string",
             "pattern": "^[a-z0-9][a-z0-9-]*-symbolic$",
-            "description": "A freedesktop symbolic icon name. Every name the application uses is verified against the icon theme in data/design/adwaita.json, and tests/test_settings_surface.py checks this file's icons against that record too."
+            "description": "An icon name. Every name the application uses is verified against the icon record in data/design/adwaita.json and resolved through assets/icons, and tests/test_icons.py checks this file's icons against both -- a name that is neither vendored nor in the record fails the build instead of drawing a missing-image square."
           },
           "value": {
             "type": "string",
@@ -106,6 +109,49 @@
     },
     "notes": {
       "type": "string"
+    },
+    "company": {
+      "type": "string",
+      "description": "The developer's company or studio, shown under their name on the Developer card. Empty is allowed: the card omits the line rather than printing a gap."
+    },
+    "links": {
+      "type": "object",
+      "description": "The addresses the Developer card's icon buttons open, one per role. A card button is built from this block, so renaming a person's account is one edit here rather than six in the rows.",
+      "required": [
+        "portfolio",
+        "github",
+        "repository",
+        "issues",
+        "releases"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "portfolio": {
+          "type": "string",
+          "pattern": "^https://[A-Za-z0-9.-]+(/[^\\s]*)?$"
+        },
+        "github": {
+          "type": "string",
+          "pattern": "^https://[A-Za-z0-9.-]+(/[^\\s]*)?$"
+        },
+        "repository": {
+          "type": "string",
+          "pattern": "^https://[A-Za-z0-9.-]+(/[^\\s]*)?$"
+        },
+        "issues": {
+          "type": "string",
+          "pattern": "^https://[A-Za-z0-9.-]+(/[^\\s]*)?$"
+        },
+        "releases": {
+          "type": "string",
+          "pattern": "^https://[A-Za-z0-9.-]+(/[^\\s]*)?$"
+        },
+        "email": {
+          "type": "string",
+          "pattern": "^mailto:[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,63}$",
+          "description": "Optional: a person who does not want an address on screen deletes this key, and the card draws no Email button rather than a button that opens nothing."
+        }
+      }
     }
   }
 }

@@ -42,6 +42,28 @@ ROW_KINDS = (
     "flow",       # Gtk.FlowBox: a grid of tiles, one of which is selected
     "state",      # AdwActionRow, read only: a value the machine reports
     "link",       # AdwActionRow that opens something elsewhere
+    "custom",     # a widget this application draws itself, named by `drawn_by`
+)
+
+#: The custom widgets a plan may name, each with the reader that feeds it. A closed list
+#: because ``custom`` is the one kind whose widget is not a toolkit row: an open name would
+#: let a page ask for a picture nothing draws, and the failure would be a blank card at run
+#: time rather than a sentence at test time.
+CUSTOM_WIDGETS = (
+    "bar_preview",   # the Bar Designer's live bar, from designer.preview_state
+    "gallery",       # the UI gallery: every state of every widget, from the design record
+)
+
+#: The layout a :class:`Group` asks to be drawn in. A kind on the *group* rather than on
+#: a row, because these are shapes a card of rows cannot express: a hero, a grid of
+#: tiles, a strip of pills. Each has its own widget in
+#: :mod:`iarch_settings.widgets` and its own block in ``glass.css``, and the record in
+#: ``data/design/ui-tokens.json:groups`` is what a plan is checked against.
+GROUP_LAYOUTS = (
+    "cards",    # the default: a titled card of rows
+    "hero",     # the page's loudest card: a title, a preview and a strip of facts
+    "tiles",    # a grid of pressable tiles, one press each
+    "status",   # a strip of label-and-value pills
 )
 
 #: The row kinds that hold a value the user changes, and therefore must say where
@@ -350,7 +372,8 @@ class Row:
     __slots__ = ("kind", "title", "subtitle", "icon", "setting", "action", "source",
                  "value", "choices", "choices_source", "minimum", "maximum", "step",
                  "unit", "placeholder", "validator", "rows", "rows_source",
-                 "tiles_source", "uri_source", "style_classes", "keywords", "risky",
+                 "tiles_source", "uri_source", "drawn_by", "style_classes", "keywords",
+                 "risky",
                  "confirm", "confirm_body", "sensitive_when", "visible_when")
 
     def __init__(self, kind: str, title: str, *, subtitle: str = "", icon: str = "",
@@ -364,6 +387,7 @@ class Row:
                  rows: Optional[Sequence["Row"]] = None,
                  rows_source: Optional[str] = None,
                  tiles_source: Optional[str] = None,
+                 drawn_by: str = "",
                  uri_source: Optional[str] = None,
                  style_classes: Sequence[str] = (), keywords: Sequence[str] = (),
                  risky: bool = False, confirm: str = "", confirm_body: str = "",
@@ -390,6 +414,7 @@ class Row:
         self.rows = tuple(rows) if rows else ()
         self.rows_source = rows_source
         self.tiles_source = tiles_source
+        self.drawn_by = str(drawn_by or "")
         self.uri_source = uri_source
         self.style_classes = tuple(style_classes)
         self.keywords = tuple(keywords)
@@ -470,6 +495,7 @@ class Row:
             "rows_source": self.rows_source,
             "tiles_source": self.tiles_source,
             "uri_source": self.uri_source,
+            "drawn_by": self.drawn_by,
             "style_classes": list(self.style_classes),
             "keywords": list(self.keywords),
             "risky": self.risky,
@@ -515,10 +541,24 @@ class Row:
             found.append(f"{where} reads nothing: a state row needs a source")
         if self.kind == "link" and not self.uri_source and not self.action:
             found.append(f"{where} opens nothing: it needs a uri_source or an action")
+        if self.kind == "custom":
+            if not self.source:
+                found.append(f"{where} draws nothing: a custom row needs a source")
+            if self.drawn_by not in CUSTOM_WIDGETS:
+                found.append(f"{where} names the widget {self.drawn_by!r}, which this "
+                             f"application does not draw; the widgets are "
+                             f"{', '.join(CUSTOM_WIDGETS)}")
         if self.kind == "expander" and not self.rows and not self.rows_source:
             found.append(f"{where} opens onto nothing: it needs rows or a rows_source")
         if self.kind == "flow" and not self.tiles_source and not self.rows:
-            found.append(f"{where} has no tiles")
+            # One flow row may declare no tiles: the row a page hangs a *preview* on --
+            # Part UI's Home hero, whose swatches are read from the preset rather than
+            # chosen, because a preset's palette is not a colour a person picks. It says
+            # so by carrying the preview class, which is a name the style record verifies,
+            # so the exemption is a fact in a record rather than a special case on a page
+            # id. Any other flow row without tiles is still a row that draws nothing.
+            if "iarch-glass-preview" not in self.style_classes:
+                found.append(f"{where} has no tiles")
 
         if self.setting and context is not None:
             if _lookup(context.settings, self.setting) is _MISSING:
@@ -631,15 +671,20 @@ def _walk(document: Mapping[str, Any], dotted: str) -> Any:
 class Group:
     """A card-shaped set of rows with a title and a description."""
 
-    __slots__ = ("title", "description", "rows", "style_classes", "icon")
+    __slots__ = ("title", "description", "rows", "style_classes", "icon", "layout")
 
     def __init__(self, title: str, *rows: Row, description: str = "",
-                 style_classes: Sequence[str] = (), icon: str = "") -> None:
+                 style_classes: Sequence[str] = (), icon: str = "",
+                 layout: str = "cards") -> None:
+        if layout not in GROUP_LAYOUTS:
+            raise PlanError(f"{layout} is not a group layout; the layouts are "
+                            f"{', '.join(GROUP_LAYOUTS)}")
         self.title = title
         self.description = description
         self.rows = tuple(rows)
         self.style_classes = tuple(style_classes)
         self.icon = icon
+        self.layout = layout
 
     def __repr__(self) -> str:  # pragma: no cover - debugging aid
         return f"Group({self.title!r}, {len(self.rows)} rows)"
@@ -649,6 +694,7 @@ class Group:
             "title": self.title,
             "description": self.description,
             "icon": self.icon,
+            "layout": self.layout,
             "style_classes": list(self.style_classes),
             "rows": [row.as_dict(context) for row in self.rows],
         }
@@ -665,6 +711,9 @@ class Group:
             found.append("a group has no title")
         if not self.rows:
             found.append(f"the group {self.title!r} has no rows")
+        if self.layout not in GROUP_LAYOUTS:
+            found.append(f"the group {self.title!r} has the layout {self.layout!r}, "
+                         f"which is not one of {', '.join(GROUP_LAYOUTS)}")
         classes = record_names("style_classes", root)
         for name in self.style_classes:
             if name not in classes:

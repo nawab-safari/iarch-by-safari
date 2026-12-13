@@ -106,6 +106,8 @@ UNREACHED_BY_DESIGN: Dict[str, str] = {
     "glass.per_app_opacity": "a dynamic container",
     "display.monitors": "a dynamic container; a monitor change goes through services/control.py",
     "startup.autostart": "a dynamic container",
+    "appearance.density_note": "document metadata: the note beside the density mode, which "
+                              "records what the two modes are and is not a value to choose",
 }
 
 #: The pages where an upstream name may be drawn, and the kind of statement it is part of.
@@ -275,7 +277,7 @@ class TestEveryVisualSwitchIsReachable(unittest.TestCase):
         ``tests/test_settings_glass.py`` for the eleven leaves.
         """
         existing = set(plan_module.settings_paths())
-        self.assertEqual(34, len(existing),
+        self.assertEqual(36, len(existing),
                          "the number of settings paths changed, so the reachability check "
                          "below is comparing against a different list than the one Part 4 "
                          "was accepted against")
@@ -291,7 +293,7 @@ class TestEveryVisualSwitchIsReachable(unittest.TestCase):
                                  "records that define their item shapes are read by nothing")
 
     def test_every_unreached_path_is_accounted_for_by_name(self):
-        """Seventeen paths have no row, and each one has a reason that is not "we forgot".
+        """Eighteen paths have no row, and each one has a reason that is not "we forgot".
 
         This is criterion 2 stated honestly. A switch nobody can reach is a bug, but a path
         is not always a switch: some are document metadata, some are window state the window
@@ -665,8 +667,10 @@ class TestThePlanIsTheWholeInterface(unittest.TestCase):
     """What makes criteria 1 and 2 provable at all: the interface is data."""
 
     def test_every_page_in_the_registry_builds(self):
-        self.assertEqual(15, len(pages.PAGES))
-        self.assertEqual(15, len(PLANS))
+        # Sixteen since Part UI added the Bar Designer; the number is asserted because the
+        # acceptance was written against a fixed set of pages.
+        self.assertEqual(17, len(pages.PAGES))
+        self.assertEqual(17, len(PLANS))
         for spec in pages.PAGES:
             with self.subTest(page=spec.id):
                 self.assertTrue(pages.has_page(spec.id))
