@@ -1,12 +1,21 @@
 {
   "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
-  "version": 2,
-  "display_name": "Safari",
-  "role": "Creator of iArch by Safari",
+  "version": 3,
+  "display_name": "Nawab Safari",
+  "company": "Nawab Safari Development",
+  "role": "Designer and developer of iArch by Safari",
   "portfolio": {
     "url": "https://safari-official.vercel.app",
     "button_label": "Visit My Portfolio",
     "note": "All my social links and contact details are on my portfolio."
+  },
+  "links": {
+    "portfolio": "https://safari-official.vercel.app",
+    "github": "https://github.com/nawab-safari",
+    "repository": "https://github.com/nawab-safari/iarch-by-safari",
+    "issues": "https://github.com/nawab-safari/iarch-by-safari/issues",
+    "releases": "https://github.com/nawab-safari/iarch-by-safari/releases",
+    "email": "mailto:hello@nawabsafari.dev"
   },
   "rows": [
     {
@@ -17,41 +26,62 @@
       "value": "https://safari-official.vercel.app"
     },
     {
-      "kind": "email",
-      "label": "Email",
-      "subtitle": "",
-      "icon": "mail-unread-symbolic",
-      "value": ""
-    },
-    {
       "kind": "github",
       "label": "GitHub",
-      "subtitle": "",
-      "icon": "accessories-text-editor-symbolic",
-      "value": ""
+      "subtitle": "github.com/nawab-safari",
+      "icon": "github-symbolic",
+      "value": "https://github.com/nawab-safari"
+    },
+    {
+      "kind": "repository",
+      "label": "Repository",
+      "subtitle": "github.com/nawab-safari/iarch-by-safari",
+      "icon": "code-symbolic",
+      "value": "https://github.com/nawab-safari/iarch-by-safari"
+    },
+    {
+      "kind": "issues",
+      "label": "Report an issue",
+      "subtitle": "Something broken, or something missing",
+      "icon": "dialog-question-symbolic",
+      "value": "https://github.com/nawab-safari/iarch-by-safari/issues"
+    },
+    {
+      "kind": "releases",
+      "label": "Releases",
+      "subtitle": "Every version this project has shipped",
+      "icon": "emblem-downloads-symbolic",
+      "value": "https://github.com/nawab-safari/iarch-by-safari/releases"
+    },
+    {
+      "kind": "email",
+      "label": "Email",
+      "subtitle": "hello@nawabsafari.dev",
+      "icon": "mail-unread-symbolic",
+      "value": "mailto:hello@nawabsafari.dev"
     },
     {
       "kind": "instagram",
       "label": "Instagram",
       "subtitle": "",
-      "icon": "camera-photo-symbolic",
+      "icon": "instagram-symbolic",
       "value": ""
     },
     {
       "kind": "tiktok",
       "label": "TikTok",
       "subtitle": "",
-      "icon": "camera-video-symbolic",
+      "icon": "tiktok-symbolic",
       "value": ""
     },
     {
       "kind": "whatsapp",
       "label": "WhatsApp",
       "subtitle": "",
-      "icon": "chat-message-new-symbolic",
+      "icon": "whatsapp-symbolic",
       "value": ""
     }
   ],
-  "_placeholder_note": "Every row below the first ships with an empty value on purpose, so the person who installs this fills in the ones they use and the Contact page hides the rest: a row whose value is empty is not shown at all, and a row whose value is present but refused by the link validator is shown with the reason instead of being opened. The kinds are identifiers the page matches on, not labels the product chooses — 'github' is where a code profile lives, and the label next to it is the row's own text. Only https, mailto and tel links are ever opened; see iarch/settings-app/iarch_settings/services/links.py, which holds the portfolio address as its single constant.",
-  "notes": "Repository defaults for the Contact page. Your own copy lives in ~/.config/iarch/contacts.json and is merged over these values, so a row you fill in there replaces the empty one here rather than needing this file to be edited."
+  "_placeholder_note": "Version 3 added `company`, `links` and four new row kinds (repository, issues, releases, and an email that ships set) so the About page's Developer card is never empty on a machine that has never edited this file. Every value here is a default: a person's own copy in ~/.config/iarch/contacts.json is merged over it row by row, so replacing one link keeps the rest. A row with an empty value is hidden; a row with a value the link validator refuses is shown with the reason instead of being opened. Only https, mailto and tel are ever opened -- see iarch/settings-app/iarch_settings/services/links.py, which holds the portfolio address as its single constant.",
+  "notes": "Repository defaults for the About page's Developer card. Your own copy lives in ~/.config/iarch/contacts.json and is merged over these values, so a row you change there replaces the one here rather than needing this file to be edited."
 }

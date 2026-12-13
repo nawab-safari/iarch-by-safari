@@ -579,18 +579,21 @@
     },
     {
       "id": "shell-icon-assets",
-      "name": "Lucide icons",
+      "name": "Lucide icons (shell and settings application)",
       "kind": "asset",
-      "purpose": "A small set of icons for the dynamic shell.",
+      "purpose": "The shell's icon set and the settings application's own icon set: every glyph the settings window draws is vendored from Lucide.",
       "upstream": "https://github.com/lucide-icons/lucide",
       "version": "e00b2b26350fe4dfb6f5273aa366f94974430903",
       "license": "ISC AND MIT",
       "copyright": "Copyright (c) 2026 Lucide Icons and Contributors; Copyright (c) 2013-present Cole Bemis",
       "license_text": "",
       "used_by": [
-        "assets/icons/shell/"
+        "assets/icons/",
+        "assets/icons/shell/",
+        "data/design/ui-icons.json",
+        "tools/vendor_icons.py"
       ],
-      "notes": "Unmodified SVG files and the complete upstream license; the upstream license identifies which icons derive from Feather and carry the additional MIT notice.",
+      "notes": "Unmodified Lucide outlines, geometry carried in data/design/ui-icons.json and rendered by tools/vendor_icons.py; assets/icons/shell/LICENSE.txt is the complete upstream ISC licence with its list of Feather-derived icons and their MIT notice. Nothing in assets/icons/ is drawn by this project: an icon's geometry is the reviewed element list, which is what tools/vendor_icons.py --check enforces.",
       "verify_ids": []
     },
     {
@@ -650,6 +653,26 @@
         "TP-11",
         "KB-07"
       ]
+    },
+    {
+      "id": "simple-icons",
+      "name": "Simple Icons (brand marks)",
+      "kind": "asset",
+      "purpose": "The four brand marks the Contact and About pages show: GitHub, Instagram, TikTok and WhatsApp.",
+      "upstream": "https://github.com/simple-icons/simple-icons",
+      "version": "develop, read when the marks were vendored",
+      "license": "CC0-1.0",
+      "copyright": "CC0 1.0 Universal: the upstream project dedicates the marks to the public domain; the trademarks themselves belong to their owners and are used only to name the service a row links to.",
+      "license_text": "",
+      "used_by": [
+        "assets/icons/iarch-github.svg",
+        "assets/icons/iarch-instagram.svg",
+        "assets/icons/iarch-tiktok.svg",
+        "assets/icons/iarch-whatsapp.svg",
+        "data/design/ui-icons.json"
+      ],
+      "notes": "Four path outlines copied from the upstream icons/ directory and recorded with their licence in data/design/ui-icons.json. A brand mark names the service a link goes to; it does not imply endorsement.",
+      "verify_ids": []
     }
   ],
   "license_texts": {

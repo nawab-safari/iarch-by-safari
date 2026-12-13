@@ -744,7 +744,7 @@
     }
   ],
   "style_classes": {
-    "evidence": "GNOME/libadwaita@1.7.12:src/stylesheet/*.scss and src/stylesheet/widgets/*.scss; a class listed here appears as a selector in one of those files",
+    "evidence": "GNOME/libadwaita@1.7.12:src/stylesheet/*.scss and src/stylesheet/widgets/*.scss; a class listed here appears as a selector in one of those files; the nine iarch-* classes above were added in Part UI for the redesigned window: they are this project's own, defined by iarch_settings/style/*.css, and tests/test_settings_surface.py asserts the record and the sheets agree both ways",
     "names": [
       "card",
       "boxed-list",
@@ -798,12 +798,22 @@
       "iarch-highlight",
       "iarch-reduce-motion",
       "iarch-search",
-      "iarch-search-result"
+      "iarch-search-result",
+      "iarch-page-header",
+      "iarch-section-card",
+      "iarch-icon-badge",
+      "iarch-nav-row",
+      "iarch-home-hero",
+      "iarch-quick-tile",
+      "iarch-status-strip",
+      "iarch-toast",
+      "iarch-density-compact",
+      "iarch-page-transition"
     ],
     "_note": "Every name up to 'indicator' is libadwaita's own. The seven iarch-* classes at the end are defined by iarch/settings-app/iarch_settings/style/glass.css and by nothing else; they are listed here so that tests/test_settings_surface.py can prove a class the stylesheet defines is a class the code uses and the other way round."
   },
   "named_colors": {
-    "evidence": "GNOME/libadwaita@1.7.12:src/stylesheet/_defaults.scss, which is where the @define-color lines live for both the light and the dark variant",
+    "evidence": "GNOME/libadwaita@1.7.12:src/stylesheet/_defaults.scss, which is where the @define-color lines live for both the light and the dark variant; accent_bg_color and accent_fg_color were added in Part UI: libadwaita's stylesheet defines all four accent colours (@accent_color, @accent_bg_color, @accent_fg_color and the deprecated @accent_fg_colour), and a suggested-action button needs the pair, so the record lists them as the pair they are rather than half of it",
     "names": [
       "window_bg_color",
       "window_fg_color",
@@ -828,12 +838,14 @@
       "shade_color",
       "error_color",
       "warning_color",
-      "success_color"
+      "success_color",
+      "accent_bg_color",
+      "accent_fg_color"
     ],
     "_note": "The palette names with an _bg or _fg suffix are what a glass surface has to be transparent over: the stylesheet writes background-color with alpha() over these, so a light/dark switch keeps working without a second set of colours."
   },
   "css_properties": {
-    "evidence": "GNOME/gtk@main:docs/reference/gtk/css-properties.md, the property table GTK itself publishes",
+    "evidence": "GNOME/gtk@main:docs/reference/gtk/css-properties.md, the property table GTK itself publishes; background-size is recorded for the icon-badge gradients added in Part UI: a linear-gradient() image is sized to the badge, and GNOME/gtk@main:docs/reference/gtk/css-properties.md lists background-size in the same Background section as background-image and background-clip; the eight padding and margin longhands and the two border-width longhands were added in Part UI for the same reason transition-delay is recorded: GTK's published property table lists a longhand beside each shorthand, a header band pads its bottom more than its top, and a layout that is start/end rather than left/right has no shorthand that can express one side",
     "names": [
       "background-color",
       "background-image",
@@ -865,7 +877,18 @@
       "transform",
       "caret-color",
       "-gtk-icon-size",
-      "-gtk-icon-shadow"
+      "-gtk-icon-shadow",
+      "background-size",
+      "padding-top",
+      "padding-bottom",
+      "padding-start",
+      "padding-end",
+      "margin-top",
+      "margin-bottom",
+      "margin-start",
+      "margin-end",
+      "border-top-width",
+      "border-bottom-width"
     ],
     "_note": "alpha(), shade(), mix() and the color functions are documented in the same file's Colors section, and that is where the translucency comes from: GTK composites the widget's own background, and the blur behind it is the compositor's window rule, not a CSS filter."
   },
@@ -886,7 +909,7 @@
   },
   "icons": {
     "evidence": "GNOME/adwaita-icon-theme@48.1; an icon name is the filename of a symbolic icon under symbolic/ with the .svg suffix removed",
-    "_note": "Brand icons do not exist in a freedesktop icon theme, and this project does not ship any: the Contact page's rows use a generic icon per kind, so the record says what each kind maps to rather than inventing a logo. An icon the theme does not have renders as a missing-image placeholder, which is why every name below was checked against the tag instead of against memory.",
+    "_note": "Brand icons do not exist in a freedesktop icon theme. Until Part UI this project shipped none, and the Contact page used a generic icon per kind. Part UI vendors its own set (assets/icons, LICENSE.design-icons) and every icon this record names now resolves from either that set or Adwaita, so a row may name a brand-marked icon that the vendored set defines: the name is still checked against this record, and tests/test_icons.py asserts each one exists as a file in assets/icons or as a symbolic in Adwaita.",
     "names": {
       "user-home-symbolic": "Home page",
       "preferences-desktop-appearance-symbolic": "Appearance page",
@@ -946,7 +969,45 @@
       "view-grid-symbolic": "the preset grid",
       "view-app-grid-symbolic": "the wallpaper grid",
       "window-restore-symbolic": "restore a backup",
-      "applications-system-symbolic": "autostart entries"
+      "applications-system-symbolic": "autostart entries",
+      "application-x-executable-symbolic": "Quick-action tile for launching an action or an application",
+      "view-list-symbolic": "Widget reorder handle and the bar designer list",
+      "document-open-symbolic": "Import a theme pack from a file",
+      "document-export-symbolic": "Export a theme pack to a file",
+      "edit-paste-symbolic": "Copy a link or a value to the clipboard from a row button",
+      "emblem-ok-symbolic": "A satisfied check, a verified state, a row whose value is valid",
+      "starred-symbolic": "Preset gallery favourite and the accent picker swatch",
+      "preferences-desktop-theme-symbolic": "Theme Studio page and the theme preview card",
+      "config-tools-symbolic": "Bar designer page and the customisation group header",
+      "chronometer-symbolic": "Motion and duration rows",
+      "dialog-password-symbolic": "Key capture, keyboard recorder rows",
+      "go-up-symbolic": "Move a widget up in the bar designer",
+      "go-down-symbolic": "Move a widget down in the bar designer",
+      "media-playback-pause-symbolic": "A live preview that is paused",
+      "view-reveal-symbolic": "Show a value that is hidden, like a glass preview toggle",
+      "smartphone-symbolic": "Per-monitor and narrow-layout rows",
+      "preferences-desktop-remote-desktop-symbolic": "Per-monitor placement rows",
+      "user-available-symbolic": "Developer card on the About page",
+      "text-x-generic-symbolic": "Build and commit rows on the About page",
+      "system-run-symbolic": "A quick action that runs a command",
+      "emblem-downloads-symbolic": "Releases and downloads on the About page",
+      "dialog-question-symbolic": "Report an issue on the About page",
+      "folder-download-symbolic": "Releases on the About page",
+      "edit-find-symbolic": "Search field placeholder icon",
+      "emblem-system-symbolic": "System status strip",
+      "github-symbolic": "The GitHub profile on the About page and the Contact page",
+      "instagram-symbolic": "The Instagram row, when the record carries an address for it",
+      "tiktok-symbolic": "The TikTok row, when the record carries an address for it",
+      "whatsapp-symbolic": "The WhatsApp row, when the record carries an address for it",
+      "repository-symbolic": "This repository, on the About page and the Contact page",
+      "issues-symbolic": "Report an issue, on the About page and the Contact page",
+      "releases-symbolic": "Every release, on the About page and the Contact page",
+      "shield-check-symbolic": "A verified state: an item docs/UNVERIFIED.md has closed",
+      "user-round-symbolic": "The Developer group on the About page, and the person it describes",
+      "object-check-symbolic": "A satisfied check: a value that validated",
+      "code-symbolic": "This repository, which is code",
+      "telephone-symbolic": "A telephone row, when the record carries a number",
+      "mail-message-new-symbolic": "An email row"
     }
   },
   "licenses": {

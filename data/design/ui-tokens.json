@@ -1,0 +1,506 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "version": 1,
+  "name": "iarch-ui",
+  "description": "The interface tokens of the settings application and the shell's bar: the surfaces, elevations, radii, spacing, type scale, motion, icon badges, density modes, colour pairs and bar geometry that the Part UI redesign draws from. Every number the redesigned window draws is one of these; data/design/tokens.json keeps the compositor's own numbers, and the two are joins rather than copies — ui-tokens names a tokens.json role instead of repeating its value wherever the same measurement exists in both.",
+  "docs": "docs/UI-DIRECTION.md",
+  "source": "A design decision of this project, stated in docs/UI-DIRECTION.md. Where a value also exists in data/design/tokens.json (radius, spacing, motion, type sizes), this record names that role and tests/test_ui_tokens.py asserts the join resolves to the same number, so the two records cannot drift.",
+  "verified_against": {
+    "tokens.json": {
+      "project": "this repository",
+      "ref": "v0.7.9 plus the Part UI branch",
+      "what": "the radius, spacing, motion and font roles every join resolves; tests/test_ui_tokens.py resolves each one at the version this record ships with"
+    },
+    "ui-tokens.json": {
+      "project": "this repository",
+      "ref": "Part UI",
+      "what": "the interface's own numbers, which are a design decision rather than a reading of somebody else's source"
+    },
+    "doc": "docs/UI-DIRECTION.md, the prose this record is the numbers for",
+    "wcag": "WCAG 2.2 AA, the thresholds in `contrast`"
+  },
+  "_note": "A renderer refuses a key this record does not carry: data/design/ui-tokens.json is the closed list, and iarch_settings.style and the bar designer read from it rather than from literals. The colour block is the one place a colour literal is allowed, because these are the gradient stops and tints the interface paints — libadwaita's named colours carry the theme-relative base, and these are the interface's own accents layered on top of it.",
+  "grid": {
+    "base": 8,
+    "steps": [
+      4,
+      8,
+      12,
+      16,
+      24,
+      32,
+      48,
+      64
+    ],
+    "join": "spacing",
+    "_note": "Everything horizontal and vertical is a multiple of 4, and the default rhythm is 8. `steps` are the only gaps a layout may use: tests/test_ui_tokens.py refuses a stylesheet padding or margin that is not in this list."
+  },
+  "radius": {
+    "join": "radius",
+    "tiers": {
+      "badge": "sm",
+      "control": "sm",
+      "card": "md",
+      "hero": "lg",
+      "window": "md",
+      "pill": "pill"
+    },
+    "_note": "A tier names a role in tokens.json:radius rather than a number, so changing the session's rounding changes the interface's rounding with it."
+  },
+  "spacing": {
+    "join": "spacing",
+    "_note": "The semantic gaps, each naming a tokens.json:spacing key."
+  },
+  "surfaces": {
+    "levels": [
+      {
+        "name": "canvas",
+        "colour": "window_bg_color",
+        "alpha": 1.0,
+        "role": "The window behind everything: no card, no border, no shadow.",
+        "border": "none",
+        "shadow": "none"
+      },
+      {
+        "name": "card",
+        "colour": "card_bg_color",
+        "alpha": 0.62,
+        "border": "hairline",
+        "shadow": "e1",
+        "role": "A section card: the surface a group of rows sits on."
+      },
+      {
+        "name": "hero",
+        "colour": "card_bg_color",
+        "alpha": 0.74,
+        "border": "none",
+        "shadow": "e2",
+        "role": "The Home hero and the bar-designer preview: one card that is allowed to be the loudest thing on the page."
+      },
+      {
+        "name": "sidebar",
+        "colour": "sidebar_bg_color",
+        "alpha": 0.55,
+        "border": "hairline",
+        "shadow": "e1",
+        "role": "The floating sidebar: a card that does not touch the window edge."
+      },
+      {
+        "name": "popover",
+        "colour": "popover_bg_color",
+        "alpha": 0.86,
+        "border": "hairline",
+        "shadow": "e3",
+        "role": "A popover, a toast, a dropdown: the one surface above everything else."
+      },
+      {
+        "name": "inset",
+        "colour": "card_shade_color",
+        "alpha": 0.35,
+        "border": "none",
+        "shadow": "none",
+        "role": "A well inside a card: the value bubble's track, an empty state's field."
+      }
+    ],
+    "_note": "Six levels and no seventh. A surface names a libadwaita colour plus the alpha this interface applies to it, so the same card reads correctly in dark, in light and at every accent without the number changing. `hairline` is the inset ring from shadows.insets, not a border-width of its own."
+  },
+  "shadows": {
+    "e1": {
+      "offset_y": 1,
+      "blur": 2,
+      "spread": 0,
+      "alpha": 0.18,
+      "role": "A card at rest: present, not lifted."
+    },
+    "e2": {
+      "offset_y": 4,
+      "blur": 12,
+      "spread": -2,
+      "alpha": 0.22,
+      "role": "A card that is the focus of the page, and a card on hover."
+    },
+    "e3": {
+      "offset_y": 10,
+      "blur": 28,
+      "spread": -6,
+      "alpha": 0.26,
+      "role": "A popover or a toast: the only things that may cast this far."
+    },
+    "insets": {
+      "hairline": {
+        "offset_y": 0,
+        "blur": 0,
+        "spread": 1,
+        "alpha": 0.1,
+        "role": "The 1px inner ring that draws a card's edge without a border-width."
+      },
+      "hairline-accent": {
+        "offset_y": 0,
+        "blur": 0,
+        "spread": 1,
+        "alpha": 0.35,
+        "role": "The same ring in the accent colour, for the selected card or the focused row."
+      }
+    },
+    "_note": "Three elevations plus two insets are the whole depth system, and the inset ring is how an edge is drawn: GTK scales a border-width with the display's scale factor, so a hairline border becomes two pixels on a HiDPI screen and an inset shadow stays one. A blur larger than 28 is never used — at that size a shadow stops reading as depth and starts reading as a smudge on a translucent card."
+  },
+  "type": {
+    "join": "font.sizes",
+    "scale": {
+      "display": {
+        "size": "xxl",
+        "weight": "bold",
+        "tracking": -0.4,
+        "role": "The Home hero's title, and nothing else."
+      },
+      "title": {
+        "size": "xl",
+        "weight": "semibold",
+        "tracking": -0.2,
+        "role": "A page header's title."
+      },
+      "heading": {
+        "size": "lg",
+        "weight": "semibold",
+        "tracking": 0.0,
+        "role": "A section card's title and a group header."
+      },
+      "body": {
+        "size": "md",
+        "weight": "regular",
+        "tracking": 0.0,
+        "role": "A row's title: the text a person reads first."
+      },
+      "subtitle": {
+        "size": "sm",
+        "weight": "regular",
+        "tracking": 0.0,
+        "role": "A row's second line."
+      },
+      "caption": {
+        "size": "xs",
+        "weight": "medium",
+        "tracking": 0.2,
+        "role": "A status-strip label, a badge's count, a slider's value bubble."
+      },
+      "mono": {
+        "size": "sm",
+        "weight": "regular",
+        "tracking": 0.0,
+        "role": "A commit hash, a path, a command: anything monospaced goes in the mono family at this size."
+      }
+    },
+    "line_height": {
+      "tight": 1.15,
+      "snug": 1.3,
+      "normal": 1.45,
+      "role": "tight is for display and title, snug for heading and body, normal for subtitle and caption."
+    },
+    "_note": "Seven roles, because a window needs seven. A size names a tokens.json:font.sizes key and a weight names tokens.json:font.weights, so the scale cannot hold a number the font record does not."
+  },
+  "icon": {
+    "sizes": {
+      "inline": 16,
+      "row": 20,
+      "header": 28,
+      "hero": 32
+    },
+    "badge": {
+      "size": 32,
+      "radius": "sm",
+      "icon": 18,
+      "gradient": "accent",
+      "glyph_colour": "#ffffff",
+      "glyph_alpha": 0.96,
+      "role": "The rounded square behind a row's icon. The gradient is one of gradients.*, chosen by the row's category."
+    },
+    "tints": {
+      "neutral": {
+        "from": "#8b95ff",
+        "to": "#5eead4"
+      },
+      "system": {
+        "from": "#5eead4",
+        "to": "#2bb3a3"
+      },
+      "warm": {
+        "from": "#fbbf24",
+        "to": "#e08c1a"
+      },
+      "cool": {
+        "from": "#60a5fa",
+        "to": "#3b6fd4"
+      },
+      "danger": {
+        "from": "#f87171",
+        "to": "#d14545"
+      },
+      "success": {
+        "from": "#4ade80",
+        "to": "#22a35a"
+      }
+    },
+    "_note": "A badge is 32px, its icon 18px: an icon that fills its badge does not read as a badge, it reads as a coloured blob. The tint names the two stops of the badge gradient; `neutral` is the accent, so the common row follows the person's accent choice while the semantic rows (system, warm, cool, danger, success) keep their meaning at every preset."
+  },
+  "gradients": {
+    "accent": {
+      "angle": 135,
+      "from": "accent_primary",
+      "from_alpha": 0.9,
+      "to": "accent_secondary",
+      "to_alpha": 0.7
+    },
+    "hero": {
+      "angle": 135,
+      "from": "accent_primary",
+      "from_alpha": 0.22,
+      "to": "accent_secondary",
+      "to_alpha": 0.06
+    },
+    "selected": {
+      "angle": 135,
+      "from": "accent_primary",
+      "from_alpha": 0.16,
+      "to": "accent_secondary",
+      "to_alpha": 0.04
+    },
+    "edge": {
+      "angle": 135,
+      "from": "accent_primary",
+      "from_alpha": 0.55,
+      "to": "accent_secondary",
+      "to_alpha": 0.1
+    },
+    "_note": "The accent pairs are tokens.json:accent.primary and .secondary, resolved at render time, so a person who changes accent changes every gradient at once. The angle matches tokens.json:layout.border.angle_deg, which is the compositor's own 135°: the window border and the card beside it lean the same way."
+  },
+  "motion": {
+    "join": "motion",
+    "durations": {
+      "instant": 0,
+      "hover": "fast_ms",
+      "press": "fast_ms",
+      "toggle": "normal_ms",
+      "page": 200,
+      "toast": "normal_ms",
+      "expander": "normal_ms",
+      "indicator": "normal_ms",
+      "number": "slow_ms"
+    },
+    "easings": {
+      "standard": "standard",
+      "enter": "decelerate",
+      "exit": "accelerate",
+      "emphasized": "emphasized"
+    },
+    "stagger_ms": 24,
+    "reduce_motion": {
+      "durations": {
+        "instant": 0,
+        "hover": 0,
+        "press": 0,
+        "toggle": 0,
+        "page": 0,
+        "toast": 0,
+        "expander": 0,
+        "indicator": 0,
+        "number": 0
+      },
+      "easing": "standard",
+      "stagger_ms": 0,
+      "keep": [
+        "opacity"
+      ],
+      "role": "What every duration becomes when the person asks for less motion. A transition that is not a pure fade becomes a 0ms swap, and a fade that would have been 200ms becomes 0 too: reduce-motion in this application means the interface does not animate, not that it animates a little."
+    },
+    "_note": "A duration is either a number of milliseconds (page is 200, the one duration the brief fixes) or a tokens.json:motion key, so the session's speed multiplier reaches the interface without this record being re-rendered. `page` is stated as a number because it is the interaction's contract rather than the theme's taste."
+  },
+  "density": {
+    "default": "comfortable",
+    "modes": {
+      "comfortable": {
+        "row_min_height": 48,
+        "row_padding_y": 8,
+        "row_padding_x": 16,
+        "row_gap": 4,
+        "card_padding": 16,
+        "card_gap": 16,
+        "sidebar_row_height": 40,
+        "sidebar_width": 248,
+        "icon_badge": 32,
+        "body_size": "md"
+      },
+      "compact": {
+        "row_min_height": 36,
+        "row_padding_y": 4,
+        "row_padding_x": 12,
+        "row_gap": 4,
+        "card_padding": 12,
+        "card_gap": 12,
+        "sidebar_row_height": 32,
+        "sidebar_width": 224,
+        "icon_badge": 28,
+        "body_size": "sm"
+      }
+    },
+    "_note": "Two modes, and every measurement is a number here rather than a token role: these are the only two places in the interface where a pixel is chosen instead of resolved, because the point of a density mode is to compress the same token rhythm. tests/test_ui_tokens.py asserts compact is smaller at every key, so a mode cannot be added that is not actually denser, and that every measurement except the row gap is a multiple of 4 -- the row gap is a grid step in both modes instead."
+  },
+  "contrast": {
+    "body": 4.5,
+    "large": 3.0,
+    "ui": 3.0,
+    "focus_ring": 3.0,
+    "_note": "The WCAG 2.2 AA thresholds this interface is checked against: 4.5:1 for body text, 3:1 for large text, a control's own edge and the focus ring. docs/UI-REVIEW.md is the checklist and tests/test_ui_tokens.py computes every pair in colour_pairs against these numbers."
+  },
+  "colour_pairs": [
+    {
+      "foreground": "window_fg_color",
+      "background": "window_bg_color",
+      "minimum": "body",
+      "where": "Body text on the window"
+    },
+    {
+      "foreground": "card_fg_color",
+      "background": "card_bg_color",
+      "minimum": "body",
+      "where": "A row's title on its card"
+    },
+    {
+      "foreground": "accent_fg_color",
+      "background": "accent_bg_color",
+      "minimum": "body",
+      "where": "A suggested-action button's label"
+    },
+    {
+      "foreground": "sidebar_fg_color",
+      "background": "sidebar_bg_color",
+      "minimum": "body",
+      "where": "A sidebar item's label"
+    },
+    {
+      "foreground": "accent_color",
+      "background": "window_bg_color",
+      "minimum": "ui",
+      "where": "The selected sidebar item's indicator"
+    },
+    {
+      "foreground": "warning_color",
+      "background": "window_bg_color",
+      "minimum": "ui",
+      "where": "A warning banner's icon"
+    },
+    {
+      "foreground": "error_color",
+      "background": "window_bg_color",
+      "minimum": "ui",
+      "where": "An error banner's icon"
+    }
+  ],
+  "bar": {
+    "positions": [
+      "top",
+      "bottom"
+    ],
+    "alignments": [
+      "start",
+      "center",
+      "end",
+      "fill"
+    ],
+    "heights": {
+      "comfortable": 38,
+      "compact": 32,
+      "spacious": 46
+    },
+    "radius": [
+      "md",
+      "lg",
+      "pill"
+    ],
+    "margins": {
+      "min": 0,
+      "max": 24,
+      "default": 6
+    },
+    "transparency": {
+      "min": 0.0,
+      "max": 0.9,
+      "default": 0.18
+    },
+    "blur": {
+      "enabled": true,
+      "size": {
+        "min": 2,
+        "max": 12,
+        "default": 6
+      },
+      "passes": {
+        "min": 1,
+        "max": 3,
+        "default": 2
+      }
+    },
+    "shadow": {
+      "min": 0,
+      "max": 24,
+      "default": 8
+    },
+    "auto_hide": {
+      "delay_ms": {
+        "min": 0,
+        "max": 3000,
+        "default": 400
+      },
+      "edge_reveal_px": 2
+    },
+    "pills": {
+      "expand_ms": 160,
+      "chart_points": {
+        "min": 8,
+        "max": 60,
+        "default": 24
+      }
+    },
+    "widgets": {
+      "known": [
+        "window-title",
+        "settings",
+        "media",
+        "search",
+        "workspaces",
+        "clock",
+        "gauges",
+        "keyboard",
+        "wifi",
+        "bluetooth",
+        "battery",
+        "notifications",
+        "capture"
+      ],
+      "sizes": {
+        "sm": 12,
+        "md": 14,
+        "lg": 16
+      },
+      "max_reorder": 32,
+      "_note": "The same names iarch/shell/services/bar_layout.js accepts, plus the two Part UI adds; tests/test_bar_designer.py asserts the two lists are the same, so a widget a preset may name is a widget the bar can draw."
+    },
+    "presets": [
+      "island",
+      "notch-centre",
+      "split-pills",
+      "dock-bottom",
+      "minimal",
+      "dynamic"
+    ],
+    "_note": "Geometry the bar designer writes and the bar reads. A value outside one of these ranges is refused by services/bar_design.py before anything is written, so a hand-edited record cannot ask the compositor for a bar taller than a monitor."
+  },
+  "empty_states": {
+    "kinds": [
+      "empty",
+      "error",
+      "busy",
+      "denied"
+    ],
+    "_note": "Every page says one of these four things when it has nothing to draw, instead of drawing an empty card. `denied` is a reader that was allowed to fail (a missing tool, a session that cannot answer) and says which tool."
+  }
+}
