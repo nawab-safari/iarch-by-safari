@@ -758,7 +758,7 @@ deploy_configs() {
 
     # Copy all configuration files from repo/.config to ~/.config
     echo "Copying configuration files from $CONFIG_SOURCE_ROOT to $CONFIG_DIR..."
-    cp -rf "$CONFIG_SOURCE_ROOT"/* "$CONFIG_DIR"/
+    cp -Rf "$CONFIG_SOURCE_ROOT"/* "$CONFIG_DIR"/
     local copy_status=$?
     rm -rf -- "$staged_config"
 
@@ -1093,7 +1093,7 @@ copy_backup_configs() {
 
     if [[ "$backup_response" == yes ]]; then
         echo "Copying config files from backup to $CONFIG_DIR..."
-        cp -rf "$config_source"/* "$CONFIG_DIR"/
+        cp -Rf "$config_source"/* "$CONFIG_DIR"/
         
         if [ $? -eq 0 ]; then
             echo "Config files copied successfully!"
@@ -1133,7 +1133,7 @@ apply_dolby_pipewire_profile() {
 
     echo "Copying Dolby PipeWire config to $pipewire_target..."
     sudo -u "$ACTUAL_USER" mkdir -p "$pipewire_target"
-    cp -rf "$pipewire_source"/* "$pipewire_target"/
+    cp -Rf "$pipewire_source"/* "$pipewire_target"/
 
     if [ $? -eq 0 ]; then
         chown -R "$ACTUAL_USER:$ACTUAL_USER" "$pipewire_target"
