@@ -284,16 +284,29 @@ class TestThePackageMetadataNamesTheSameThings(unittest.TestCase):
                          "run by path on purpose")
 
 
+class TestInstallRuntimeDependencies(unittest.TestCase):
+    def test_both_installers_include_gtk_pillow_and_template_runtime(self):
+        arch = (ROOT / "install.sh").read_text(encoding="utf-8")
+        fedora = (ROOT / "fedora_install.sh").read_text(encoding="utf-8")
+        for package in ("python-gobject", "gtk4", "libadwaita", "adwaita-icon-theme",
+                        "noto-fonts", "noto-fonts-cjk", "python-pillow",
+                        "python-jinja", "python-jsonschema", "ffmpeg"):
+            self.assertIn(package, arch, f"Arch installation is missing required runtime {package}")
+        for package in ("python3-gobject", "gtk4", "libadwaita", "adwaita-icon-theme",
+                        "google-noto-sans-fonts", "google-noto-sans-cjk-fonts",
+                        "google-noto-naskh-arabic-fonts", "google-noto-nastaliq-urdu-fonts",
+                        "python3-pillow", "python3-jinja2", "python3-jsonschema", "ffmpeg"):
+            self.assertIn(package, fedora, f"Fedora installation is missing required runtime {package}")
+
+
 class TestWhatIsNotTrueYetIsWrittenDown(unittest.TestCase):
     """The entry is installed and has never been seen in a menu; that is a claim."""
 
-    def test_archs_installer_registers_it_and_fedoras_still_does_not(self):
-        """Arch's installer copies the entry and its icon; Fedora's does not.
+    def test_both_installers_register_the_entry_and_icon(self):
+        """Arch and Fedora copy the entry and icon into the user's menu paths.
 
-        install.sh spells the file name as "$app_id.desktop" from a variable, so
-        the assertion is on the pieces it does contain literally: the application
-        id, the settings-app directory it reads the entry from, and the four
-        things a copied entry needs to actually appear in a menu.
+        Both installers spell the file name as "$app_id.desktop" from a variable, so
+        assertions check the application id, source directory, and user menu/icon paths.
         """
         arch = (ROOT / "install.sh").read_text(encoding="utf-8")
         fedora = (ROOT / "fedora_install.sh").read_text(encoding="utf-8")
@@ -315,10 +328,11 @@ class TestWhatIsNotTrueYetIsWrittenDown(unittest.TestCase):
                                           "left behind"),
         ):
             self.assertTrue(needle in arch, f"{needle!r} is gone from install.sh: {why}")
-        for needle in (APP_ID, "settings-app", DESKTOP.name):
-            self.assertTrue(needle not in fedora,
-                            f"fedora_install.sh now mentions {needle!r}, so the half of "
-                            f"SET-10 about Fedora is closed and the row must be rewritten")
+        for needle in (APP_ID, "settings-app", "$app_id.desktop", "install_settings_menu_entry",
+                       ".local/share/applications", "scalable/apps", "update-desktop-database"):
+            self.assertIn(needle, fedora,
+                          f"fedora_install.sh is missing {needle!r}; the Fedora install would "
+                          "not expose iArch Settings in the user's application menu")
 
     def test_the_gap_is_recorded_as_set_10_and_not_left_implicit(self):
         unverified = (ROOT / "docs" / "UNVERIFIED.md").read_text(encoding="utf-8")

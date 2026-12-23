@@ -63,6 +63,8 @@ COMMANDS=(
     "iarch-clipboard:scripts/iarch-clipboard.sh"
     "iarch-settings:scripts/iarch-settings.sh"
     "iarch-theme:scripts/iarch-theme.sh"
+    "iarch-look:scripts/iarch-look.sh"
+    "iarch-extract:scripts/iarch-extract.sh"
     "iarch-anim:scripts/iarch-anim.sh"
     "iarch-shell-switch:scripts/iarch-shell-switch.sh"
     "iarch-shell:scripts/iarch-shell.sh"
@@ -79,6 +81,12 @@ COMMANDS=(
     "iarch-reload:scripts/iarch-reload.sh"
     "iarch-run:scripts/iarch-run.sh"
     "iarch-zen:scripts/iarch-zen.sh"
+    "iarch-kitty-remote:scripts/iarch-kitty-remote.sh"
+    "iarch-kitty-icat:scripts/iarch-kitty-icat.sh"
+    "iarch-kitty-dropdown:scripts/iarch-kitty-dropdown.sh"
+    "iarch-wallpaper:scripts/iarch-wallpaper.sh"
+    "iarch-livewall:scripts/iarch-livewall.sh"
+    "iarch-wallpaper-scheduler:scripts/iarch-wallpaper-scheduler.sh"
 )
 
 usage() {

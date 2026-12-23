@@ -134,17 +134,17 @@ class TestEveryPageBuilds(unittest.TestCase):
     """The plan is data, so building it is safe on any machine."""
 
     def test_the_registry_has_sixteen_pages_in_sidebar_order(self):
-        self.assertEqual(17, len(registry.PAGES))
+        self.assertEqual(19, len(registry.PAGES))
         # Fifteen through Part 2, plus Part UI's Bar Designer. The count is asserted because
         # the sidebar, the search index and the reachability check all walk this tuple.
-        self.assertEqual(17, len(registry.PAGE_IDS))
+        self.assertEqual(19, len(registry.PAGE_IDS))
         self.assertEqual(len(set(registry.PAGE_IDS)), len(registry.PAGE_IDS))
         self.assertEqual("home", registry.PAGE_IDS[0], "the sidebar opens on Home")
         self.assertEqual("about", registry.PAGE_IDS[-1], "and ends on About")
         self.assertEqual(registry.DEFAULT_PAGE, registry.PAGE_IDS[0])
 
     def test_every_page_module_is_distinct_and_is_the_spec_module(self):
-        self.assertEqual(17, len(set(registry.MODULES)))
+        self.assertEqual(19, len(set(registry.MODULES)))
         for spec in registry.PAGES:
             with self.subTest(page=spec.id):
                 self.assertEqual(spec.module, spec.id,

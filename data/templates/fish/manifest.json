@@ -1,0 +1,17 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "required_tool": "fish",
+  "outputs": [
+    {"target": ".config/fish/conf.d/90-iarch-look.fish", "template": "look.fish.in", "format": "managed-markers", "validate": ["fish", "--no-execute", "{target}"]},
+    {"target": ".config/fish/conf.d/00-iarch-shell-settings.fish", "template": "settings.fish.in", "format": "dedicated-file", "validate": ["fish", "--no-execute", "{target}"]},
+    {"target": ".config/fish/conf.d/10-iarch-shell-abbrs.fish", "template": "abbrs.fish.in", "format": "dedicated-file", "validate": ["fish", "--no-execute", "{target}"]},
+    {"target": ".config/fish/conf.d/20-iarch-shell-bindings.fish", "template": "bindings.fish.in", "format": "dedicated-file", "validate": ["fish", "--no-execute", "{target}"]},
+    {"target": ".config/fish/conf.d/30-iarch-shell-functions.fish", "template": "functions.fish.in", "format": "dedicated-file", "validate": ["fish", "--no-execute", "{target}"]},
+    {"target": ".config/fish/conf.d/40-iarch-shell-events.fish", "template": "events.fish.in", "format": "dedicated-file", "validate": ["fish", "--no-execute", "{target}"]},
+    {"target": ".config/fish/conf.d/45-iarch-integrations.fish", "template": "integrations.fish.in", "format": "dedicated-file", "validate": ["fish", "--no-execute", "{target}"]},
+    {"target": ".config/fish/completions/iarch-look.fish", "template": "completions/iarch-look.fish", "format": "dedicated-file", "validate": ["fish", "--no-execute", "{target}"]},
+    {"target": ".config/fish/completions/iarch-theme.fish", "template": "completions/iarch-theme.fish", "format": "dedicated-file", "validate": ["fish", "--no-execute", "{target}"]},
+    {"target": ".config/fish/completions/iarch-doctor.fish", "template": "completions/iarch-doctor.fish", "format": "dedicated-file", "validate": ["fish", "--no-execute", "{target}"]},
+    {"target": ".config/fish/completions/iarch-keybinds.fish", "template": "completions/iarch-keybinds.fish", "format": "dedicated-file", "validate": ["fish", "--no-execute", "{target}"]}
+  ]
+}

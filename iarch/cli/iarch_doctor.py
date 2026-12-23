@@ -76,7 +76,12 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+SETTINGS_PACKAGE = ROOT / "iarch" / "settings-app"
+if str(SETTINGS_PACKAGE) not in sys.path:
+    sys.path.insert(0, str(SETTINGS_PACKAGE))
+
 from iarch.cli import engine_state, theme_engine as engines  # noqa: E402
+from iarch_settings.diagnostics import settings_report  # noqa: E402
 from iarch.lib import runner  # noqa: E402  (the runner the shell check injects)
 
 EXIT_OK = 0
@@ -725,6 +730,46 @@ def cmd_shell(args: argparse.Namespace) -> int:
     return EXIT_OK if report["verdict"] in ("ok", "unverified") else EXIT_FAILED
 
 
+def cmd_settings(args: argparse.Namespace) -> int:
+    """Read-only GTK/PyGObject, icon-theme and font checks with distro package advice."""
+    report = settings_report()
+    report["check"] = "settings"
+    issues = []
+    if not report["pygobject"]:
+        issues.append("PyGObject bindings are missing")
+    if not report["gtk4_libadwaita_typelibs"]:
+        issues.extend(report["missing"])
+    if report["icon_theme"] in {"", "unknown", "unavailable"}:
+        issues.append("GTK icon theme could not be verified")
+    if report["noto_sans_font_match"] in {"", "unknown", "not resolved", "probe failed"}:
+        issues.append("Noto Sans font could not be resolved")
+    report["problems"] = list(dict.fromkeys(issues))
+    report["verdict"] = "error" if issues else "ok"
+    if args.json:
+        json.dump(report, sys.stdout, indent=2, ensure_ascii=False, default=str)
+        sys.stdout.write("\n")
+    else:
+        print("iarch-doctor: settings runtime")
+        print(f"  distribution: {report['distribution']}")
+        print(f"  Python: {report['python']}; app: {report['application_version']}")
+        print(f"  PyGObject: {'available' if report['pygobject'] else 'missing'}")
+        print(f"  GTK4/libadwaita typelibs: {'available' if report['gtk4_libadwaita_typelibs'] else 'missing'}")
+        for item in report["missing"]:
+            print(f"    missing: {item}")
+        print(f"  icon theme: {report['icon_theme']}")
+        print(f"  Noto Sans match: {report['noto_sans_font_match']}")
+        if report["install_packages"]:
+            print(f"  verified {report['distribution']} package names: {' '.join(report['install_packages'])}")
+        else:
+            print("  verified package names for supported targets:")
+            for target, names in report["verified_package_sets"].items():
+                print(f"    {target}: {' '.join(names)}")
+            print("  use only the package set for your distribution")
+        for issue in report["problems"]:
+            print(f"  problem: {issue}")
+    return EXIT_FAILED if issues else EXIT_OK
+
+
 # --------------------------------------------------------------- entry point
 
 
@@ -772,6 +817,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     shell.add_argument("--json", action="store_true", help="print one JSON object and nothing else")
     shell.set_defaults(func=cmd_shell)
+
+    settings = sub.add_parser("settings", help="check PyGObject, GTK, icon theme and fonts")
+    settings.add_argument("--json", action="store_true", help="print one JSON object and nothing else")
+    settings.set_defaults(func=cmd_settings)
     return parser
 
 

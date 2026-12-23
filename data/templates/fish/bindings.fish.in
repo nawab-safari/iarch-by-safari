@@ -1,0 +1,13 @@
+# Copyright (C) 2026 Safari — GPL-3.0-or-later
+# User-mode binding; leave fish defaults and user bindings intact.
+function fish_user_key_bindings
+    if set -q __iarch_key_bindings; and test "$__iarch_key_bindings" = 1
+        bind --user \cg 'commandline -f repaint'
+        bind --user \cr history-pager
+        bind --user \cx\cf fselect
+        bind --user \cx\cd cdir
+        bind --user \cx\ce edit_command_buffer
+        # Ctrl-X Ctrl-A accepts/advances by one word when a suggestion is present.
+        bind --user \cx\ca forward-word
+    end
+end

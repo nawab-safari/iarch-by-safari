@@ -665,3 +665,9 @@ Consequence: two transient windows now exist, and the rule that makes them safe 
 same one the diagnostics overlay set: whatever can create one can destroy it, and neither
 is reachable from the registry. `tests/test_shell_components.py` asserts that both are
 gated on their adapter's own state and that neither polls.
+
+## Premium Customization PDF — Part 1
+
+- The PDF requests a new shared look, but this repository already has theme packs, session tokens, GTK tokens, and Part UI's theme-studio export under `settings.json`. The first Part 1 record is therefore a schema-backed integration contract, not a competing runtime writer. Until each adapter is implemented and tested against its owning application, existing records remain authoritative; Part 1 must not silently rewrite them.
+- App-specific config targets and reload commands are not guessed. They require official-version verification and fixture tests before manifests can apply them. The safe template and marker primitives may be developed independently.
+- The PDF's Part 1 CLI requirement says ten-minute undo, while the global customization rule says ten seconds. Part 1's explicit CLI requirement governs that CLI; UI-driven apply remains ten seconds unless a later part clarifies otherwise.

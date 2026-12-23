@@ -1,0 +1,92 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari \u2014 GPL-3.0-or-later",
+  "version": 1,
+  "palette": {
+    "background": "#10131a",
+    "background-alt": "#171b24",
+    "surface": "#202633",
+    "surface-high": "#2b3342",
+    "outline": "#596477",
+    "text": "#f4f6fb",
+    "text-muted": "#b7c0d0",
+    "accent": "#8b7cff",
+    "accent-2": "#42d6c4",
+    "success": "#58d68d",
+    "warning": "#f4c56a",
+    "danger": "#ff6b7a",
+    "info": "#70b7ff",
+    "selection": "#5545a8",
+    "cursor": "#f4f6fb",
+    "link": "#83bdff",
+    "ansi": [
+      "#151821",
+      "#ff6b7a",
+      "#58d68d",
+      "#f4c56a",
+      "#70b7ff",
+      "#c39bff",
+      "#42d6c4",
+      "#e5e9f0",
+      "#70798a",
+      "#ff8792",
+      "#75e6a3",
+      "#f9d78e",
+      "#8cc6ff",
+      "#d0b1ff",
+      "#70e4d5",
+      "#ffffff"
+    ]
+  },
+  "fonts": {
+    "ui": "Inter",
+    "document": "Inter",
+    "mono": "JetBrains Mono",
+    "sizes": {
+      "body": 11,
+      "small": 10,
+      "title": 16
+    },
+    "ligatures": true
+  },
+  "shape": {
+    "radius": {
+      "small": 8,
+      "medium": 12,
+      "large": 18,
+      "pill": 999
+    },
+    "border_width": 1
+  },
+  "effects": {
+    "blur": true,
+    "opacity": {
+      "desktop": 1,
+      "terminal": 0.94,
+      "file_manager": 1
+    },
+    "shadow_strength": 1
+  },
+  "icons": {
+    "theme": "iarch",
+    "folder_color_mode": "theme"
+  },
+  "cursor": {
+    "theme": "Bibata-Modern-Ice",
+    "size": 24
+  },
+  "motion": {
+    "personality": "smooth",
+    "speed": 1,
+    "reduce": false
+  },
+  "apps": {
+    "fish": "default",
+    "prompt": "default",
+    "kitty": "default",
+    "thunar": "default",
+    "bar": "island",
+    "dock": "glass",
+    "wallpaper": "default"
+  },
+  "contrast_adjustments": {}
+}

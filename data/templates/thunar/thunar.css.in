@@ -1,0 +1,19 @@
+/* Palette-scoped GTK3 rules for Thunar only. Other applications are not selected. */
+ThunarWindow {
+  background-color: {{ palette.background }};
+  color: {{ palette.text }};
+}
+ThunarWindow treeview.view,
+ThunarWindow iconview.view {
+  background-color: {{ palette.surface }};
+  color: {{ palette.text }};
+}
+ThunarWindow treeview.view:selected,
+ThunarWindow iconview.view:selected {
+  background-color: {{ palette.accent }};
+  color: {{ palette.text }};
+}
+ThunarWindow entry:focus,
+ThunarWindow button:focus {
+  outline-color: {{ palette.accent }};
+}

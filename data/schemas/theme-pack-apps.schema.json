@@ -1,5 +1,5 @@
 {
-  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "_copyright": "Copyright (C) 2026 Safari \u2014 GPL-3.0-or-later",
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://github.com/darksafari6/iarch-by-safari/data/schemas/theme-pack-apps.schema.json",
   "title": "Dynamic theme pack apps",
@@ -21,7 +21,7 @@
   "additionalProperties": false,
   "properties": {
     "_copyright": {
-      "const": "Copyright (C) 2026 Safari — GPL-3.0-or-later"
+      "const": "Copyright (C) 2026 Safari \u2014 GPL-3.0-or-later"
     },
     "schema_version": {
       "const": 1
@@ -101,6 +101,36 @@
             "display",
             "mono"
           ]
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 1
+        },
+        "padding": {
+          "enum": [
+            "tight",
+            "comfortable",
+            "airy"
+          ]
+        },
+        "tab_style": {
+          "enum": [
+            "fade",
+            "powerline",
+            "separator",
+            "slant"
+          ]
+        },
+        "cursor_shape": {
+          "enum": [
+            "beam",
+            "block",
+            "underline"
+          ]
+        },
+        "cursor_trail": {
+          "type": "boolean"
         }
       }
     },

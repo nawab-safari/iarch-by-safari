@@ -39,6 +39,7 @@ nobody has set.
 """
 from __future__ import annotations
 
+import logging
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from ..gtkenv import Adw, Gtk
@@ -224,7 +225,12 @@ class Renderer:
             self.say(f"{name} does not name a function in this application, so there is "
                      f"nothing to read")
             return None
-        return function(*args)
+        try:
+            return function(*args)
+        except Exception as error:
+            logging.getLogger(__name__).exception("Settings reader %s failed", name)
+            self.say(f"Could not read {name}: {error}")
+            return None
 
     # -------------------------------------------------------------------- reading
 
@@ -436,7 +442,12 @@ class Renderer:
                 return False
             return self.open_uri(str(uri))
         if action:
-            result = self.call(action)
+            try:
+                result = self.call(action)
+            except Exception as error:
+                logging.getLogger(__name__).exception("Settings action %s failed", action)
+                self.say(f"Could not complete {row.title}: {error}")
+                return False
             if hasattr(self, 'answers'):
                 self.answers[id(row)] = result
             if getattr(result, 'verdict', None) in ('failed', 'unverified'):
@@ -462,6 +473,10 @@ class Renderer:
             opened = links.open_uri(uri)
         except links.LinkError as error:
             self.say(str(error))
+            return False
+        except Exception as error:
+            logging.getLogger(__name__).exception("Settings URI open failed")
+            self.say(f"Could not open this link: {error}")
             return False
         if not opened:
             self.say(f"{uri} could not be opened: nothing on this desktop is registered "

@@ -1,0 +1,2 @@
+# iArch modular terminal configuration; the user's existing settings remain outside this block.
+include iarch/iarch.conf

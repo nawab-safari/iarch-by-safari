@@ -230,8 +230,41 @@ def _theme_animation_preset(pack: Dict[str, Any], game_mode: bool) -> Dict[str, 
     }
 
 
+def _kitty_opacity(pack: Dict[str, Any], config_home: Path) -> Optional[float]:
+    """Read the same selected/custom opacity used by Kitty's generated config."""
+    settings_path = config_home / "iarch" / "settings.json"
+    settings = _read_json(settings_path) if settings_path.is_file() else {}
+    if not isinstance(settings, dict):
+        raise SessionThemeError("settings document must be an object")
+    terminal = settings.get("terminal", {})
+    theme = settings.get("theme", {})
+    if not isinstance(terminal, dict) or not isinstance(theme, dict):
+        raise SessionThemeError("terminal and theme settings must be objects")
+    style_preset = terminal.get("style_preset", "theme")
+    if style_preset not in ("theme", "custom"):
+        raise SessionThemeError("terminal.style_preset must be theme or custom")
+    if style_preset == "custom":
+        value = terminal.get("opacity", 1.0)
+    else:
+        selected = theme.get("colour_preset")
+        theme_id = str(selected or pack.get("meta", {}).get("id", ""))
+        theme_apps = pack.get("apps", {}).get("kitty", {})
+        value = theme_apps.get("opacity") if isinstance(theme_apps, dict) else None
+        if value is None:
+            preset_file = ROOT / "data/design/kitty-presets.json"
+            presets = (_read_json(preset_file).get("presets", {})
+                       if preset_file.is_file() else {})
+            value = presets.get(theme_id, {}).get("opacity") if isinstance(presets, dict) else None
+        if value is None:
+            value = 1.0
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0.2 <= value <= 1.0:
+        raise SessionThemeError("terminal.opacity must be between 0.2 and 1.0")
+    return float(value)
+
+
 def render_hypr_theme(pack: Dict[str, Any], game_mode: bool = False,
-                      focus_mode: bool = False) -> str:
+                      focus_mode: bool = False,
+                      kitty_opacity: Optional[float] = None) -> str:
     # The pack's `meta` is checked by `load_theme` before this is reached and carries the
     # id, the label and the dark flag, none of which a Hyprland config draws: a surface
     # config is colours and numbers.
@@ -287,6 +320,14 @@ def render_hypr_theme(pack: Dict[str, Any], game_mode: bool = False,
         "})",
         "",
     ]
+    if kitty_opacity is not None:
+        if isinstance(kitty_opacity, bool) or not isinstance(kitty_opacity, (int, float)) or not 0.2 <= kitty_opacity <= 1.0:
+            raise SessionThemeError("terminal.opacity must be between 0.2 and 1.0")
+        lines.extend([
+            'hl.window_rule({ match = { class = "^(kitty|iarch-dropdown)$" }, opacity = ' +
+            _n(float(kitty_opacity)) + ' })',
+            "",
+        ])
     tokens = gen_animations_lua.load_tokens()
     surface = gen_animations_lua.load_surface()
     animation_preset = _theme_animation_preset(pack, game_mode)
@@ -633,7 +674,8 @@ def _build_actions(pack: Dict[str, Any], config_home: Path,
                  else bool(game_mode_override))
     focus_mode = _mode_active(env, "focus")
     hypr = config_home / "hypr" / "generated" / "theme.lua"
-    actions.append(("generated", hypr, render_hypr_theme(pack, game_mode, focus_mode)))
+    actions.append(("generated", hypr, render_hypr_theme(
+        pack, game_mode, focus_mode, kitty_opacity=_kitty_opacity(pack, config_home))))
 
     palette = config_home / "noctalia" / "palettes" / "iarch-active.json"
     actions.append(("generated", palette, render_noctalia_palette(pack)))

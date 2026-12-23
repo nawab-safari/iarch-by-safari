@@ -1,0 +1,16 @@
+# Part 3 — Kitty terminal design
+
+## Layout and include graph
+Keep `.config/kitty/kitty.conf` user-owned and unchanged except one managed marker block that adds includes. New files live in `.config/kitty/iarch/`: `fonts.conf`, `window.conf`, `tabs.conf`, `layouts.conf`, `keys.conf`, `mouse.conf`, `behavior.conf`, generated `colors.conf`, and `shell-integration.conf`. A settings-managed `kitty.conf` line includes the generated root `iarch.conf`, which includes the small sections. Never replace the pre-existing minima theme/profile includes.
+
+## Visual tokens
+Fonts use the shared look record's monospace face and scaled size. Padding preset values use an 8 px rhythm (tight 8, comfortable 16, airy 24). Opacity follows the same selected/theme or custom `terminal.opacity` value in both Classic and Dynamic theme rendering; each emits a Hyprland window rule for both normal and dropdown Kitty classes. Applying the Kitty controls updates Kitty directly; the compositor rule takes effect when the theme is re-rendered/applied, not from the Settings Apply action alone. Default opacity is conservative. Tabs use native `powerline` as a conservative fallback unless the custom Python tab bar is validated, preserving the terminal's stock tab rendering if the helper is unavailable. Color/URL/border roles map only from the shared palette. Cursor trail defaults off.
+
+## Behavior and interaction
+Use Kitty's built-in shell integration and URL/file/hash hints only with documented commands. Remote control is configured as socket-only on a filesystem Unix socket under `$XDG_RUNTIME_DIR`; no TCP listener is configured. The helper validates ownership and private mode before exposing only `set-colors`, `set-font-size`, and `set-background-opacity` through its own command interface. The actual mode Kitty creates is still a live verification item. Paste-on-select defaults off; multiline paste confirmation follows Kitty's documented `paste_actions` semantics. Session presets are data. The global `SUPER+CTRL+J` scratchpad chord uses the fixed `iarch-kitty-dropdown` helper: it creates one Kitty class, moves that window to the named special workspace and toggles the workspace. All Kitty-local key mappings are checked against `data/keybinds.default.json`; the global chord remains in that shared key record.
+
+## Settings preview and accessibility
+Terminal settings use the existing GTK plan/widget system. Preview shows monospace text, sample tabs, cursor and contrasting surfaces without launching a terminal. Controls retain labels alongside icons, keyboard focus and disabled/unavailable status; visible text contrast is checked against the palette. Motion remains native/limited to under 300 ms and respects reduced motion. `docs/TERMINAL-CAPTURE.md` gives the manual screenshot checklist because this agent cannot inspect a running desktop.
+
+## Version and verification
+Option names are recorded from kitty v0.51.1 source, tag commit `1dadc7931b7ccfa1b05d2fbe044e1c094e766862`, specifically `kitty/options/definition.py` blob `499f2161a172e7c8fa13612a735abd95f118caa5`; include behavior is from `docs/conf.rst`, remote-control socket policy from `docs/remote-control.rst`. Feature options are gated by installed kitty version/doctor checks. Live kitty parsing and remote-control behavior remain explicitly UNTESTED-LIVE if the binary is absent.

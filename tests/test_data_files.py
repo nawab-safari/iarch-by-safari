@@ -19,6 +19,14 @@ import iarch_brand as brand  # noqa: E402
 
 PAIRS = {
     "data/settings.default.json": "data/schemas/settings.schema.json",
+    "data/look/default.json": "data/schemas/look.schema.json",
+    "data/apps.default.json": "data/schemas/apps.schema.json",
+    "data/templates/fish/manifest.json": "data/schemas/template-manifest.schema.json",
+    "data/templates/bash/manifest.json": "data/schemas/template-manifest.schema.json",
+    "data/shell/prompt-presets.json": "data/schemas/prompt-presets.schema.json",
+    "data/design/kitty-options.json": "data/schemas/kitty-options.schema.json",
+    "data/design/kitty-presets.json": "data/schemas/kitty-presets.schema.json",
+    "data/templates/kitty/manifest.json": "data/schemas/template-manifest.schema.json",
     "data/design/themes.json": "data/schemas/design-themes.schema.json",
     "data/theme-overrides.default.json": "data/schemas/theme-overrides.schema.json",
     "data/themes/dynamic-reference/theme.json": "data/schemas/theme-pack.schema.json",
@@ -36,6 +44,9 @@ PAIRS = {
     "data/design/noctalia.json": "data/schemas/noctalia.schema.json",
     # The bar designer's presets: the keys each one writes, and the widget vocabulary.
     "data/design/bar-presets.json": "data/schemas/bar-presets.schema.json",
+    "data/design/dock-presets.json": "data/schemas/dock-presets.schema.json",
+    "data/design/thunar-presets.json": "data/schemas/thunar-presets.schema.json",
+    "data/templates/thunar/manifest.json": "data/schemas/template-manifest.schema.json",
     # The shell IPC verbs this project sends: arguments, choices and the line
     # of the pinned release each one was read from.
     "data/design/noctalia-ipc.json": "data/schemas/noctalia-ipc.schema.json",

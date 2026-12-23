@@ -16,6 +16,7 @@ Everything this project authors lives under this directory, named with the
 | `cli/render_kvantum.py` | The Qt/Kvantum glass theme, validated against the keys `ThemeConfig.cpp` reads | shipped, tested |
 | `cli/gen_fontconfig.py` | The fontconfig file applying the font tokens, validated against the config DTD | shipped, tested |
 | `cli/theme.py` | `iarch-theme`: applies one preset across every surface at once — contrast gate first, all-or-nothing render, verified reload | shipped, tested |
+| `cli/iarch_look.py` | `iarch-look`: inspect and preview the shared look, apply enabled verified app adapters, diff, revert and undo | Part 1; fish adapter only, others safely skip until verified |
 | `cli/iarch_anim.py` | `iarch-anim`: switches the motion preset, speed, reduce-motion and per-event overrides, verifies against the compositor and rolls back a rejection | shipped, tested |
 | `cli/iarch_doctor.py` | `iarch-doctor`: asks a running session whether the settings took — notification probes and Do Not Disturb today, the rest of the session in Part 5 | shipped, tested |
 | `cli/theme_records.py` | Theme selection migration and validated user overrides | shipped, tested |

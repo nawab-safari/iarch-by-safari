@@ -181,6 +181,8 @@ jobs:
             echo "QML engine absent: the library budget was not measured (see the install step)."
           fi
           python iarch/cli/iarch_keybinds.py --check  # generated/keybinds.lua + docs/SHORTCUTS.md vs data/keybinds.default.json (the source)
+          python scripts/check-kitty-options.py      # every emitted kitty option is in the pinned upstream record
+          python scripts/check-kitty-keybinds.py     # kitty-local maps do not collide with compositor shortcuts
           python tools/render_shortcuts.py --check  # docs/SHORTCUTS.md vs the keybind data (also run by the line above; kept explicit so the tool is named)
           python tools/naming_audit.py --check      # old names only where allowlisted, with a reason
           python iarch/cli/contrast_check.py --quiet  # every preset clears the WCAG gate
@@ -220,6 +222,15 @@ jobs:
 
           PAIRS = {
               "data/settings.default.json": "data/schemas/settings.schema.json",
+              "data/look/default.json": "data/schemas/look.schema.json",
+              "data/apps.default.json": "data/schemas/apps.schema.json",
+              "data/templates/fish/manifest.json": "data/schemas/template-manifest.schema.json",
+              "data/templates/bash/manifest.json": "data/schemas/template-manifest.schema.json",
+              "data/shell/prompt-presets.json": "data/schemas/prompt-presets.schema.json",
+              "data/design/kitty-options.json": "data/schemas/kitty-options.schema.json",
+              "data/design/kitty-presets.json": "data/schemas/kitty-presets.schema.json",
+              "data/templates/kitty/manifest.json": "data/schemas/template-manifest.schema.json",
+              "data/templates/thunar/manifest.json": "data/schemas/template-manifest.schema.json",
           "data/design/themes.json": "data/schemas/design-themes.schema.json",
           "data/theme-overrides.default.json": "data/schemas/theme-overrides.schema.json",
           "data/themes/dynamic-reference/theme.json": "data/schemas/theme-pack.schema.json",
@@ -242,6 +253,8 @@ jobs:
               "data/design/tokens.json": "data/schemas/tokens.schema.json",
               "data/design/noctalia.json": "data/schemas/noctalia.schema.json",
               "data/design/bar-presets.json": "data/schemas/bar-presets.schema.json",
+              "data/design/dock-presets.json": "data/schemas/dock-presets.schema.json",
+              "data/design/thunar-presets.json": "data/schemas/thunar-presets.schema.json",
               "data/design/noctalia-ipc.json": "data/schemas/noctalia-ipc.schema.json",
               "data/design/hyprlock.json": "data/schemas/hyprlock.schema.json",
               "data/design/greeter.json": "data/schemas/greeter.schema.json",
@@ -341,6 +354,9 @@ jobs:
               print(f"{name}: {entry['gated']} gated pairs, "
                     f"lowest {entry['lowest_gated']}:1")
           PY
+
+      - name: Check translated catalogue is compiled from its source
+        run: python tools/compile_po.py --check
 
       - name: Validate TOML and palette JSON
         run: |

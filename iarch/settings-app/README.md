@@ -11,7 +11,10 @@ Every page is a **plan** and a **rendering**. The plan
 reads, the bounds it is drawn with. The rendering (`iarch_settings/widgets/`) is widgets.
 Only the rendering needs GTK, so a machine with no display can still build every page and
 check it — which is what `tests/test_settings_pages.py` and its neighbours do, including
-that every icon the plans name is one `data/design/adwaita.json` verified.
+that every icon the plans name is one `data/design/adwaita.json` verified. The Apps and
+Terminals page is another record-driven plan: its seven per-app switches are schema-backed,
+actions are allowlisted services, and unverified adapters report a safe skip rather than
+writing guessed configuration.
 
 Nothing in a plan runs a command to read a value, and no page writes a file directly. A
 row names a function in `iarch_settings/services/`, and the service decides *how*: through
@@ -38,3 +41,24 @@ The shipped record is never the target of an edit. A change is a difference kept
 
 Until the application is installed, the same settings remain editable by hand in
 `~/.config/iarch/settings.json`; the repository defaults in `data/` apply.
+
+## GTK runtime and troubleshooting
+
+The application needs the distribution's GTK stack and PyGObject bindings. These are native
+system packages, not a portable pip wheel: the bindings must match the machine's GLib/GTK
+libraries and introspection typelibs. The Arch and Fedora installers include `python-gobject`
+/ `python3-gobject`, `gtk4` and `libadwaita` in their core package sets. For a manual install:
+
+```sh
+# Arch
+sudo pacman -S python-gobject gtk4 libadwaita
+# Fedora
+sudo dnf install python3-gobject gtk4 libadwaita
+```
+
+Run `scripts/iarch-settings.sh --describe` to check the GTK/PyGObject runtime before opening
+the window. If an action or a machine-backed reader raises after the window is open, the
+Settings renderer logs the traceback and reports a readable toast rather than letting the
+exception escape the GTK callback. This guard does not replace testing the reported action
+on the live desktop; GTK dialogs, compositor IPC and external tools still need their normal
+runtime capabilities.

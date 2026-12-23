@@ -14,12 +14,10 @@
 #          the icon name and the window rule cannot disagree about which window this is.
 #
 # What is not true yet, and is recorded as SET-10 in docs/UNVERIFIED.md rather than left
-# implicit: no menu has ever been opened to see this entry in it. install.sh's "Menu entry"
-# step copies the file into ~/.local/share/applications, installs assets/branding/
-# iarch-logo.svg as the icon its Icon= key names, runs update-desktop-database when the
-# machine has it, and records all three paths in the install manifest -- but fedora_install.sh
-# does none of that, whether a compositor inherits the session PATH that makes Exec= resolve
-# is INS-07, and the window has only ever been started on a machine that could not draw it.
+# implicit: both distro installers copy this entry into the target user's
+# ~/.local/share/applications and install assets/branding/iarch-logo.svg under the Icon= name.
+# Whether a compositor inherits the session PATH that makes Exec= resolve is INS-07, and
+# live menu discovery/GTK rendering still require a real desktop session (SET-10).
 [Desktop Entry]
 Version=1.5
 Type=Application

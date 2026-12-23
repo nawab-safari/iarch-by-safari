@@ -1,0 +1,13 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "version": 1,
+  "apps": {
+    "fish": true,
+    "prompt": true,
+    "kitty": true,
+    "thunar": true,
+    "bar": true,
+    "dock": true,
+    "wallpaper": true
+  }
+}

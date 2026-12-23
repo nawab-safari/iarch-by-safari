@@ -128,6 +128,15 @@ PAGES: Tuple[PageSpec, ...] = (
         ("autostart", "login", "startup", "default application", "browser", "file "
          "manager", "editor", "mail", "mime")),
     PageSpec(
+        "files", "Choose a folder", "folder-open-symbolic", "files",
+        "Thunar appearance, hidden files, bookmarks and available optional thumbnailers.",
+        ("files", "folders", "thunar", "bookmarks", "hidden files", "thumbnails", "actions")),
+    PageSpec(
+        "apps", "Apps and Terminals", "settings-symbolic", "apps",
+        "One shared look across fish, prompt, kitty, Thunar, bar, dock and wallpaper; "
+        "skip apps that are not installed and keep every change reversible.",
+        ("apps", "terminals", "fish", "prompt", "starship", "kitty", "thunar", "bar", "dock", "wallpaper", "preview", "revert")),
+    PageSpec(
         "power", "Power & Idle", "gnome-power-manager-symbolic", "power",
         "Battery, the power profile, idle timeouts, night light and the screen.",
         ("power", "battery", "idle", "timeout", "night light", "brightness",

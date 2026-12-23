@@ -1,0 +1,192 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari \u2014 GPL-3.0-or-later",
+  "version": 1,
+  "verified_against": "v0.51.1",
+  "upstream": {
+    "project": "kitty",
+    "release": "v0.51.1",
+    "commit": "1dadc7931b7ccfa1b05d2fbe044e1c094e766862",
+    "source": "kitty/options/definition.py",
+    "blob": "499f2161a172e7c8fa13612a735abd95f118caa5"
+  },
+  "options": {
+    "font_family": {
+      "minimum_version": "0.51.1"
+    },
+    "bold_font": {
+      "minimum_version": "0.51.1"
+    },
+    "italic_font": {
+      "minimum_version": "0.51.1"
+    },
+    "font_size": {
+      "minimum_version": "0.51.1"
+    },
+    "disable_ligatures": {
+      "minimum_version": "0.51.1"
+    },
+    "window_padding_width": {
+      "minimum_version": "0.51.1"
+    },
+    "background_opacity": {
+      "minimum_version": "0.51.1"
+    },
+    "dynamic_background_opacity": {
+      "minimum_version": "0.51.1"
+    },
+    "cursor_shape": {
+      "minimum_version": "0.51.1"
+    },
+    "cursor_blink_interval": {
+      "minimum_version": "0.51.1"
+    },
+    "cursor_trail": {
+      "minimum_version": "0.51.1"
+    },
+    "scrollback_lines": {
+      "minimum_version": "0.51.1"
+    },
+    "copy_on_select": {
+      "minimum_version": "0.51.1"
+    },
+    "paste_actions": {
+      "minimum_version": "0.51.1"
+    },
+    "allow_remote_control": {
+      "minimum_version": "0.51.1"
+    },
+    "listen_on": {
+      "minimum_version": "0.51.1"
+    },
+    "enabled_layouts": {
+      "minimum_version": "0.51.1"
+    },
+    "tab_bar_style": {
+      "minimum_version": "0.51.1"
+    },
+    "tab_bar_edge": {
+      "minimum_version": "0.51.1"
+    },
+    "inactive_text_alpha": {
+      "minimum_version": "0.51.1"
+    },
+    "url_color": {
+      "minimum_version": "0.51.1"
+    },
+    "confirm_os_window_close": {
+      "minimum_version": "0.51.1"
+    },
+    "shell_integration": {
+      "minimum_version": "0.51.1"
+    },
+    "window_border_width": {
+      "minimum_version": "0.51.1"
+    },
+    "active_border_color": {
+      "minimum_version": "0.51.1"
+    },
+    "inactive_border_color": {
+      "minimum_version": "0.51.1"
+    },
+    "background": {
+      "minimum_version": "0.51.1"
+    },
+    "foreground": {
+      "minimum_version": "0.51.1"
+    },
+    "cursor": {
+      "minimum_version": "0.51.1"
+    },
+    "selection_background": {
+      "minimum_version": "0.51.1"
+    },
+    "selection_foreground": {
+      "minimum_version": "0.51.1"
+    },
+    "active_tab_foreground": {
+      "minimum_version": "0.51.1"
+    },
+    "active_tab_background": {
+      "minimum_version": "0.51.1"
+    },
+    "inactive_tab_foreground": {
+      "minimum_version": "0.51.1"
+    },
+    "inactive_tab_background": {
+      "minimum_version": "0.51.1"
+    },
+    "tab_bar_min_tabs": {
+      "minimum_version": "0.51.1"
+    },
+    "tab_title_template": {
+      "minimum_version": "0.51.1"
+    },
+    "tab_activity_symbol": {
+      "minimum_version": "0.51.1"
+    },
+    "bell_on_tab": {
+      "minimum_version": "0.51.1"
+    },
+    "url_style": {
+      "minimum_version": "0.51.1"
+    },
+    "bold_italic_font": {
+      "minimum_version": "0.51.1"
+    },
+    "color0": {
+      "minimum_version": "0.51.1"
+    },
+    "color1": {
+      "minimum_version": "0.51.1"
+    },
+    "color2": {
+      "minimum_version": "0.51.1"
+    },
+    "color3": {
+      "minimum_version": "0.51.1"
+    },
+    "color4": {
+      "minimum_version": "0.51.1"
+    },
+    "color5": {
+      "minimum_version": "0.51.1"
+    },
+    "color6": {
+      "minimum_version": "0.51.1"
+    },
+    "color7": {
+      "minimum_version": "0.51.1"
+    },
+    "color8": {
+      "minimum_version": "0.51.1"
+    },
+    "color9": {
+      "minimum_version": "0.51.1"
+    },
+    "color10": {
+      "minimum_version": "0.51.1"
+    },
+    "color11": {
+      "minimum_version": "0.51.1"
+    },
+    "color12": {
+      "minimum_version": "0.51.1"
+    },
+    "color13": {
+      "minimum_version": "0.51.1"
+    },
+    "color14": {
+      "minimum_version": "0.51.1"
+    },
+    "color15": {
+      "minimum_version": "0.51.1"
+    },
+    "symbol_map": {
+      "minimum_version": "0.51.1"
+    },
+    "scrollback_pager": {
+      "minimum_version": "0.51.1"
+    }
+  },
+  "source": "https://github.com/kovidgoyal/kitty/blob/1dadc7931b7ccfa1b05d2fbe044e1c094e766862/kitty/options/definition.py"
+}

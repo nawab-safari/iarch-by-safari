@@ -15,7 +15,11 @@
     "hl.env": {
       "registered_at": "src/config/lua/bindings/LuaBindingsConfigRules.cpp:1374",
       "implemented_at": "src/config/lua/bindings/LuaBindingsConfigRules.cpp:488-545",
-      "arguments": ["name", "value", "dbus"],
+      "arguments": [
+        "name",
+        "value",
+        "dbus"
+      ],
       "returns": "nothing",
       "note": "name and value must both be strings and name must not be empty, or the call is a config error (:491-510). The third argument is optional and must be a boolean (:521-529). On a parse that is not the first, a variable whose value already equals the one given is left alone and the call returns early (:512-516); otherwise setenv(name, value, 1) (:518).",
       "dbus_flag": {
@@ -28,21 +32,29 @@
     "hl.exec_cmd": {
       "registered_at": "src/config/lua/bindings/LuaBindingsToplevel.cpp:479",
       "implemented_at": "src/config/lua/bindings/LuaBindingsToplevel.cpp:297-311",
-      "arguments": ["command", "rule"],
+      "arguments": [
+        "command",
+        "rule"
+      ],
       "note": "An empty command is a config error (:300-301). The optional second argument is a table that becomes a window rule for the spawned process (:303-308); without one the command goes through spawnWithRules, which also honours a legacy [rule] prefix written into the command string itself (src/config/supplementary/executor/Executor.cpp:101-129). Neither form is used here: no startup command needs a window rule, and a string that began with '[' would be parsed as one.",
       "returns": "nothing"
     },
     "hl.on": {
       "registered_at": "src/config/lua/bindings/LuaBindingsToplevel.cpp:471",
       "implemented_at": "src/config/lua/bindings/LuaBindingsToplevel.cpp:347-368",
-      "arguments": ["event", "handler"],
+      "arguments": [
+        "event",
+        "handler"
+      ],
       "note": "The handler must be a function (:352). An event name outside the known list is a config error whose message lists every known name (:355-364), so a misspelled event fails the whole config rather than silently never firing.",
       "returns": "a subscription object"
     }
   },
   "events": {
     "source": "src/config/lua/LuaEventHandler.cpp:251-292 (CLuaEventHandler::knownEvents, plus every plugin-registered event)",
-    "used": ["hyprland.start"],
+    "used": [
+      "hyprland.start"
+    ],
     "used_note": "Dispatched from the event bus's start listener (src/config/lua/LuaEventHandler.cpp:157), so it fires once per compositor launch and not on a config reload -- which is what makes it safe to spawn session services from. Spawning from the module body instead would run at parse time, before the compositor has necessarily finished bringing up its own display.",
     "known": [
       "window.open",
@@ -109,7 +121,7 @@
     {
       "name": "QT_QPA_PLATFORMTHEME",
       "value": "qt6ct",
-      "why": "Qt 6 reads its platform theme from here, and qt6ct is what points it at the Kvantum theme this repository renders (.config/Kvantum/). Installed by install.sh:1479."
+      "why": "Qt 6 reads its platform theme from here, and qt6ct is what points it at the Kvantum theme this repository renders (.config/Kvantum/). Installed by install.sh:1480."
     },
     {
       "name": "QT_AUTO_SCREEN_SCALE_FACTOR",
@@ -131,12 +143,12 @@
     {
       "command": "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 || /usr/libexec/polkit-gnome-authentication-agent-1",
       "why": "The polkit authentication agent. Without one, a privilege prompt has nowhere to appear: the greeter's Sync action (org.noctalia.greeter.sync-appearance) and every pkexec in the session would hang instead of asking. Two paths because Arch and Fedora install the binary in different places, and `||` is available since the executor runs a shell. The shell's own agent ([shell] polkit_agent) stays off so two agents do not compete for one request -- see data/design/noctalia.json sections.shell.withheld.polkit_agent.",
-      "installer_rewritten_by": "fedora_install.sh:917"
+      "installer_rewritten_by": "fedora_install.sh:918"
     },
     {
       "command": "gnome-keyring-daemon --start --components=secrets",
       "why": "The Secret Service provider browsers and password managers ask for. Only the secrets component: the ssh and pkcs11 components are not used by this session, and starting them would hold an agent nobody asked for.",
-      "installer": "install.sh:1397"
+      "installer": "install.sh:1398"
     },
     {
       "command": "systemctl --user start --ignore-dependencies xdg-desktop-portal-hyprland.service xdg-desktop-portal.service",
@@ -150,12 +162,13 @@
     },
     {
       "command": "wl-clip-persist --clipboard regular",
-      "why": "Keeps a copied image or a selection alive after the application that owned it exits. Only the regular clipboard: the primary selection is deliberately left alone, because persisting it changes what a middle-click pastes long after the source window is gone."
+      "why": "Keeps a copied image or a selection alive after the application that owned it exits. Only the regular clipboard: the primary selection is deliberately left alone, because persisting it changes what a middle-click pastes long after the source window is gone.",
+      "installer": "install.sh:1530-1532 (only when the audio mode is easyeffects)"
     },
     {
       "command": "sleep 3 && easyeffects --gapplication-service",
       "why": "EasyEffects as a background service, so the audio pipeline it owns survives its window being closed. The delay is upstream's own recommendation for a service that has to appear on the session bus after the shell has taken its name; the wrapper the v4 file used (`sh -c '…'`) is gone because the executor already runs /bin/sh -c.",
-      "installer": "install.sh:1529-1531 (only when the audio mode is easyeffects)"
+      "installer": "install.sh:1530-1532 (only when the audio mode is easyeffects)"
     },
     {
       "command": "systemctl --user import-environment WAYLAND_DISPLAY && hash dbus-update-activation-environment 2>/dev/null && dbus-update-activation-environment --systemd WAYLAND_DISPLAY",
@@ -169,7 +182,10 @@
       "flag": "enable_nvidia_optional",
       "enabled_by_default": false,
       "why": "NVIDIA needs these four vendor variables to get hardware cursors and VA-API decoding right, and they are wrong on every other GPU: WLR_NO_HARDWARE_CURSORS in particular costs a software cursor path. So they stay behind a flag rather than in the environment of every install.",
-      "installer_flips_the_flag": ["install.sh:2216-2218", "fedora_install.sh:928-930"],
+      "installer_flips_the_flag": [
+        "install.sh:2215-2217",
+        "fedora_install.sh:929-931"
+      ],
       "env": [
         {
           "name": "WLR_NO_HARDWARE_CURSORS",
@@ -202,7 +218,7 @@
   "installer_anchors": [
     {
       "file": "install.sh",
-      "lines": "2216-2218",
+      "lines": "2215-2217",
       "anchor": "local enable_nvidia_optional = false",
       "replacement": "local enable_nvidia_optional = true",
       "match": "a whole line, anchored with ^ and $ in the sed expression",
@@ -211,7 +227,7 @@
     },
     {
       "file": "fedora_install.sh",
-      "lines": "928-930",
+      "lines": "929-931",
       "anchor": "local enable_nvidia_optional = false",
       "replacement": "local enable_nvidia_optional = true",
       "match": "a whole line, anchored with ^ and $ in the sed expression",
@@ -220,7 +236,7 @@
     },
     {
       "file": "fedora_install.sh",
-      "lines": "917",
+      "lines": "918",
       "anchor": "polkit-gnome-authentication-agent-1",
       "replacement": "    \"sleep 1 && /usr/libexec/xfce-polkit\",",
       "match": "any line containing the string, replaced whole by sed's c command",

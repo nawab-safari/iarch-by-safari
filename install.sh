@@ -1391,6 +1391,7 @@ fi
 #: the keys now call wpctl through scripts/iarch-audio.sh instead.
 # Define the list of packages to install using pacman
 PACKAGES=(
+    python-gobject gtk4 libadwaita adwaita-icon-theme python-pillow python-jinja python-jsonschema ffmpeg noto-fonts noto-fonts-cjk noto-fonts-extra # iArch Settings/media/fonts runtime
     # Core Components
     greetd                    # Login manager daemon for Noctalia Greeter
     polkit-gnome              # PolicyKit authentication agent

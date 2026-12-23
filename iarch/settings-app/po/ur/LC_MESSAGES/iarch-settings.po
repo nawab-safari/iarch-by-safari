@@ -1,0 +1,88 @@
+# Copyright (C) 2026 Safari — GPL-3.0-or-later
+msgid ""
+msgstr ""
+"Language: ur\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Apps and Terminals"
+msgstr "ایپس اور ٹرمینلز"
+
+msgid "One shared look across fish, prompt, kitty, Thunar, bar, dock and wallpaper; skip apps that are not installed and keep every change reversible."
+msgstr "fish، پرامپٹ، kitty، Thunar، بار، ڈاک اور وال پیپر کے لیے ایک مشترک انداز؛ غیر نصب شدہ ایپس کو چھوڑیں اور ہر تبدیلی واپس پلٹنے کے قابل رکھیں۔"
+
+msgid "Enable fish look"
+msgstr "fish کا انداز فعال کریں"
+
+msgid "Enable Prompt look"
+msgstr "پرامپٹ کا انداز فعال کریں"
+
+msgid "Enable kitty look"
+msgstr "kitty کا انداز فعال کریں"
+
+msgid "Enable Thunar look"
+msgstr "Thunar کا انداز فعال کریں"
+
+msgid "Enable Bar look"
+msgstr "بار کا انداز فعال کریں"
+
+msgid "Enable Dock look"
+msgstr "ڈاک کا انداز فعال کریں"
+
+msgid "Enable Wallpaper look"
+msgstr "وال پیپر کا انداز فعال کریں"
+
+msgid "Status"
+msgstr "حالت"
+
+msgid "Installed and managed state; user edits are reported as drift"
+msgstr "تنصیب اور انتظام کی حالت؛ صارف کی تبدیلیوں کو انحراف کے طور پر دکھایا جائے گا"
+
+msgid "Preview"
+msgstr "پیش منظر"
+
+msgid "Show the proposed output without writing it"
+msgstr "مجوزہ نتیجہ لکھے بغیر دکھائیں"
+
+msgid "Open config folder"
+msgstr "ترتیبات کا فولڈر کھولیں"
+
+msgid "Open the app's config directory if a file opener is available"
+msgstr "اگر فائل کھولنے والا دستیاب ہو تو ایپ کی ترتیبات کا فولڈر کھولیں"
+
+msgid "Revert"
+msgstr "واپس پلٹائیں"
+
+msgid "Restore the previous bytes from iArch's backup"
+msgstr "iArch کے بیک اپ سے پچھلا مواد بحال کریں"
+
+msgid "Revert fish customization?"
+msgstr "fish کی تخصیص واپس پلٹائیں؟"
+
+msgid "Revert Prompt customization?"
+msgstr "پرامپٹ کی تخصیص واپس پلٹائیں؟"
+
+msgid "Revert kitty customization?"
+msgstr "kitty کی تخصیص واپس پلٹائیں؟"
+
+msgid "Revert Thunar customization?"
+msgstr "Thunar کی تخصیص واپس پلٹائیں؟"
+
+msgid "Revert Bar customization?"
+msgstr "بار کی تخصیص واپس پلٹائیں؟"
+
+msgid "Revert Dock customization?"
+msgstr "ڈاک کی تخصیص واپس پلٹائیں؟"
+
+msgid "Revert Wallpaper customization?"
+msgstr "وال پیپر کی تخصیص واپس پلٹائیں؟"
+
+msgid "The current managed file will be replaced by its last backup. User text outside the managed section is preserved."
+msgstr "موجودہ زیرِ انتظام فائل اس کے تازہ ترین بیک اپ سے بدل دی جائے گی۔ زیرِ انتظام حصے سے باہر صارف کا متن محفوظ رہے گا۔"
+
+msgid "Prompt"
+msgstr "پرامپٹ"
+
+msgid "A verified adapter applies the shared palette; unavailable apps are skipped and never installed."
+msgstr "تصدیق شدہ اڈاپٹر مشترک رنگ لاگو کرتا ہے؛ غیر دستیاب ایپس کو چھوڑا جاتا ہے اور کبھی نصب نہیں کیا جاتا۔"

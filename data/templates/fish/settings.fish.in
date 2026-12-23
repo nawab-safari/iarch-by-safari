@@ -1,0 +1,18 @@
+# Copyright (C) 2026 Safari — GPL-3.0-or-later
+# Generated from schema-validated settings; no shell startup config is rewritten.
+set -g __iarch_shell_enabled {{shell.enabled}}
+set -g __iarch_abbreviations {{shell.abbreviations}}
+set -g __iarch_key_bindings {{shell.key_bindings}}
+set -g __iarch_vi_mode {{shell.vi_mode}}
+if test "$__iarch_vi_mode" = 1
+    set -g fish_key_bindings fish_vi_key_bindings
+end
+set -g __iarch_safe_functions {{shell.safe_functions}}
+set -g __iarch_zoxide {{shell.zoxide}}
+set -g __iarch_atuin {{shell.atuin}}
+set -g __iarch_direnv {{shell.direnv}}
+set -g __iarch_long_command_notifications {{shell.long_command_notifications}}
+set -g __iarch_long_command_seconds {{shell.long_command_seconds}}
+set -g __iarch_greeting {{shell.greeting}}
+set -g __iarch_greeting_prompts {{shell.greeting_prompts}}
+set -g __iarch_greeting_prompt_count 0

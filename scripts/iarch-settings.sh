@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Start the iArch by Safari settings window.
 #
-# Usage: scripts/iarch-settings.sh [--describe]
+# Usage: scripts/iarch-settings.sh [--describe|--debug]
 #
 # This is the launcher the desktop entry's Exec= names, and it is deliberately a thin
 # wrapper: everything the window does is in iarch/settings-app/iarch_settings, and the only
@@ -44,8 +44,10 @@ raise SystemExit(0 if gtkenv.available() else 1)
 fi
 
 if [ "$#" -gt 0 ]; then
-    printf 'Usage: %s [--describe]\n' "$0" >&2
-    exit 2
+    if [ "$#" -ne 1 ] || [ "$1" != "--debug" ]; then
+        printf 'Usage: %s [--describe|--debug]\n' "$0" >&2
+        exit 2
+    fi
 fi
 
 PYTHONPATH="$IARCH_PYTHONPATH" exec python3 -m iarch_settings

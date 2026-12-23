@@ -1,0 +1,17 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/nawab-safari/iarch-by-safari/data/schemas/thunar-presets.schema.json",
+  "title": "iArch Thunar presets",
+  "type": "object",
+  "required": ["_copyright", "version", "name", "verified_against", "source", "presets"],
+  "additionalProperties": false,
+  "properties": {
+    "_copyright": {"const": "Copyright (C) 2026 Safari — GPL-3.0-or-later"},
+    "version": {"const": 1},
+    "name": {"const": "iarch-thunar-presets"},
+    "verified_against": {"type": "string", "minLength": 1},
+    "source": {"type": "string", "minLength": 1},
+    "presets": {"type": "object", "minProperties": 4, "additionalProperties": {"type": "object", "required": ["label", "description", "density", "selection"], "additionalProperties": false, "properties": {"label": {"type": "string"}, "description": {"type": "string"}, "density": {"type": "number", "minimum": 0.5, "maximum": 1.5}, "selection": {"enum": ["accent", "accent-2", "selection"]}}}}
+  }
+}

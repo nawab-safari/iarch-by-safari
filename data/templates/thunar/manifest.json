@@ -1,0 +1,8 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "required_tool": "thunar",
+  "minimum_version": "4.18.0",
+  "outputs": [
+    {"target": ".config/gtk-3.0/gtk.css", "template": "thunar.css.in", "format": "stylesheet-managed"}
+  ]
+}

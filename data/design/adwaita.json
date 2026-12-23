@@ -1,9 +1,9 @@
 {
-  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "_copyright": "Copyright (C) 2026 Safari \u2014 GPL-3.0-or-later",
   "version": 1,
   "name": "iarch-settings-app",
   "description": "The GTK 4, libadwaita, GLib and icon-theme surface the settings application in iarch/settings-app/ is allowed to use. A widget, a style class, a named colour, a CSS property, a pseudo-class, an icon name or an API call that is not listed here is not used, and tests/test_settings_surface.py fails the build if the application code names one.",
-  "_note": "This record exists because a GTK application cannot be run in this repository's CI: there is no display, no GTK and no libadwaita in the sandbox, so a widget that does not exist would not fail here, it would fail on somebody's desktop. Everything below was read out of upstream source at a pinned ref rather than out of memory or out of a search result, and the ref each block cites is the one it was read from. What cannot be read out of source — that a window really renders translucent, that a page really loads without an exception, that a toast really slides — is recorded in docs/UNVERIFIED.md as SET-01 to SET-06 instead of being claimed.",
+  "_note": "This record exists because a GTK application cannot be run in this repository's CI: there is no display, no GTK and no libadwaita in the sandbox, so a widget that does not exist would not fail here, it would fail on somebody's desktop. Everything below was read out of upstream source at a pinned ref rather than out of memory or out of a search result, and the ref each block cites is the one it was read from. What cannot be read out of source \u2014 that a window really renders translucent, that a page really loads without an exception, that a toast really slides \u2014 is recorded in docs/UNVERIFIED.md as SET-01 to SET-06 instead of being claimed.",
   "verified_against": {
     "gtk": {
       "project": "GNOME/gtk",
@@ -1054,7 +1054,7 @@
       "open-menu-symbolic": "a row's overflow menu",
       "view-refresh-symbolic": "re-read what the session reports",
       "window-close-symbolic": "dismiss",
-      "folder-open-symbolic": "choose a folder",
+      "folder-open-symbolic": "Choose a folder page",
       "document-save-as-symbolic": "export",
       "edit-clear-symbolic": "reset to defaults",
       "user-trash-symbolic": "delete a restore point",
@@ -1136,7 +1136,8 @@
       "edit-undo-symbolic": "Undo: the ten-second rollback after a bar change",
       "swatch-book-symbolic": "The Appearance page, the theme gallery and the accent picker",
       "input-mouse-symbolic": "The cursor row: the pointer theme and size",
-      "preferences-desktop-accessibility-symbolic": "Reduce motion: the switch that sets every duration to zero"
+      "preferences-desktop-accessibility-symbolic": "Reduce motion: the switch that sets every duration to zero",
+      "settings-symbolic": "Apps and Terminals page"
     }
   },
   "licenses": {

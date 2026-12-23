@@ -456,6 +456,41 @@ def undo_change() -> runner.Outcome:
     return bar_design.undo()
 
 
+def dock_preset_tiles() -> List[tuple]:
+    """Dock preset tiles from the schema-validated record."""
+    path = bar_design.paths.repo_root() / "data/design/dock-presets.json"
+    record = __import__("json").loads(path.read_text(encoding="utf-8"))
+    return [(name, item["label"]) for name, item in record["presets"].items()]
+
+
+def dock_preset_sentence() -> str:
+    return "Four validated dock layouts; apply reloads the shell and offers a ten-second Undo."
+
+
+def dock_preview_summary() -> str:
+    """Read-only geometry preview text for every dock choice before applying."""
+    import json
+    path = bar_design.paths.repo_root() / "data/design/dock-presets.json"
+    presets = json.loads(path.read_text(encoding="utf-8"))["presets"]
+    return "\n".join(
+        f"{item['label']}: {item['apply'].get('icon_size')} px icons, "
+        f"{item['apply'].get('position')} edge, opacity {item['apply'].get('background_opacity')}, "
+        f"{'magnification on' if item['apply'].get('magnification') else 'magnification off'}"
+        for item in presets.values())
+
+
+def apply_dock_preset(name: str) -> runner.Outcome:
+    return bar_design.apply_dock_preset(str(name))
+
+
+def dock_undo_available() -> bool:
+    return bar_design.dock_undo_available()
+
+
+def undo_dock_preset() -> runner.Outcome:
+    return bar_design.undo_dock_preset()
+
+
 def dynamic_engine_widgets() -> str:
     """The dynamic engine's widgets, from the record that names them."""
     engine = bar_design.presets_record().get("dynamic_engine") or {}
@@ -522,6 +557,22 @@ def build(context: Context) -> PagePlan:
                     "before any of them is written. The Bar Designer page draws the same "
                     "presets beside a live preview.",
         icon="layout-panel-top-symbolic",
+    ))
+
+    groups.append(Group(
+        "Dock presets",
+        Row("state", "Dock layout previews", source="bar.dock_preview_summary",
+            icon="view-grid-symbolic", subtitle="Compare icon size, edge, opacity and magnification before applying"),
+        Row("flow", "Choose a dock layout", tiles_source="bar.dock_preset_tiles",
+            action="bar.apply_dock_preset", icon="view-grid-symbolic",
+            subtitle=dock_preset_sentence(),
+            keywords=("dock", "compact", "balanced", "magnified", "workspace")),
+        Row("button", "Undo dock preset", action="bar.undo_dock_preset",
+            icon="edit-undo-symbolic", visible_when="bar.dock_undo_available",
+            keywords=("undo", "dock", "revert")),
+        description="Every preset key is validated against the pinned shell contract "
+                    "before any write; a refused value rolls back the partial change.",
+        icon="view-grid-symbolic",
     ))
 
     groups.append(Group(

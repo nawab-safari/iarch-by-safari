@@ -1,0 +1,5 @@
+# Copyright (C) 2026 Safari — GPL-3.0-or-later
+# Generic shell-only development workspace; no assumed editor or project path.
+layout splits
+launch --title Development
+launch --title Tests

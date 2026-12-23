@@ -16,6 +16,13 @@ a preset, renders a configuration file, and can verify what it previously wrote:
 | `python3 iarch/cli/render_kvantum.py` | `~/.config/Kvantum/kvantum.kvconfig` and `~/.config/Kvantum/iarch/iarch.kvconfig` | that the committed theme matches a fresh render of the tokens |
 | `python3 iarch/cli/gen_fontconfig.py` | `~/.config/fontconfig/fonts.conf` | that the committed file matches a fresh render of the tokens |
 | `python3 iarch/cli/theme.py apply [PRESET]` | all of the above at once, under the live `~/.config`, from one preset and intensity | the contrast gate before it writes, then skips any file whose rendered bytes already match |
+| `scripts/iarch-look.sh status [--json]` | reports per-app install/enable/managed/drift state from the shared look record | app adapters are data manifests; missing tools or manifests are reported as safe skips |
+| `scripts/iarch-extract.sh ARCHIVE` | safely extracts ZIP or tar into a new sibling directory | rejects traversal, links, special files, >10,000 entries and >2 GiB expanded data; refuses destination collisions |
+| `scripts/iarch-look.sh apply [APP...] [--dry-run]` | renders enabled app templates; previews exact paths in dry-run | validates proposed bytes before any write, then atomically applies and rolls all written files back if a later hook fails |
+| `scripts/iarch-look.sh diff APP`, `preview [APP]`, `doctor [APP]` | reports generated difference, terminal palette, or app health | read-only; `preview --output-dir DIR` renders only below the requested scratch path |
+| `scripts/iarch-look.sh revert APP|--all`, `undo`, `enable APP on|off` | restores app bytes, undoes the last apply within ten minutes, or updates schema-backed switches | no shell strings; each destructive Settings action requires confirmation |
+| `scripts/iarch-wallpaper.sh import|list|assign|slideshow|schedule|optimize` | bounded static-wallpaper library assets, output assignments and schedule records | validates raster bytes/pixels, constrains identifiers and writes content-addressed originals plus immutable WebP derivatives |
+| `scripts/iarch-livewall.sh doctor|apply|restore|apply-schedule|import-video` | help-gated live-wallpaper apply/restore, time-slot apply, and optimized local video ingest | refuses unknown daemon verbs; video ingest is ffprobe/ffmpeg argv-only, 10-minute/4K/250 MiB bounded; compositor behavior UNTESTED-LIVE |
 | `python3 iarch/cli/theme.py list --json` | nothing — it reports | Classic and Dynamic catalogue groups |
 | `python3 iarch/cli/theme.py validate PATH` | nothing — it reports | validates a dynamic pack directory |
 | `python3 iarch/cli/theme.py apply ID [--no-transition]` | generated session files | dynamic apply requires an acknowledging shell and verified compositor |

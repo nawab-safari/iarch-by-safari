@@ -1,0 +1,13 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "version": 1,
+  "name": "iarch-dock-presets",
+  "verified_against": "Noctalia v5.7.0; see data/design/noctalia.json",
+  "source": "https://github.com/noctalia-dev/noctalia-shell/blob/v5.7.0/src/config/schema/config_schema.cpp and src/config/schema/ranges.h; keys/types/ranges are checked against the repository's pinned data/design/noctalia.json",
+  "presets": {
+    "compact": {"label": "Compact", "description": "A small, quiet launcher dock.", "apply": {"enabled": true, "position": "bottom", "icon_size": 40, "main_axis_padding": 8, "cross_axis_padding": 6, "item_spacing": 5, "background_opacity": 0.72, "compositor_blur": true, "shadow": true, "radius": 18, "margin_ends": 180, "margin_edge": 8, "show_running": true, "auto_hide": true, "reserve_space": false, "active_scale": 1.0, "inactive_scale": 0.8, "magnification": false}},
+    "balanced": {"label": "Balanced", "description": "Comfortable icons with a stable reserved edge.", "apply": {"enabled": true, "position": "bottom", "icon_size": 52, "main_axis_padding": 12, "cross_axis_padding": 10, "item_spacing": 8, "background_opacity": 0.5, "compositor_blur": true, "shadow": true, "radius": 24, "margin_ends": 100, "margin_edge": 10, "show_running": true, "auto_hide": false, "reserve_space": true, "active_scale": 1.1, "inactive_scale": 0.9, "magnification": false}},
+    "magnified": {"label": "Magnified", "description": "Larger icons with bounded pointer magnification.", "apply": {"enabled": true, "position": "bottom", "icon_size": 48, "main_axis_padding": 12, "cross_axis_padding": 8, "item_spacing": 7, "background_opacity": 0.55, "compositor_blur": true, "shadow": true, "radius": 26, "margin_ends": 120, "margin_edge": 10, "show_running": true, "auto_hide": true, "reserve_space": false, "active_scale": 1.2, "inactive_scale": 0.85, "magnification": true, "magnification_scale": 1.35}},
+    "workspace": {"label": "Workspace", "description": "A wider dock that remains visible for keyboard and pointer access.", "apply": {"enabled": true, "position": "bottom", "icon_size": 56, "main_axis_padding": 16, "cross_axis_padding": 12, "item_spacing": 10, "background_opacity": 0.42, "compositor_blur": true, "shadow": true, "radius": 28, "margin_ends": 48, "margin_edge": 12, "show_running": true, "auto_hide": false, "reserve_space": true, "active_scale": 1.05, "inactive_scale": 0.9, "magnification": false}}
+  }
+}

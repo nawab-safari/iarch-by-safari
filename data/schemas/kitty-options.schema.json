@@ -1,0 +1,78 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari \u2014 GPL-3.0-or-later",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/nawab-safari/iarch-by-safari/data/schemas/kitty-options.schema.json",
+  "title": "Verified kitty configuration options",
+  "type": "object",
+  "required": [
+    "_copyright",
+    "version",
+    "upstream",
+    "options",
+    "verified_against",
+    "source"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "_copyright": {
+      "const": "Copyright (C) 2026 Safari \u2014 GPL-3.0-or-later"
+    },
+    "version": {
+      "const": 1
+    },
+    "upstream": {
+      "type": "object",
+      "required": [
+        "project",
+        "release",
+        "commit",
+        "source",
+        "blob"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "project": {
+          "const": "kitty"
+        },
+        "release": {
+          "type": "string"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "source": {
+          "type": "string"
+        },
+        "blob": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        }
+      }
+    },
+    "options": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "minimum_version"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "minimum_version": {
+            "type": "string",
+            "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+          }
+        }
+      }
+    },
+    "verified_against": {
+      "const": "v0.51.1"
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

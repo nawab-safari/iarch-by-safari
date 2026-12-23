@@ -1,0 +1,80 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "version": 1,
+  "presets": {
+    "classic": {
+      "label": "Pill",
+      "format": "[ $username@$hostname $directory ](bg:surface fg:text)[$nodejs$python$rust$golang$git_branch$git_status](bg:accent fg:background)[$cmd_duration$battery](fg:accent_2)[$character](fg:success)",
+      "style": "bold blue",
+      "right_format": "[$cmd_duration](dimmed white)",
+      "format_ascii": "[$username@$hostname $directory]($style)$git_branch$git_status$cmd_duration$battery$character"
+    },
+    "minimal": {
+      "label": "Minimal",
+      "format": "[$username@$hostname $directory](fg:accent)$nodejs$python$rust$golang$git_branch$git_status$cmd_duration$battery$character",
+      "style": "cyan",
+      "right_format": "[$cmd_duration](dimmed white)",
+      "format_ascii": "[$username@$hostname $directory](fg:accent)$nodejs$python$rust$golang$git_branch$git_status$cmd_duration$battery$character"
+    },
+    "git-aware": {
+      "label": "Powerline",
+      "format": "[$username@$hostname $directory](bold fg:accent)[$nodejs$python$rust$golang$git_branch$git_status](bold fg:accent_2)[$cmd_duration$battery$character](bold fg:success)",
+      "style": "bold cyan",
+      "right_format": "[$cmd_duration](dimmed white)",
+      "format_ascii": "[$username@$hostname $directory](bold fg:accent)>[$git_branch$git_status]>[$cmd_duration$battery$character]"
+    },
+    "informative": {
+      "label": "Two-line Pro",
+      "format": "[$username@$hostname $directory](bold fg:accent)$git_branch$git_status$nodejs$python$rust$golang$cmd_duration$battery\\n$character",
+      "style": "bold cyan",
+      "right_format": "[$time](dimmed white)",
+      "format_ascii": "[$username@$hostname $directory](bold fg:accent)$git_branch$git_status$nodejs$python$rust$golang$cmd_duration$battery\\n$character"
+    },
+    "pure-fish": {
+      "label": "Pure Fish fallback",
+      "format": "fish native prompt",
+      "style": "cyan",
+      "right_format": ""
+    },
+    "compact-icons": {
+      "label": "Compact Icons",
+      "format": "$os[$username@$hostname](fg:accent)$directory$nodejs$python$rust$golang$git_branch$git_status$nodejs$python$rust$golang$cmd_duration$battery$character",
+      "style": "bold cyan",
+      "right_format": "[$time](dimmed white)",
+      "format_ascii": "$username@$hostname $directory $nodejs$python$rust$golang$git_branch$git_status $nodejs$python$rust$golang $cmd_duration$battery $character"
+    }
+  },
+  "symbols": {
+    "git": {
+      "nerd": "",
+      "ascii": "git:"
+    },
+    "success": {
+      "nerd": "❯",
+      "ascii": ">"
+    }
+  },
+  "modules": {
+    "directory": {
+      "truncation_length": 3,
+      "truncate_to_repo": true
+    },
+    "hostname": {
+      "ssh_only": true
+    },
+    "cmd_duration": {
+      "min_time": 1000
+    },
+    "battery": {
+      "disabled": false
+    },
+    "character": {
+      "success_symbol": "[❯](bold fg:success)",
+      "error_symbol": "[✗](bold fg:danger)"
+    },
+    "time": {
+      "disabled": false,
+      "time_format": "%H:%M"
+    }
+  }
+}

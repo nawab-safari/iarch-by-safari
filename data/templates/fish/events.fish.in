@@ -1,0 +1,44 @@
+# Copyright (C) 2026 Safari — GPL-3.0-or-later
+# Event APIs are fish-native; optional notify-send is called only after a long command.
+if set -q __iarch_shell_enabled; and test "$__iarch_shell_enabled" = 1
+    function __iarch_shell_greeting --on-event fish_prompt
+        if not set -q __iarch_greeting; or test "$__iarch_greeting" != fast
+            functions -e __iarch_shell_greeting
+            return
+        end
+        set -g __iarch_greeting_prompt_count (math "$__iarch_greeting_prompt_count + 1")
+        if test "$__iarch_greeting_prompt_count" -le "$__iarch_greeting_prompts"
+            if set -q fish_color_command
+                set_color $fish_color_command
+            end
+            printf 'iArch by Safari\n'
+            set_color normal
+            printf 'Type iarch-help for shell shortcuts.\n'
+        end
+        if test "$__iarch_greeting_prompt_count" -ge "$__iarch_greeting_prompts"
+            functions -e __iarch_shell_greeting
+        end
+    end
+    function iarch-help --description 'Show iArch shell shortcuts'
+        printf 'Shell shortcuts\n  gs/gd/gl/gp/gc/gco  Git abbreviations\n  pi/pr/pu/pq          package-manager abbreviations\n  sc/scu/jc            systemd/journalctl abbreviations\n  it/ik/id/il          iArch command abbreviations\n  mkcd DIR, extract FILE, bak FILE, up [N]\n  fselect and cdir require fzf; fkill asks before terminating\n'
+    end
+    function __iarch_shell_long_command_notice --on-event fish_postexec
+        set -l exit_code $status
+        set -l completed_command "$argv[1]"
+        if set -q __iarch_long_command_notifications; and test "$__iarch_long_command_notifications" = 1; and set -q CMD_DURATION; and type -q notify-send
+            set -l threshold_ms (math "$__iarch_long_command_seconds * 1000")
+            if test "$CMD_DURATION" -ge "$threshold_ms"
+                # TODO(verify): skip only when the compositor's active-window reply is parseable.
+                if type -q hyprctl; and type -q python3
+                    set -l active_window (command hyprctl activewindow -j 2>/dev/null)
+                    set -l active_class (printf '%s' "$active_window" | command python3 -c 'import json,sys; print(json.load(sys.stdin).get("class", ""))' 2>/dev/null)
+                    if test "$active_class" = kitty -o "$active_class" = iarch-dropdown
+                        return
+                    end
+                end
+                set -l preview (string sub --length 120 -- "$completed_command")
+                command notify-send -a iArch "Command finished (exit $exit_code)" "$preview"
+            end
+        end
+    end
+end

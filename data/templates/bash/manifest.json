@@ -1,0 +1,5 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "required_tool": "bash",
+  "outputs": [{"target": ".config/bash/conf.d/10-iarch-shell.sh", "template": "shell.bash.in", "format": "dedicated-file", "validate": ["bash", "-n", "{target}"]}]
+}

@@ -1,5 +1,5 @@
 {
-  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "_copyright": "Copyright (C) 2026 Safari \u2014 GPL-3.0-or-later",
   "version": 1,
   "name": "iarch-icons",
   "description": "The application's own icon set: every glyph the settings app draws, the outline it was read from, the licence that outline is under, and the Adwaita name each one replaces. tools/vendor_icons.py renders assets/icons from this record; a name not in here has no file, and tests/test_icons.py fails the build if the two disagree.",
@@ -467,6 +467,10 @@
     "preferences-desktop-accessibility-symbolic": {
       "icon": "accessibility",
       "why": "preferences-desktop-accessibility-symbolic is the name the interface asks for; the vendored set draws it so the glyph arrives from assets/icons rather than from whichever theme the session runs."
+    },
+    "settings-symbolic": {
+      "icon": "settings",
+      "why": "settings-symbolic is the registered Adwaita-style alias for the project-owned settings glyph, used by the Apps and Terminals page."
     }
   },
   "icons": {

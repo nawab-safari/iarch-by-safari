@@ -1,0 +1,9 @@
+# Copyright (C) 2026 Safari — GPL-3.0-or-later
+font_family {{terminal.font_family}}
+bold_font auto
+italic_font auto
+bold_italic_font auto
+font_size {{terminal.font_size}}
+disable_ligatures {{terminal.ligature_mode}}
+symbol_map U+E5FA-U+E62B JetBrainsMono Nerd Font Mono
+symbol_map U+1F300-U+1FAFF Noto Color Emoji

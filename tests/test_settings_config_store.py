@@ -331,6 +331,8 @@ class TestTheMergeOrderPutsTheDefaultsUnderneath(unittest.TestCase):
             "completing the document rewrote the file, so a defaults change would become a "
             "choice the person never made")
 
+    @unittest.skipUnless(config_store.validator_state() == "validated",
+                         "jsonschema is an optional CI/test dependency; runtime reports validation unavailable")
     def test_a_property_the_schema_does_not_allow_is_quarantined(self):
         """`additionalProperties: false` is what catches a key nobody reads."""
         document = json.loads(json.dumps(DEFAULTS))

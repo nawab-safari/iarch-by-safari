@@ -1,0 +1,17 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/nawab-safari/iarch-by-safari/data/schemas/dock-presets.schema.json",
+  "title": "iArch Noctalia dock presets",
+  "type": "object",
+  "required": ["_copyright", "version", "name", "verified_against", "source", "presets"],
+  "additionalProperties": false,
+  "properties": {
+    "_copyright": {"const": "Copyright (C) 2026 Safari — GPL-3.0-or-later"},
+    "version": {"const": 1},
+    "name": {"const": "iarch-dock-presets"},
+    "verified_against": {"type": "string", "minLength": 1},
+    "source": {"type": "string", "minLength": 1},
+    "presets": {"type": "object", "minProperties": 4, "additionalProperties": {"type": "object", "required": ["label", "description", "apply"], "additionalProperties": false, "properties": {"label": {"type": "string", "minLength": 1}, "description": {"type": "string", "minLength": 1}, "apply": {"type": "object", "minProperties": 1}}}}
+  }
+}

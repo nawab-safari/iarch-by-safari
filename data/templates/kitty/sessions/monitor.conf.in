@@ -1,0 +1,5 @@
+# Copyright (C) 2026 Safari — GPL-3.0-or-later
+# Generic two-pane monitor workspace; user supplies the commands after launch.
+layout tall
+launch --title Monitor
+launch --title Shell

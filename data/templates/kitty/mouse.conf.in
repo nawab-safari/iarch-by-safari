@@ -1,0 +1,2 @@
+# Copyright (C) 2026 Safari — GPL-3.0-or-later
+copy_on_select {{terminal.copy_on_select_value}}

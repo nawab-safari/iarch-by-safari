@@ -1,0 +1,19 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/nawab-safari/iarch-by-safari/data/schemas/apps.schema.json",
+  "title": "iArch per-app customization switches",
+  "type": "object",
+  "required": ["_copyright", "version", "apps"],
+  "additionalProperties": false,
+  "properties": {
+    "_copyright": {"const": "Copyright (C) 2026 Safari — GPL-3.0-or-later"},
+    "version": {"const": 1},
+    "apps": {
+      "type": "object",
+      "required": ["fish", "prompt", "kitty", "thunar", "bar", "dock", "wallpaper"],
+      "additionalProperties": false,
+      "properties": {"fish": {"type": "boolean"}, "prompt": {"type": "boolean"}, "kitty": {"type": "boolean"}, "thunar": {"type": "boolean"}, "bar": {"type": "boolean"}, "dock": {"type": "boolean"}, "wallpaper": {"type": "boolean"}}
+    }
+  }
+}

@@ -1,0 +1,10 @@
+# Copyright (C) 2026 Safari — GPL-3.0-or-later
+include fonts.conf
+include window.conf
+include tabs.conf
+include layouts.conf
+include keys.conf
+include mouse.conf
+include behavior.conf
+include colors.conf
+include shell-integration.conf
