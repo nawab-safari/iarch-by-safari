@@ -35,6 +35,7 @@ hl.bind("SUPER + SHIFT + S", hl.dsp.exec_cmd("iarch-control-center screen-time")
 hl.bind("SUPER + SHIFT + Y", hl.dsp.exec_cmd("iarch-clipboard clear"), { description = "Clear the clipboard history (asks first)" })
 hl.bind("SUPER + CTRL + H", hl.dsp.exec_cmd("iarch-control-center home"), { description = "Open the control centre's home tab" })
 hl.bind("SUPER + CTRL + Y", hl.dsp.exec_cmd("iarch-clipboard show"), { description = "Show the last clipboard entry" })
+hl.bind("SUPER + CTRL + J", hl.dsp.exec_cmd("iarch-kitty-dropdown"), { description = "Show or hide the dropdown terminal" })
 
 -- Window Management
 hl.bind("SUPER + Q", hl.dsp.window.close(), { description = "Close window" })
@@ -136,7 +137,6 @@ hl.bind("SUPER + SHIFT + 0", hl.dsp.window.move({ workspace = 10 }), { descripti
 hl.bind("SUPER + CTRL + right", hl.dsp.focus({ workspace = "r+1" }), { description = "Next workspace" })
 hl.bind("SUPER + CTRL + left", hl.dsp.focus({ workspace = "r-1" }), { description = "Previous workspace" })
 hl.bind("SUPER + CTRL + down", hl.dsp.focus({ workspace = "empty" }), { description = "Open empty workspace" })
-hl.bind("SUPER + CTRL + J", hl.dsp.workspace.toggle_special(), { description = "Open or close the special workspace" })
 
 -- Move Window Across Workspaces
 hl.bind("SUPER + CTRL + N", hl.dsp.window.move({ workspace = "r+1" }), { description = "Move to next workspace" })

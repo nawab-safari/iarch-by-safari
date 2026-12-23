@@ -1,5 +1,5 @@
 {
-  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "_copyright": "Copyright (C) 2026 Safari \u2014 GPL-3.0-or-later",
   "schema_version": 1,
   "id": "dynamic-reference",
   "gtk": {
@@ -13,7 +13,12 @@
     "foreground": "text",
     "background": "background",
     "cursor": "accent",
-    "font": "mono"
+    "font": "mono",
+    "opacity": 0.94,
+    "padding": "comfortable",
+    "tab_style": "powerline",
+    "cursor_shape": "beam",
+    "cursor_trail": false
   },
   "fish": {
     "command": "accent",

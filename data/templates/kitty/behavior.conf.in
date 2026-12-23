@@ -1,0 +1,7 @@
+# Copyright (C) 2026 Safari — GPL-3.0-or-later
+scrollback_lines {{terminal.scrollback_lines}}
+scrollback_pager {{terminal.scrollback_pager_argv}}
+paste_actions {{terminal.paste_actions}}
+confirm_os_window_close 1
+url_color {{palette.link}}
+url_style curly

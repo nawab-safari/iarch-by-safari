@@ -1,0 +1,26 @@
+# Copyright (C) 2026 Safari — GPL-3.0-or-later
+foreground {{palette.text}}
+background {{palette.background}}
+cursor {{palette.cursor}}
+selection_background {{palette.selection}}
+selection_foreground {{palette.text}}
+color0 {{palette.background-alt}}
+color1 {{palette.danger}}
+color2 {{palette.success}}
+color3 {{palette.warning}}
+color4 {{palette.info}}
+color5 {{palette.accent}}
+color6 {{palette.accent-2}}
+color7 {{palette.text-muted}}
+color8 {{palette.outline}}
+color9 {{palette.danger}}
+color10 {{palette.success}}
+color11 {{palette.warning}}
+color12 {{palette.info}}
+color13 {{palette.accent-2}}
+color14 {{palette.link}}
+color15 {{palette.text}}
+active_tab_foreground {{palette.background}}
+active_tab_background {{palette.accent}}
+inactive_tab_foreground {{palette.text-muted}}
+inactive_tab_background {{palette.surface}}

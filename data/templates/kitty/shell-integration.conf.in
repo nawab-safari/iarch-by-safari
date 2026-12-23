@@ -1,0 +1,4 @@
+# Copyright (C) 2026 Safari — GPL-3.0-or-later
+shell_integration {{terminal.shell_integration_value}}
+allow_remote_control {{terminal.remote_mode}}
+listen_on {{terminal.listen_on}}

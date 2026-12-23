@@ -1,0 +1,17 @@
+# Copyright (C) 2026 Safari — GPL-3.0-or-later
+if set -q __iarch_shell_enabled; and test "$__iarch_shell_enabled" = 1; and test "$__iarch_abbreviations" = 1
+    # Add a default only when no abbreviation of that name already exists.
+    for pair in \
+        'gs=git status --short --branch' 'gd=git diff' 'gl=git log --oneline --decorate -12' \
+        'gp=git push' 'gc=git commit' 'gco=git checkout' \
+        'pi=sudo pacman -S' 'pr=sudo pacman -Rns' 'pu=sudo pacman -Syu' 'pq=pacman -Qs' \
+        'sc=systemctl' 'scu=systemctl --user' 'jc=journalctl -xe' \
+        '..=cd ..' '...=cd ../..' 'v=$EDITOR' 'it=iarch-theme' \
+        'ik=iarch-keybinds' 'id=iarch-doctor' 'il=iarch-look'
+        set -l parts (string split -m 1 = -- $pair)
+        set -l name $parts[1]
+        set -l expansion $parts[2]
+        abbr --query $name; or abbr --add --global $name $expansion
+    end
+    abbr --query ll; or abbr --add --global ll 'eza -lah --group-directories-first'
+end

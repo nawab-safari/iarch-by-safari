@@ -1,0 +1,66 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari \u2014 GPL-3.0-or-later",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/nawab-safari/iarch-by-safari/data/schemas/prompt-presets.schema.json",
+  "title": "iArch prompt samples",
+  "type": "object",
+  "required": [
+    "_copyright",
+    "version",
+    "presets",
+    "symbols",
+    "modules"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "_copyright": {
+      "const": "Copyright (C) 2026 Safari \u2014 GPL-3.0-or-later"
+    },
+    "version": {
+      "const": 1
+    },
+    "presets": {
+      "type": "object",
+      "minProperties": 5,
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "label",
+          "format",
+          "style",
+          "right_format"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string"
+          },
+          "style": {
+            "type": "string"
+          },
+          "right_format": {
+            "type": "string"
+          },
+          "format_ascii": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "symbols": {
+      "type": "object"
+    },
+    "modules": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": ["string", "integer", "number", "boolean", "array"]
+        }
+      }
+    }
+  }
+}

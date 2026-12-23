@@ -195,7 +195,7 @@ class Context:
           :data:`iarch_settings.services.MODULES` -- the services the package
           re-exports, which are the only modules allowed to touch the machine;
         * ``iarch_settings.pages.<name>`` only when ``<name>`` is in
-          :data:`iarch_settings.pages.MODULES` -- the fifteen plan modules;
+          :data:`iarch_settings.pages.MODULES` -- the eighteen plan modules;
         * ``iarch_settings.<name>`` only for the four modules of this package that
           are not services or plans: :mod:`~iarch_settings.paths`,
           :mod:`~iarch_settings.i18n`, :mod:`~iarch_settings.version` and

@@ -38,10 +38,20 @@ PART_ONE_TO_THREE_FILES = (
 SETTINGS_APP_FILES = (
     "iarch/settings-app/iarch_settings/__init__.py",
     "iarch/settings-app/iarch_settings/__main__.py",
+    "iarch/settings-app/iarch_settings/diagnostics.py",
     "iarch/settings-app/iarch_settings/gtkenv.py",
     "iarch/settings-app/iarch_settings/i18n.py",
+    "iarch/settings-app/iarch_settings/look/__init__.py",
+    "iarch/settings-app/iarch_settings/look/core.py",
+    "iarch/settings-app/iarch_settings/look/engine.py",
+    "iarch/settings-app/iarch_settings/look/hooks.py",
+    "iarch/settings-app/iarch_settings/look/errors.py",
+    "iarch/settings-app/iarch_settings/look/record.py",
+    "iarch/settings-app/iarch_settings/look/app_settings.py",
+    "iarch/settings-app/iarch_settings/look/palette.py",
     "iarch/settings-app/iarch_settings/pages/__init__.py",
     "iarch/settings-app/iarch_settings/pages/about.py",
+    "iarch/settings-app/iarch_settings/pages/apps.py",
     "iarch/settings-app/iarch_settings/pages/animations.py",
     "iarch/settings-app/iarch_settings/pages/appearance.py",
     "iarch/settings-app/iarch_settings/pages/backup.py",
@@ -49,11 +59,15 @@ SETTINGS_APP_FILES = (
     "iarch/settings-app/iarch_settings/pages/contact.py",
     "iarch/settings-app/iarch_settings/pages/display.py",
     "iarch/settings-app/iarch_settings/pages/features.py",
+    "iarch/settings-app/iarch_settings/pages/files.py",
     "iarch/settings-app/iarch_settings/pages/fonts.py",
     "iarch/settings-app/iarch_settings/pages/glass.py",
     "iarch/settings-app/iarch_settings/pages/home.py",
     "iarch/settings-app/iarch_settings/services/design.py",
     "iarch/settings-app/iarch_settings/services/bar_design.py",
+    "iarch/settings-app/iarch_settings/services/thunar.py",
+    "iarch/settings-app/iarch_settings/services/livewall.py",
+    "iarch/settings-app/iarch_settings/diagnostics.py",
     "iarch/settings-app/iarch_settings/services/motion.py",
     "iarch/settings-app/iarch_settings/pages/designer.py",
     "iarch/settings-app/iarch_settings/pages/gallery.py",
@@ -75,6 +89,7 @@ SETTINGS_APP_FILES = (
     "iarch/settings-app/iarch_settings/services/gtk_settings.py",
     "iarch/settings-app/iarch_settings/services/hypr.py",
     "iarch/settings-app/iarch_settings/services/licenses.py",
+    "iarch/settings-app/iarch_settings/services/look_apps.py",
     "iarch/settings-app/iarch_settings/services/keybinds.py",
     "iarch/settings-app/iarch_settings/services/links.py",
     "iarch/settings-app/iarch_settings/services/noctalia.py",
@@ -93,6 +108,7 @@ SETTINGS_APP_FILES = (
 SETTINGS_TEST_FILES = (
     "tests/test_settings_config_store.py",
     "tests/test_settings_display.py",
+    "tests/test_settings_diagnostics.py",
     "tests/test_settings_glass.py",
     "tests/test_settings_gtk_keys.py",
     "tests/test_settings_ipc.py",
@@ -133,7 +149,9 @@ THEMES_ENGINE_TEST_FILES = (
     "tests/test_theme_engine.py",
 )
 
-THEME_PACK_FILES = ("iarch/cli/theme_pack_validate.py", "tests/test_theme_pack_schema.py",
+THEME_PACK_FILES = ("iarch/cli/wallpaper_library.py", "iarch/cli/wallpaper_scheduler.py", "scripts/iarch-wallpaper.sh",
+                    "iarch/cli/livewall.py", "iarch/cli/live_assets.py", "scripts/iarch-livewall.sh", "tests/test_livewall.py", "tests/test_wallpaper_ui_acceptance.py",
+                    "tests/test_wallpaper_library.py", "tests/test_wallpaper_scheduler.py", "iarch/cli/theme_pack_validate.py", "tests/test_theme_pack_schema.py",
                     "tests/test_shell_layout.py", "iarch/cli/theme_pack_archive.py",
                     "tests/test_theme_pack_archive.py", "iarch/cli/theme_records.py",
                     "iarch/cli/gen_theme_status.py", "iarch/cli/theme_packs.py",
@@ -151,6 +169,22 @@ THEME_PACK_FILES = ("iarch/cli/theme_pack_validate.py", "tests/test_theme_pack_s
                     "tests/test_shell_store.py", "tools/lint_no_hex_qml.py",
                     "tests/test_shell_qml_lint.py", "tests/test_shell_components.py")
 
+#: The shared look adapter and its user-facing CLI, plus the focused test files.
+PREMIUM_LOOK_FILES = (
+    "iarch/settings-app/iarch_settings/look/__init__.py",
+    "iarch/settings-app/iarch_settings/look/core.py",
+    "iarch/settings-app/iarch_settings/look/engine.py",
+    "iarch/settings-app/iarch_settings/look/hooks.py",
+    "iarch/settings-app/iarch_settings/look/errors.py",
+    "iarch/settings-app/iarch_settings/look/record.py",
+    "iarch/settings-app/iarch_settings/look/app_settings.py",
+    "iarch/settings-app/iarch_settings/look/palette.py",
+    "iarch/cli/iarch_look.py", "scripts/iarch-look.sh",
+    "tests/test_premium_look_core.py", "tests/test_premium_look_engine.py",
+    "tests/test_premium_look_cli.py", "tests/test_premium_palette.py", "tests/test_premium_apps_page.py",
+    "tests/test_premium_look_i18n.py", "tools/compile_po.py",
+)
+
 #: The test-support package: helpers that are not tests themselves and are imported by
 #: several modules. Listed so they carry the same header as everything else.
 TEST_SUPPORT_FILES = ("tests/support/dbus_bus.py",
@@ -160,7 +194,7 @@ TEST_SUPPORT_FILES = ("tests/support/dbus_bus.py",
 
 NEW_SOURCE_FILES = (PART_ONE_TO_THREE_FILES + SETTINGS_APP_FILES + SETTINGS_TEST_FILES
                     + THEMES_ENGINE_FILES + THEMES_ENGINE_TEST_FILES + THEME_PACK_FILES
-                    + TEST_SUPPORT_FILES)
+                    + PREMIUM_LOOK_FILES + TEST_SUPPORT_FILES)
 
 #: Not in the list above, and deliberately: a stylesheet has no ``#`` comment, so the
 #: header it carries is the same sentence inside ``/* */``. It gets its own test rather

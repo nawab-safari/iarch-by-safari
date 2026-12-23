@@ -1411,14 +1411,14 @@
       ],
       "key": "J",
       "action": {
-        "type": "dispatch",
-        "dispatcher": "hl.dsp.workspace.toggle_special"
+        "type": "exec",
+        "command": ["iarch-kitty-dropdown"]
       },
-      "description": "Open or close the special workspace",
-      "category": "Workspace Navigation",
+      "description": "Show or hide the dropdown terminal",
+      "category": "Applications",
       "enabled": true,
       "locked": false,
-      "unverified": "`hl.dsp.workspace.toggle_special` is a leaf of the verified tree (LuaBindingsDispatchers.cpp:1363-1369) with a maximum of one argument -- the name of a special workspace -- and is called here with none, so the compositor's own default name decides. Nothing in this repository configures a special workspace, which is the honest reason the argument is omitted rather than a choice about which one to open. No compositor exists here, so the workspace was never opened or closed. TODO(verify) KB-12."
+      "unverified": "This invokes the fixed argv-only helper. It uses the pinned special-workspace dispatcher contract, starts Kitty only when its dedicated class is absent, then moves that window into the named special workspace. No compositor or Kitty runtime is available here; live placement and toggling remain UNTESTED-LIVE."
     },
     {
       "id": "move.next",

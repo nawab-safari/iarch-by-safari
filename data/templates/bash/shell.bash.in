@@ -1,0 +1,21 @@
+# Copyright (C) 2026 Safari — GPL-3.0-or-later
+# Optional Bash extras; installed only when explicitly selected.
+if [[ $- == *i* ]]; then
+  HISTCONTROL=ignoreboth
+  HISTSIZE=5000
+  HISTFILESIZE=10000
+  shopt -s histappend checkwinsize
+  PROMPT_COMMAND='history -a'
+  if command -v starship >/dev/null 2>&1; then
+    eval "$(starship init bash)"
+  else
+    accent='{{ palette.accent }}'
+    accent=${accent#\#}
+    red=$((16#${accent:0:2}))
+    green=$((16#${accent:2:2}))
+    blue=$((16#${accent:4:2}))
+    PS1="\[\e[38;2;${red};${green};${blue}m\]\u@\h:\w\$\[\e[0m\] "
+  fi
+  alias gst='git status --short --branch'
+  mkcd() { [[ $# == 1 ]] || { printf 'Usage: mkcd DIRECTORY\n' >&2; return 2; }; command mkdir -p -- "$1" && builtin cd -- "$1"; }
+fi

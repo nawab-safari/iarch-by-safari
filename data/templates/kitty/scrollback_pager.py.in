@@ -1,0 +1,22 @@
+# Copyright (C) 2026 Safari — GPL-3.0-or-later
+"""Select an already installed scrollback pager without a shell or downloads."""
+import os
+import shutil
+import sys
+
+
+def main() -> int:
+    pager = shutil.which('bat')
+    argv = [pager, '--paging=always', '--color=always'] if pager else None
+    if argv is None:
+        pager = shutil.which('less')
+        argv = [pager, '-R'] if pager else None
+    if argv is None:
+        print('iArch scrollback pager: install neither automatically; bat or less is required.', file=sys.stderr)
+        return 127
+    os.execv(argv[0], argv)
+    return 127
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

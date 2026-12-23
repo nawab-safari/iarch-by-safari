@@ -1,0 +1,13 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "version": 1,
+  "name": "iarch-thunar-presets",
+  "verified_against": "GTK 3.24 CSS API; Thunar runtime selectors remain unverified",
+  "source": "https://docs.gtk.org/gtk3/css-overview.html; namespaced selectors target ThunarWindow and are marked UNTESTED-LIVE",
+  "presets": {
+    "balanced": {"label": "Balanced", "description": "Palette-matched default spacing.", "density": 1.0, "selection": "accent"},
+    "compact": {"label": "Compact", "description": "Reduced row padding for dense lists.", "density": 0.72, "selection": "accent"},
+    "high-contrast": {"label": "High contrast", "description": "Strong outlines and palette contrast.", "density": 1.0, "selection": "accent-2"},
+    "soft": {"label": "Soft", "description": "Lower visual emphasis with comfortable spacing.", "density": 1.12, "selection": "selection"}
+  }
+}

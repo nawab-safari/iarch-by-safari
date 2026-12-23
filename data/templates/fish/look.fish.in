@@ -1,0 +1,21 @@
+# Shared semantic colors from the active iArch look.
+set -g fish_color_normal '{{ palette.text }}'
+set -g fish_color_command '{{ palette.accent }}'
+set -g fish_color_quote '{{ palette.success }}'
+set -g fish_color_error '{{ palette.danger }}'
+set -g fish_color_param '{{ palette.text-muted }}'
+set -g fish_color_comment '{{ palette.outline }}'
+set -g fish_color_search_match --background '{{ palette.selection }}'
+set -g fish_pager_color_prefix '{{ palette.accent }}'
+set -g fish_pager_color_completion '{{ palette.text }}'
+set -g fish_pager_color_description '{{ palette.text-muted }}'
+set -g fish_pager_color_progress '{{ palette.accent-2 }}'
+set -g fish_pager_color_selected_background --background '{{ palette.selection }}'
+
+# Seed file-list colors from the shared palette without replacing user choices.
+set -l __iarch_accent_rgb (string replace -a ', ' ';' '{{ palette.accent.rgb }}')
+set -l __iarch_muted_rgb (string replace -a ', ' ';' '{{ palette.text-muted.rgb }}')
+set -l __iarch_success_rgb (string replace -a ', ' ';' '{{ palette.success.rgb }}')
+set -q LS_COLORS; or set -gx LS_COLORS "di=38;2;$__iarch_accent_rgb:ln=38;2;$__iarch_success_rgb:ex=38;2;$__iarch_success_rgb:*.md=38;2;$__iarch_muted_rgb"
+set -q EZA_COLORS; or set -gx EZA_COLORS "$LS_COLORS"
+unset __iarch_accent_rgb __iarch_muted_rgb __iarch_success_rgb

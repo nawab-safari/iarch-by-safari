@@ -1,0 +1,21 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
+  "required_tool": "kitty",
+  "minimum_version": "0.51.1",
+  "outputs": [
+    {"target": ".config/kitty/kitty.conf", "template": "include-marker.conf.in", "format": "managed-markers"},
+    {"target": ".config/kitty/iarch/iarch.conf", "template": "iarch.conf.in", "format": "dedicated-file"},
+    {"target": ".config/kitty/iarch/fonts.conf", "template": "fonts.conf.in", "format": "dedicated-file"},
+    {"target": ".config/kitty/iarch/window.conf", "template": "window.conf.in", "format": "dedicated-file"},
+    {"target": ".config/kitty/iarch/tabs.conf", "template": "tabs.conf.in", "format": "dedicated-file"},
+    {"target": ".config/kitty/iarch/layouts.conf", "template": "layouts.conf.in", "format": "dedicated-file"},
+    {"target": ".config/kitty/iarch/keys.conf", "template": "keys.conf.in", "format": "dedicated-file"},
+    {"target": ".config/kitty/iarch/mouse.conf", "template": "mouse.conf.in", "format": "dedicated-file"},
+    {"target": ".config/kitty/iarch/behavior.conf", "template": "behavior.conf.in", "format": "dedicated-file"},
+    {"target": ".config/kitty/iarch/colors.conf", "template": "colors.conf.in", "format": "dedicated-file"},
+    {"target": ".config/kitty/iarch/shell-integration.conf", "template": "shell-integration.conf.in", "format": "dedicated-file"},
+    {"target": ".config/kitty/iarch/sessions/dev.conf", "template": "sessions/dev.conf.in", "format": "dedicated-file"},
+    {"target": ".config/kitty/iarch/sessions/monitor.conf", "template": "sessions/monitor.conf.in", "format": "dedicated-file"},
+    {"target": ".config/kitty/iarch/scrollback_pager.py", "template": "scrollback_pager.py.in", "format": "dedicated-file"}
+  ]
+}

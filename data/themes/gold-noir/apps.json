@@ -13,7 +13,12 @@
     "foreground": "text",
     "background": "background",
     "cursor": "accent",
-    "font": "mono"
+    "font": "mono",
+    "opacity": 0.88,
+    "padding": "airy",
+    "tab_style": "slant",
+    "cursor_shape": "beam",
+    "cursor_trail": true
   },
   "fish": {
     "command": "accent",

@@ -118,6 +118,21 @@ def actions(docs, env=None):
             raise ValueError('window class contains a control character')
         head += ('hl.window_rule({ match = { class = ' + json.dumps(rule['class'], ensure_ascii=False) +
                  ' }, ' + rule['effect'] + ' = ' + str(rule['enabled']).lower() + ' })\n')
+    kitty_opacity = apps['kitty'].get('opacity')
+    config_home = Path((env or {}).get('XDG_CONFIG_HOME', str(Path.home() / '.config')))
+    settings_path = config_home / 'iarch/settings.json'
+    if settings_path.is_file():
+        try:
+            terminal_settings = json.loads(settings_path.read_text(encoding='utf-8')).get('terminal', {})
+        except (OSError, ValueError) as exc:
+            raise ValueError(f'cannot read terminal opacity settings: {exc}') from exc
+        if terminal_settings.get('style_preset') == 'custom':
+            kitty_opacity = terminal_settings.get('opacity', kitty_opacity)
+    if kitty_opacity is not None:
+        if isinstance(kitty_opacity, bool) or not 0.2 <= float(kitty_opacity) <= 1.0:
+            raise ValueError('apps.kitty.opacity must be between 0.2 and 1.0')
+        head += ('hl.window_rule({ match = { class = "^(kitty|iarch-dropdown)$" }, opacity = ' +
+                 str(float(kitty_opacity)) + ' })\n')
     motion, warnings = gen_animations_lua.render_preset(gen_animations_lua.load_tokens(),
         gen_animations_lua.load_surface(), preset, multiplier=1.0, reduce_motion=False)
     if warnings:

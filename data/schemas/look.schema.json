@@ -1,0 +1,322 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari \u2014 GPL-3.0-or-later",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/nawab-safari/iarch-by-safari/data/look/look.schema.json",
+  "title": "iArch shared look record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "_copyright",
+    "version",
+    "palette",
+    "fonts",
+    "shape",
+    "effects",
+    "icons",
+    "cursor",
+    "motion",
+    "apps",
+    "contrast_adjustments"
+  ],
+  "properties": {
+    "_copyright": {
+      "const": "Copyright (C) 2026 Safari \u2014 GPL-3.0-or-later"
+    },
+    "version": {
+      "const": 1
+    },
+    "palette": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "background",
+        "background-alt",
+        "surface",
+        "surface-high",
+        "outline",
+        "text",
+        "text-muted",
+        "accent",
+        "accent-2",
+        "success",
+        "warning",
+        "danger",
+        "info",
+        "selection",
+        "cursor",
+        "link",
+        "ansi"
+      ],
+      "properties": {
+        "background": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "background-alt": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "surface": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "surface-high": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "outline": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "text": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "text-muted": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "accent": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "accent-2": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "success": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "warning": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "danger": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "info": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "selection": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "cursor": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "link": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "ansi": {
+          "type": "array",
+          "minItems": 16,
+          "maxItems": 16,
+          "items": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$"
+          }
+        }
+      }
+    },
+    "fonts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ui": {
+          "type": "string"
+        },
+        "document": {
+          "type": "string"
+        },
+        "mono": {
+          "type": "string"
+        },
+        "sizes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 6,
+            "maximum": 96
+          }
+        },
+        "ligatures": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ui",
+        "document",
+        "mono",
+        "sizes",
+        "ligatures"
+      ]
+    },
+    "shape": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "radius": {
+          "type": "object",
+          "required": [
+            "small",
+            "medium",
+            "large",
+            "pill"
+          ],
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 999
+          }
+        },
+        "border_width": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 8
+        }
+      },
+      "required": [
+        "radius",
+        "border_width"
+      ]
+    },
+    "effects": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "blur": {
+          "type": "boolean"
+        },
+        "opacity": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "shadow_strength": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        }
+      },
+      "required": [
+        "blur",
+        "opacity",
+        "shadow_strength"
+      ]
+    },
+    "icons": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "theme": {
+          "type": "string"
+        },
+        "folder_color_mode": {
+          "enum": [
+            "theme",
+            "classic",
+            "monochrome"
+          ]
+        }
+      },
+      "required": [
+        "theme",
+        "folder_color_mode"
+      ]
+    },
+    "cursor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "theme": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 128
+        }
+      },
+      "required": [
+        "theme",
+        "size"
+      ]
+    },
+    "motion": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "personality": {
+          "type": "string"
+        },
+        "speed": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 2
+        },
+        "reduce": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "personality",
+        "speed",
+        "reduce"
+      ]
+    },
+    "apps": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "required": [
+        "fish",
+        "prompt",
+        "kitty",
+        "thunar",
+        "bar",
+        "dock",
+        "wallpaper"
+      ]
+    },
+    "contrast_adjustments": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "ratio",
+          "adjusted"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$"
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^#[0-9A-Fa-f]{6}$"
+          },
+          "ratio": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 21
+          },
+          "adjusted": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

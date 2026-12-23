@@ -1,0 +1,14 @@
+# Copyright (C) 2026 Safari — GPL-3.0-or-later
+# Optional local integrations are opt-in and never installed by iArch.
+if set -q __iarch_shell_enabled; and test "$__iarch_shell_enabled" = 1
+    if set -q __iarch_zoxide; and test "$__iarch_zoxide" = 1; and type -q zoxide
+        zoxide init fish | source
+    end
+    if set -q __iarch_atuin; and test "$__iarch_atuin" = 1; and type -q atuin
+        # TODO(verify): live-check this hook and the installed Atuin configuration before enabling.
+        atuin init fish | source
+    end
+    if set -q __iarch_direnv; and test "$__iarch_direnv" = 1; and type -q direnv
+        direnv hook fish | source
+    end
+end

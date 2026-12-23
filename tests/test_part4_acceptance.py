@@ -277,7 +277,7 @@ class TestEveryVisualSwitchIsReachable(unittest.TestCase):
         ``tests/test_settings_glass.py`` for the eleven leaves.
         """
         existing = set(plan_module.settings_paths())
-        self.assertEqual(36, len(existing),
+        self.assertEqual(75, len(existing),
                          "the number of settings paths changed, so the reachability check "
                          "below is comparing against a different list than the one Part 4 "
                          "was accepted against")
@@ -667,10 +667,9 @@ class TestThePlanIsTheWholeInterface(unittest.TestCase):
     """What makes criteria 1 and 2 provable at all: the interface is data."""
 
     def test_every_page_in_the_registry_builds(self):
-        # Sixteen since Part UI added the Bar Designer; the number is asserted because the
-        # acceptance was written against a fixed set of pages.
-        self.assertEqual(17, len(pages.PAGES))
-        self.assertEqual(17, len(PLANS))
+        # The explicit page count keeps the acceptance tied to the actual product surface.
+        self.assertEqual(19, len(pages.PAGES))
+        self.assertEqual(19, len(PLANS))
         for spec in pages.PAGES:
             with self.subTest(page=spec.id):
                 self.assertTrue(pages.has_page(spec.id))

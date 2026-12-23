@@ -54,10 +54,13 @@ iarch-settings = "iarch_settings.widgets.app:main"
 # The package is this directory's iarch_settings and nothing else: iarch/lib and iarch/cli
 # are part of the repository, not part of this distribution.
 packages = ["iarch_settings", "iarch_settings.pages", "iarch_settings.services",
-            "iarch_settings.widgets"]
+            "iarch_settings.widgets", "iarch_settings.look"]
 
 [tool.setuptools.package-data]
 # glass.css is loaded from the installed package by paths.style_file(), so it has to travel
 # with it. A wheel without the stylesheet would draw an unstyled window and report nothing,
 # because GTK's CSS parsing errors are never fatal -- the sheet simply would not be there.
 iarch_settings = ["style/*.css"]
+
+[tool.setuptools.data-files]
+"share/locale/ur/LC_MESSAGES" = ["po/ur/LC_MESSAGES/iarch-settings.mo"]

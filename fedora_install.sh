@@ -398,6 +398,7 @@ esac
 # ships PipeWire as its default audio stack, so the session manager is likely present
 # before this installer runs, and dnf --best will say so rather than guessing.
 PACKAGES=(
+    python3-gobject gtk4 libadwaita adwaita-icon-theme python3-pillow python3-jinja2 python3-jsonschema ffmpeg # iArch Settings and media runtime
     # Core Components
     dbus                     # D-Bus for greetd / greeter session plumbing
     polkit                   # Polkit service used by the desktop and greeter
@@ -1262,6 +1263,36 @@ post_install_hyprland_checks
 # Ensure Thunar remains the default file manager right before reboot
 sudo -u "$ACTUAL_USER" xdg-mime default thunar.desktop inode/directory
 sudo -u "$ACTUAL_USER" xdg-mime default thunar.desktop application/x-gnome-saved-search
+
+# Install the settings desktop entry and icon into the target user's menu paths.
+install_settings_menu_entry() {
+    local app_id='dev.safari.iarch.settings'
+    local source="$REPO_DIR/iarch/settings-app/$app_id.desktop"
+    local logo="$REPO_DIR/assets/branding/iarch-logo.svg"
+    local apps="$ACTUAL_USER_HOME/.local/share/applications"
+    local icons="$ACTUAL_USER_HOME/.local/share/icons/hicolor/scalable/apps"
+    if [[ ! -f "$source" || ! -f "$logo" ]]; then
+        echo "ERROR: Settings desktop entry or icon is missing from this checkout." >&2
+        return 1
+    fi
+    if ! sudo -u "$ACTUAL_USER" mkdir -p "$apps" "$icons"; then
+        echo "ERROR: Could not create the settings menu directories." >&2
+        return 1
+    fi
+    if ! install -m 0644 "$source" "$apps/$app_id.desktop" ||
+       ! install -m 0644 "$logo" "$icons/$app_id.svg" ||
+       ! chown "$ACTUAL_USER:$(id -gn "$ACTUAL_USER")" "$apps/$app_id.desktop" "$icons/$app_id.svg"; then
+        echo "ERROR: Could not install the settings menu entry or icon." >&2
+        return 1
+    fi
+    if command -v update-desktop-database >/dev/null 2>&1; then
+        update-desktop-database "$apps" >/dev/null 2>&1 ||
+            echo "Warning: desktop database refresh failed for $apps." >&2
+    fi
+    echo "Installed iArch Settings in $apps."
+}
+
+install_settings_menu_entry || { echo "Settings menu setup failed; stopping." >&2; exit 1; }
 
 # Reboot confirmation.
 #

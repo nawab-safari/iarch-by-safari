@@ -1,0 +1,78 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari \u2014 GPL-3.0-or-later",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/nawab-safari/iarch-by-safari/data/schemas/kitty-presets.schema.json",
+  "title": "Terminal style presets for Classic and Dynamic themes",
+  "type": "object",
+  "required": [
+    "_copyright",
+    "version",
+    "presets",
+    "verified_against",
+    "source"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "_copyright": {
+      "const": "Copyright (C) 2026 Safari \u2014 GPL-3.0-or-later"
+    },
+    "version": {
+      "const": 1
+    },
+    "presets": {
+      "type": "object",
+      "minProperties": 12,
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "opacity",
+          "padding",
+          "tab_style",
+          "cursor_shape",
+          "cursor_trail"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "opacity": {
+            "type": "number",
+            "minimum": 0.2,
+            "maximum": 1
+          },
+          "padding": {
+            "enum": [
+              "tight",
+              "comfortable",
+              "airy"
+            ]
+          },
+          "tab_style": {
+            "enum": [
+              "fade",
+              "powerline",
+              "separator",
+              "slant"
+            ]
+          },
+          "cursor_shape": {
+            "enum": [
+              "beam",
+              "block",
+              "underline"
+            ]
+          },
+          "cursor_trail": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "verified_against": {
+      "type": "string",
+      "pattern": "^v?[0-9]+\\.[0-9]+"
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

@@ -112,6 +112,26 @@ class TheSentenceTheToolSaidIsShown(unittest.TestCase):
         self.assertEqual(before, len(renderer.messages),
                          'a press that did nothing invented a message')
 
+    def test_action_exception_is_reported_without_escaping_the_button_callback(self):
+        context = plan.default_context()
+        row = button_rows()[0]
+        renderer = widgets.Renderer(context)
+        with self.assertLogs('iarch_settings.widgets', level='ERROR'), \
+             mock.patch.object(renderer, 'call', side_effect=RuntimeError('test failure')):
+            self.assertFalse(renderer.activate(row))
+        self.assertTrue(any('Could not complete' in message and 'test failure' in message
+                            for message in renderer.messages))
+
+    def test_reader_exception_becomes_an_unavailable_answer(self):
+        context = plan.default_context()
+        renderer = widgets.Renderer(context)
+        with self.assertLogs('iarch_settings.widgets', level='ERROR'), \
+             mock.patch.object(renderer, 'resolve', return_value=lambda: (_ for _ in ()).throw(
+                 RuntimeError('reader failed'))):
+            self.assertIsNone(renderer.maybe('test.reader'))
+        self.assertTrue(any('Could not read test.reader' in message
+                            for message in renderer.messages))
+
     def test_an_action_returning_none_is_not_drawn_as_a_sentence(self):
         context = plan.default_context()
         row = button_rows()[0]

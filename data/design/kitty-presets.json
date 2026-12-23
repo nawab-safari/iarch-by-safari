@@ -1,0 +1,92 @@
+{
+  "_copyright": "Copyright (C) 2026 Safari \u2014 GPL-3.0-or-later",
+  "version": 1,
+  "presets": {
+    "aurora": {
+      "opacity": 0.94,
+      "padding": "airy",
+      "tab_style": "powerline",
+      "cursor_shape": "beam",
+      "cursor_trail": true
+    },
+    "crimson-plasma": {
+      "opacity": 0.88,
+      "padding": "tight",
+      "tab_style": "slant",
+      "cursor_shape": "block",
+      "cursor_trail": false
+    },
+    "frosted-light": {
+      "opacity": 0.96,
+      "padding": "comfortable",
+      "tab_style": "fade",
+      "cursor_shape": "beam",
+      "cursor_trail": false
+    },
+    "midnight-glass": {
+      "opacity": 0.94,
+      "padding": "comfortable",
+      "tab_style": "powerline",
+      "cursor_shape": "beam",
+      "cursor_trail": false
+    },
+    "mono-ice": {
+      "opacity": 0.98,
+      "padding": "tight",
+      "tab_style": "separator",
+      "cursor_shape": "underline",
+      "cursor_trail": false
+    },
+    "tokyo-night-glass": {
+      "opacity": 0.92,
+      "padding": "airy",
+      "tab_style": "slant",
+      "cursor_shape": "block",
+      "cursor_trail": true
+    },
+    "ember": {
+      "opacity": 0.9,
+      "padding": "comfortable",
+      "tab_style": "powerline",
+      "cursor_shape": "block",
+      "cursor_trail": false
+    },
+    "gold-noir": {
+      "opacity": 0.88,
+      "padding": "airy",
+      "tab_style": "slant",
+      "cursor_shape": "beam",
+      "cursor_trail": true
+    },
+    "violet-dusk": {
+      "opacity": 0.92,
+      "padding": "comfortable",
+      "tab_style": "powerline",
+      "cursor_shape": "underline",
+      "cursor_trail": false
+    },
+    "forest-mist": {
+      "opacity": 0.9,
+      "padding": "airy",
+      "tab_style": "fade",
+      "cursor_shape": "beam",
+      "cursor_trail": false
+    },
+    "mauve-eclipse": {
+      "opacity": 0.91,
+      "padding": "comfortable",
+      "tab_style": "separator",
+      "cursor_shape": "underline",
+      "cursor_trail": true
+    },
+    "crimson-flow": {
+      "opacity": 0.89,
+      "padding": "tight",
+      "tab_style": "slant",
+      "cursor_shape": "block",
+      "cursor_trail": false
+    }
+  },
+  "verified_against": "v0.51.1",
+  "source": "repository-defined defaults; visual rationale: docs/design/part3.md"
+}

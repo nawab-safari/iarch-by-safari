@@ -166,11 +166,30 @@ def main(argv: Optional[Sequence[str]] = None, *, root: Optional[Any] = None,
     """
     import sys  # noqa: PLC0415  (late: only the failure path writes to a stream)
 
+    supplied = list(argv) if argv is not None else list(sys.argv[1:])
+    debug = "--debug" in supplied
+    forwarded = [argument for argument in supplied if argument != "--debug"]
+    if debug:
+        import logging  # noqa: PLC0415
+        logging.basicConfig(level=logging.DEBUG, stream=sys.stderr,
+                            format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     if not gtkenv.available():
         print(gtkenv.describe(), file=sys.stderr)
         return 1
-    application = Application(root=root, env=env)
-    return int(application.run(list(argv) if argv is not None else None))
+    from ..diagnostics import Diagnostics  # noqa: PLC0415
+    diagnostics = Diagnostics(debug=debug)
+    diagnostics.install()
+    run_argv = [sys.argv[0] if argv is None else "iarch-settings", *forwarded]
+    try:
+        application = Application(root=root, env=env)
+        diagnostics.parent = lambda: (application.window.window
+                                      if application.window is not None else None)
+        return int(application.run(run_argv))
+    except Exception as error:
+        # If a binding raises outside a signal callback, the global hook writes the same
+        # report/dialog. Do not swallow it or terminate without the user's diagnostic UI.
+        sys.excepthook(type(error), error, error.__traceback__)
+        return 1
 
 
 if __name__ == "__main__":  # pragma: no cover - the launcher is __main__.py

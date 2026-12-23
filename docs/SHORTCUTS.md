@@ -59,6 +59,7 @@
 | `SUPER + SHIFT + Y` | Clear the clipboard history (asks first) — runs `iarch-clipboard clear` |
 | `SUPER + CTRL + H` | Open the control centre's home tab — runs `iarch-control-center home` |
 | `SUPER + CTRL + Y` | Show the last clipboard entry — runs `iarch-clipboard show` |
+| `SUPER + CTRL + J` | Show or hide the dropdown terminal — runs `iarch-kitty-dropdown` |
 
 ## Window Management
 
@@ -135,7 +136,6 @@
 | `SUPER + CTRL + right` | Next workspace — compositor action `focus` |
 | `SUPER + CTRL + left` | Previous workspace — compositor action `focus` |
 | `SUPER + CTRL + down` | Open empty workspace — compositor action `focus` |
-| `SUPER + CTRL + J` | Open or close the special workspace — compositor action `workspace.toggle_special` |
 
 ## Move Window Across Workspaces
 
@@ -256,7 +256,7 @@ Every letter of all three layers a letter may live in — 78 cells — each one 
 | G | Toggle the gaps between windows | Cycle the glass intensity | Game mode: drop the compositor's effects for latency |
 | H | Shortcut overlay | Refresh the shortcut overlay (Part 7) *(not bound yet)* | Open the control centre's home tab |
 | I | Open Control Center | Open Settings | Act on the newest notification |
-| J | Jump to a window: open or close the switcher overlay | Cycle focus to the next window | Open or close the special workspace |
+| J | Jump to a window: open or close the switcher overlay | Cycle focus to the next window | Show or hide the dropdown terminal |
 | K | Cycle the keyboard layout | Turn the keyboard backlight on or off | *reserved* |
 | L | Lock screen | Edit the lock screen's widgets | Toggle night light |
 | M | Music player | Open the media panel | *reserved* |

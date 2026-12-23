@@ -422,7 +422,7 @@ class TestTheOfferedSurfaceIsTheRecordedSurface(unittest.TestCase):
         # 34 in Part 2, plus the two Part UI added: appearance.density, the mode the
         # window draws in, and its note. The count is asserted because a section added
         # to the document and not to a page is a setting nobody can reach.
-        self.assertEqual(36, len(found),
+        self.assertEqual(75, len(found),
                          "the settings document and the plan's walk of it disagree about how "
                          "many paths exist, which means a section was added to one and not "
                          "the other")

@@ -55,28 +55,36 @@ def _load() -> bool:
     global AVAILABLE, MISSING, Gtk, Gdk, Adw, Gio, GLib, GObject, Pango
     try:
         import gi
-    except ImportError:
-        MISSING = ("PyGObject (Arch: python-gobject, Fedora: python3-gobject)",)
+        for namespace, requested in NAMESPACES:
+            gi.require_version(namespace, requested)
+        from gi.repository import Adw as _Adw, Gdk as _Gdk, Gio as _Gio  # noqa: PLC0415
+        from gi.repository import GLib as _GLib, GObject as _GObject, Gtk as _Gtk  # noqa: PLC0415
+        from gi.repository import Pango as _Pango  # noqa: PLC0415
+    except ImportError as exc:
+        MISSING = (f"PyGObject/GTK typelib unavailable: {exc}",
+                   "PyGObject (Arch: python-gobject, Fedora: python3-gobject)",
+                   f"GTK >= {MINIMUM_GTK} (Arch: gtk4, Fedora: gtk4)",
+                   f"libadwaita >= {MINIMUM_ADWAITA} (Arch: libadwaita, Fedora: libadwaita)")
         return False
-
-    missing = []
-    try:
-        for namespace, version in NAMESPACES:
-            gi.require_version(namespace, version)
     except ValueError as exc:
-        # "Namespace Adw not available" and friends: the typelib is not installed
-        # or is older than the version requested above.
-        missing.append(str(exc))
-    if missing:
-        MISSING = tuple(missing) + (
-            f"libadwaita >= {MINIMUM_ADWAITA} (Arch: libadwaita, Fedora: libadwaita)",
-            f"GTK >= {MINIMUM_GTK} (Arch: gtk4, Fedora: gtk4)",
-        )
+        MISSING = (str(exc), f"GTK >= {MINIMUM_GTK} (Arch: gtk4, Fedora: gtk4)",
+                   f"libadwaita >= {MINIMUM_ADWAITA} (Arch: libadwaita, Fedora: libadwaita)")
         return False
 
-    from gi.repository import Adw as _Adw, Gdk as _Gdk, Gio as _Gio  # noqa: PLC0415
-    from gi.repository import GLib as _GLib, GObject as _GObject, Gtk as _Gtk  # noqa: PLC0415
-    from gi.repository import Pango as _Pango  # noqa: PLC0415
+    try:
+        gtk_version = (_Gtk.get_major_version(), _Gtk.get_minor_version(), _Gtk.get_micro_version())
+        adw_version = (_Adw.get_major_version(), _Adw.get_minor_version(), _Adw.get_micro_version())
+        gtk_floor = tuple(int(piece) for piece in MINIMUM_GTK.split("."))
+        adw_floor = tuple(int(piece) for piece in MINIMUM_ADWAITA.split("."))
+        if gtk_version < gtk_floor or adw_version < adw_floor:
+            MISSING = (f"Loaded GTK {gtk_version[0]}.{gtk_version[1]}.{gtk_version[2]} "
+                       f"and libadwaita {adw_version[0]}.{adw_version[1]}.{adw_version[2]}, "
+                       f"but need GTK >= {MINIMUM_GTK} and libadwaita >= {MINIMUM_ADWAITA}",)
+            return False
+    except (AttributeError, TypeError):
+        # Some minimal typelib stubs omit version getters. Namespace loading still proves
+        # that imports work; diagnostics will report the version as unknown.
+        pass
 
     Gtk, Gdk, Adw, Gio, GLib, GObject, Pango = _Gtk, _Gdk, _Adw, _Gio, _GLib, _GObject, _Pango
     AVAILABLE = True
@@ -122,7 +130,10 @@ def describe() -> str:
     invents a version is worse than one that admits a gap.
     """
     if not AVAILABLE:
-        return "GTK: unavailable (" + "; ".join(missing()[:1]) + ")"
+        issue = missing()[0] if missing() else "GTK 4/libadwaita typelibs unavailable"
+        return ("GTK: unavailable — " + issue + ". Install Arch packages "
+                "python-gobject gtk4 libadwaita adwaita-icon-theme; or Fedora packages "
+                "python3-gobject gtk4 libadwaita adwaita-icon-theme.")
     parts = []
     for label, module in (("GTK", Gtk), ("libadwaita", Adw)):
         try:

@@ -1,0 +1,121 @@
+# Copyright (C) 2026 Safari — GPL-3.0-or-later
+if set -q __iarch_safe_functions; and test "$__iarch_safe_functions" = 1
+    function mkcd --description 'Create a directory and enter it'
+        if test (count $argv) -ne 1
+            printf 'Usage: mkcd DIRECTORY\n' >&2
+            return 2
+        end
+        command mkdir -p -- $argv[1]; or return $status
+        cd -- $argv[1]
+    end
+    function bak --description 'Create a timestamped sibling backup'
+        if test (count $argv) -ne 1; or not test -f "$argv[1]"
+            printf 'Usage: bak FILE (existing regular file required)\n' >&2
+            return 2
+        end
+        set -l backup "$argv[1].bak."(date +%Y%m%d-%H%M%S)
+        if test -e "$backup"
+            printf 'bak: backup already exists: %s\n' "$backup" >&2
+            return 1
+        end
+        command cp -- "$argv[1]" "$backup"; or return $status
+        printf '%s\n' "$backup"
+    end
+    function up --description 'Move up a number of parent directories'
+        set -l levels 1
+        if test (count $argv) -gt 1
+            printf 'Usage: up [LEVELS]\n' >&2
+            return 2
+        else if test (count $argv) -eq 1
+            string match -rq '^[1-9][0-9]*$' -- "$argv[1]"; or return 2
+            test "$argv[1]" -le 1000; or begin
+                printf 'up: level must be between 1 and 1000\n' >&2
+                return 2
+            end
+            set levels "$argv[1]"
+        end
+        for i in (seq $levels)
+            cd ..; or return $status
+        end
+    end
+    function ports --description 'List listening sockets'
+        type -q ss; or begin
+            printf 'ports: install iproute2 to provide ss\n' >&2
+            return 127
+        end
+        command ss -tulpen
+    end
+    function psg --description 'Find processes by name'
+        if test (count $argv) -ne 1
+            printf 'Usage: psg PATTERN\n' >&2
+            return 2
+        end
+        command pgrep -af -- "$argv[1]"
+    end
+    function serve --description 'Serve the current directory on localhost only'
+        set -l port 8000
+        if test (count $argv) -gt 1
+            printf 'Usage: serve [PORT]\n' >&2
+            return 2
+        else if test (count $argv) -eq 1
+            string match -rq '^[0-9]{1,5}$' -- "$argv[1]"; or return 2
+            test "$argv[1]" -ge 1 -a "$argv[1]" -le 65535; or return 2
+            set port "$argv[1]"
+        end
+        command python3 -m http.server --bind 127.0.0.1 "$port"
+    end
+    function extract --description 'Safely unpack an archive into a new directory'
+        if test (count $argv) -ne 1
+            printf 'Usage: extract ARCHIVE (ZIP or tar)\n' >&2
+            return 2
+        end
+        type -q iarch-extract; or begin
+            printf 'extract: iarch-extract is not on PATH; relink iArch CLIs\n' >&2
+            return 127
+        end
+        command iarch-extract -- "$argv[1]"
+    end
+    function fselect --description 'Fuzzy-select a file into the current command line'
+        type -q fzf; or begin
+            printf 'fselect: fzf is not installed\n' >&2
+            return 127
+        end
+        set -l fzf_options --read0 --print0
+        if type -q bat
+            # fzf replaces {} with a shell-escaped selected path (upstream README).
+            set -a fzf_options --preview 'bat -n --color=always -- {}'
+        end
+        set -l selected (command find . -type f -print0 | command fzf $fzf_options | string split0)
+        test (count $selected) -eq 1; or return 1
+        commandline -t -- (string escape -- "$selected[1]")
+    end
+    function cdir --description 'Fuzzy-select and enter a directory'
+        type -q fzf; or begin
+            printf 'cdir: fzf is not installed\n' >&2
+            return 127
+        end
+        set -l selected (command find . -type d -print0 | command fzf --read0 --print0 | string split0)
+        test (count $selected) -eq 1; or return 1
+        cd -- "$selected[1]"
+    end
+    function colors --description 'Preview the active fish palette'
+        for role in normal command quote error param comment
+            set -l variable fish_color_$role
+            printf '%-8s ' "$role"
+            set_color $$variable; printf 'iArch color sample\n'; set_color normal
+        end
+    end
+    function fkill --description 'Select and confirm a process to terminate'
+        type -q fzf; or begin
+            printf 'fkill: fzf is not installed\n' >&2
+            return 127
+        end
+        set -l selected (command ps -eo pid=,comm= | command fzf --prompt='Kill process > '); or return 1
+        set -l pid (string split -m 1 ' ' -- (string trim -- "$selected"))[1]
+        string match -rq '^[1-9][0-9]*$' -- "$pid"; or return 2
+        command kill -0 "$pid"; or return 1
+        read -P "Terminate PID $pid? [y/N] " answer
+        test "$answer" = y -o "$answer" = Y; or return 1
+        command kill -- "$pid"
+    end
+end

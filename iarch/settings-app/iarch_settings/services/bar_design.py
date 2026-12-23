@@ -117,6 +117,120 @@ class BarDesignError(RuntimeError):
 # --------------------------------------------------------------------- the records
 
 
+def dock_preset_ids(root: Optional[Path] = None) -> Tuple[str, ...]:
+    """Names of the four data-backed dock presets."""
+    path = (root or paths.repo_root()) / "data/design/dock-presets.json"
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+        presets = record["presets"]
+        if record.get("version") != 1 or not isinstance(presets, dict):
+            raise ValueError("unsupported record")
+        return tuple(presets)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise BarDesignError(f"cannot read dock presets: {exc}") from exc
+
+
+_DOCK_UNDO: Dict[str, Any] = {}
+
+
+def check_dock_preset(name: str, root: Optional[Path] = None) -> List[str]:
+    """Validate every dock preset field against the pinned Noctalia contract."""
+    base = root or paths.repo_root()
+    path = base / "data/design/dock-presets.json"
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+        entry = record["presets"][name]
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        return [f"unknown or invalid dock preset {name!r}: {exc}"]
+    apply = entry.get("apply")
+    if not isinstance(apply, dict) or not apply:
+        return [f"dock preset {name!r} has no apply values"]
+    problems: List[str] = []
+    for key, value in apply.items():
+        config_path = f"dock.{key}"
+        problems.extend(noctalia.check_path(config_path, base))
+        problems.extend(noctalia.check_value(config_path, value, base))
+    return problems
+
+
+def apply_dock_preset(name: str, root: Optional[Path] = None, *,
+                      send: Optional[Any] = None, clock: Optional[Any] = None) -> runner.Outcome:
+    """Apply one validated dock preset atomically, with a ten-second rollback."""
+    problems = check_dock_preset(name, root)
+    if problems:
+        return runner.Outcome([runner.NOCTALIA_BIN, "msg", "config-set"], runner.FAILED,
+                              reason="; ".join(problems))
+    path = (root or paths.repo_root()) / "data/design/dock-presets.json"
+    entry = json.loads(path.read_text(encoding="utf-8"))["presets"][name]
+    values = dict(entry["apply"])
+    before: Dict[str, Any] = {}
+    for key in sorted(values):
+        previous, verdict = noctalia.config_get(f"dock.{key}", root)
+        before[key] = previous if verdict == runner.OK else _missing()
+    write = send or (lambda key, value: noctalia.config_set(f"dock.{key}", value, root))
+    written: List[str] = []
+    for key in sorted(values):
+        outcome = _as_outcome(write(key, values[key]), key)
+        if outcome.verdict != runner.OK:
+            for restore_key in reversed(written):
+                old = before[restore_key]
+                if not (isinstance(old, Mapping) and old.get("_missing")):
+                    _as_outcome(write(restore_key, old), restore_key)
+            return runner.Outcome(outcome.argv, runner.FAILED,
+                                  reason=f"dock.{key} was refused; earlier writes were rolled back")
+        written.append(key)
+    reloaded = noctalia.reload()
+    if reloaded.verdict != runner.OK:
+        restore_errors = []
+        for restore_key in reversed(written):
+            old = before[restore_key]
+            if isinstance(old, Mapping) and old.get("_missing"):
+                continue
+            outcome = _as_outcome(write(restore_key, old), restore_key)
+            if outcome.verdict != runner.OK:
+                restore_errors.append(restore_key)
+        noctalia.reload()
+        reason = "reload failed; dock preset was rolled back"
+        if restore_errors:
+            reason += "; rollback incomplete for " + ", ".join(restore_errors)
+        return runner.Outcome(reloaded.argv, runner.FAILED, reason=reason)
+    known = {key: val for key, val in before.items()
+             if not (isinstance(val, Mapping) and val.get("_missing"))}
+    if known:
+        _DOCK_UNDO.update({"before": before, "written": list(written),
+                           "at": (clock or time.monotonic)(), "root": root})
+    return runner.Outcome(reloaded.argv, reloaded.verdict,
+                          reason=reloaded.reason or f"Dock preset {name} applied")
+
+
+def dock_undo_available(clock: Optional[Any] = None) -> bool:
+    return bool(_DOCK_UNDO and (clock or time.monotonic)() - _DOCK_UNDO.get("at", 0) <= UNDO_SECONDS)
+
+
+def undo_dock_preset(root: Optional[Path] = None, *, send: Optional[Any] = None,
+                     clock: Optional[Any] = None) -> runner.Outcome:
+    """Restore the previous dock values inside the ten-second undo window."""
+    state = _DOCK_UNDO
+    if not state or (clock or time.monotonic)() - state["at"] > UNDO_SECONDS:
+        return runner.Outcome([runner.NOCTALIA_BIN, "msg", "config-set"], runner.FAILED,
+                              reason="dock undo is unavailable or expired")
+    root = state["root"] if root is None else root
+    write = send or (lambda key, value: noctalia.config_set(f"dock.{key}", value, root))
+    errors = []
+    for key in reversed(state["written"]):
+        old = state["before"][key]
+        if isinstance(old, Mapping) and old.get("_missing"):
+            continue
+        result = _as_outcome(write(key, old), key)
+        if result.verdict != runner.OK:
+            errors.append(f"dock.{key}: {result.reason or 'restore failed'}")
+    if errors:
+        return runner.Outcome([runner.NOCTALIA_BIN, "msg", "config-set"], runner.FAILED,
+                              reason="dock rollback incomplete: " + "; ".join(errors))
+    _DOCK_UNDO.clear()
+    return noctalia.reload()
+
+
 def presets_record(root: Optional[Path] = None) -> Dict[str, Any]:
     """``data/design/bar-presets.json``."""
     try:

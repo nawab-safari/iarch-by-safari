@@ -1,0 +1,11 @@
+# Copyright (C) 2026 Safari — GPL-3.0-or-later
+window_padding_width {{terminal.padding_px}}
+background_opacity {{terminal.opacity}}
+dynamic_background_opacity {{terminal.dynamic_opacity_value}}
+cursor_shape {{terminal.cursor_shape}}
+cursor_blink_interval {{terminal.cursor_blink_interval}}
+cursor_trail {{terminal.cursor_trail_ms}}
+inactive_text_alpha 0.75
+window_border_width 1pt
+active_border_color {{palette.accent}}
+inactive_border_color {{palette.outline}}

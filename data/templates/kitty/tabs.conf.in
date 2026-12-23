@@ -1,0 +1,11 @@
+# Copyright (C) 2026 Safari — GPL-3.0-or-later
+tab_bar_style {{terminal.tab_style}}
+tab_bar_edge {{terminal.tab_bar_edge_value}}
+tab_bar_min_tabs 2
+tab_title_template {{terminal.tab_title_template}}
+tab_activity_symbol •
+bell_on_tab yes
+active_tab_foreground {{palette.background}}
+active_tab_background {{palette.accent}}
+inactive_tab_foreground {{palette.text-muted}}
+inactive_tab_background {{palette.surface}}

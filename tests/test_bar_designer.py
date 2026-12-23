@@ -97,6 +97,13 @@ class TestThePresetRecord(unittest.TestCase):
 class TestEveryPresetIsOneTheShellWouldAccept(unittest.TestCase):
     """The three silent failures, each refused before a verb is sent."""
 
+    def test_four_dock_presets_match_pinned_shell_contract(self):
+        self.assertEqual(("compact", "balanced", "magnified", "workspace"),
+                         bar_design.dock_preset_ids())
+        for name in bar_design.dock_preset_ids():
+            with self.subTest(preset=name):
+                self.assertEqual([], bar_design.check_dock_preset(name))
+
     def test_no_preset_has_a_problem(self):
         for name in bar_design.preset_ids():
             with self.subTest(preset=name):
