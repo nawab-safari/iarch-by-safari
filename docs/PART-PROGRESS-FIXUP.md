@@ -21,4 +21,4 @@ This log tracks the requested Settings diagnostics and install-readiness sweep. 
 ## 4. Install/release gates
 - [x] Installer/package/runtime and Settings popup regression scan: package lists/tests, startup stderr, focused Settings UI/reader action regressions, and all six repository shell test scripts pass; GTK popup remains UNTESTED-LIVE.
 - [x] Run repository gates; update reports/tracker. Full Python discovery passed 3,791 tests with 151 skipped; generated-file, branding, schema, naming, icon, contrast, shell syntax, installer and `git diff --check` gates pass. ShellCheck was unavailable, so that CI gate remains an explicit limitation.
-- [ ] Push this branch, open PR, and record remote link/status in `docs/PART-REPORT-FIXUP.md` (local commit `f19ace8` exists).
+- [x] Pushed branch `arena/6f626271-iarch-by-safari` and opened PR [#16](https://github.com/nawab-safari/iarch-by-safari/pull/16); final report is `docs/PART-REPORT-FIXUP.md`.
