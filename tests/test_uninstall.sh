@@ -21,7 +21,7 @@ check_absent() {
     else printf 'FAIL - %s: unexpected %s\n' "$1" "$2" >&2; failures=$((failures + 1)); fi
 }
 check_grep() {
-    if printf '%s' "$3" | grep -qF -- "$2"; then printf 'ok   - %s\n' "$1"
+    if grep -qF -- "$2" <<< "$3"; then printf 'ok   - %s\n' "$1"
     else printf 'FAIL - %s: %q not in output\n' "$1" "$2" >&2; failures=$((failures + 1)); fi
 }
 

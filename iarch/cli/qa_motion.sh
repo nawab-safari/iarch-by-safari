@@ -179,7 +179,7 @@ if command -v hyprctl >/dev/null 2>&1 && [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} 
         fail "hyprctl configerrors reports: $(printf '%s' "$errors" | head -3 | tr '\n' ';')"
     fi
     live=$(hyprctl animations 2>/dev/null)
-    if printf '%s' "$live" | grep -q 'iarch-'; then
+    if grep -q 'iarch-' <<< "$live"; then
         pass "the compositor is animating with iArch's curves"
     else
         fail "the compositor reports no iarch- curve; it has not loaded the render"
