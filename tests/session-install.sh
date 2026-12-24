@@ -36,12 +36,12 @@ MOCK
 chmod +x "$tmp/bin/"*
 export PATH="$tmp/bin:$PATH"
 
-bash -n "$repo/legacy/install-v4-session.sh" "$repo/legacy/uninstall-v4-session.sh" "$repo/legacy/session/minimalinux-session"
-"$repo/legacy/install-v4-session.sh" --help >/dev/null
-if "$repo/legacy/install-v4-session.sh" --unknown >/dev/null 2>&1; then echo 'Unknown argument accepted' >&2; exit 1; fi
-printf 'n\n' | "$repo/legacy/install-v4-session.sh" --skip-packages >/dev/null
+bash -n "$repo/lib/installer-modes/legacy-v4.sh" "$repo/legacy/uninstall-v4-session.sh" "$repo/legacy/session/minimalinux-session"
+"$repo/lib/installer-modes/legacy-v4.sh" --help >/dev/null
+if "$repo/lib/installer-modes/legacy-v4.sh" --unknown >/dev/null 2>&1; then echo 'Unknown argument accepted' >&2; exit 1; fi
+printf 'n\n' | "$repo/lib/installer-modes/legacy-v4.sh" --skip-packages >/dev/null
 [[ ! -e "$HOME/.config/minimalinux" ]]
-printf 'y\n' | (cd / && "$repo/legacy/install-v4-session.sh" --skip-packages) >/dev/null
+printf 'y\n' | (cd / && "$repo/lib/installer-modes/legacy-v4.sh" --skip-packages) >/dev/null
 [[ $(cat "$HOME/.config/hypr/hyprland.conf") == 'original hypr' ]]
 [[ $(cat "$HOME/.config/noctalia/settings.json") == 'original noctalia' ]]
 [[ $(cat "$HOME/.config/gtk-3.0/settings.ini") == 'original gtk' ]]
@@ -80,7 +80,7 @@ bash "$MOCK_ROOT/usr/local/bin/minimalinux-session"
 grep -Fxq "$HOME/.config/minimalinux" "$MOCK_ROOT/launched"
 grep -Fxq "$HOME/.config/minimalinux/hypr/hyprland.conf" "$MOCK_ROOT/launched"
 printf 'custom config\n' > "$HOME/.config/minimalinux/custom"
-printf 'y\n' | "$repo/legacy/install-v4-session.sh" --skip-packages >/dev/null
+printf 'y\n' | "$repo/lib/installer-modes/legacy-v4.sh" --skip-packages >/dev/null
 backups=("$HOME"/.config/minimalinux.backup.*)
 [[ ${#backups[@]} == 1 && $(cat "${backups[0]}/custom") == 'custom config' ]]
 printf 'n\n' | "$repo/legacy/uninstall-v4-session.sh" >/dev/null

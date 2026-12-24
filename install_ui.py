@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (C) 2026 Safari — GPL-3.0-or-later
+# Copyright (C) 2026 Safari - GPL-3.0-or-later
 """The installer's front end: a curses wizard that collects choices and writes a plan.
 
 What this program is allowed to do is the whole design: it **reads** the preflight
@@ -46,6 +46,7 @@ import os
 from pathlib import Path
 import shlex
 import sys
+import textwrap
 
 ROOT = Path(__file__).resolve().parents[1]
 PLAN_VERSION = 1
@@ -122,7 +123,24 @@ GROUPS = (
 
 #: The values each group offers, by key, derived once from GROUPS -- used to refuse an
 #: answers file that names a package this installer does not know.
+THEME_CHOICES = (
+    ("ember", "Ember - warm copper and ember glow"),
+    ("gold-noir", "Gold Noir - dark surfaces with antique gold"),
+    ("violet-dusk", "Violet Dusk - quiet twilight violet"),
+    ("forest-mist", "Forest Mist - cool green and soft fog"),
+    ("mauve-eclipse", "Mauve Eclipse - muted mauve and charcoal"),
+    ("crimson-flow", "Crimson Flow - deep red with flowing highlights"),
+    ("midnight-glass", "Midnight Glass - dark translucent blue"),
+    ("frosted-light", "Frosted Light - bright, calm neutral"),
+    ("aurora", "Aurora - saturated northern lights"),
+    ("crimson-plasma", "Crimson Plasma - vivid red contrast"),
+    ("tokyo-night-glass", "Tokyo Night - cool neon city palette"),
+    ("mono-ice", "Mono Ice - restrained blue-grey monochrome"),
+)
+THEME_IDS = [value for value, _ in THEME_CHOICES]
 GROUP_VALUES = {key: [value for value, _ in items] for key, _, items in GROUPS}
+GROUP_VALUES["themes"] = THEME_IDS
+GROUP_VALUES["sessions"] = ["classic", "dynamic", "legacy"]
 
 #: An option whose answer decides itself. `nvidia` is the one this part removed from
 #: the questionnaire: the graphics row of the report either found an NVIDIA controller
@@ -143,6 +161,9 @@ def default_plan():
     return {
         "version": PLAN_VERSION,
         "preset": "recommended",
+        "session": "classic",
+        "sessions": ["classic"],
+        "engine": "classic",
         "browser": preset["browser"],
         "gaming": [],
         "players": list(preset["players"]),
@@ -154,6 +175,7 @@ def default_plan():
         "nvidia": False,
         "allow_derivative": False,
         "theme": "",
+        "themes": list(THEME_IDS),
         "made_by": "defaults",
         "warnings": [],
     }
@@ -174,6 +196,15 @@ def plan_from_answers(answers, report=None):
     if preset not in PRESETS:
         raise PlanError(f"preset: {preset!r} is not one of {', '.join(PRESETS)}")
     plan["preset"] = preset
+    for key, allowed in (("session", ("classic", "dynamic", "legacy", "all")),
+                         ("engine", ("classic", "dynamic"))):
+        if key in answers:
+            if str(answers[key]) not in allowed:
+                raise PlanError(f"{key}: {answers[key]!r} is not one of {', '.join(allowed)}")
+            plan[key] = str(answers[key])
+    if plan["engine"] == "dynamic" and plan["session"] == "classic":
+        plan["session"] = "dynamic"
+        plan["sessions"] = ["dynamic"]
     # Every preset, Custom included, starts from PRESETS[preset]: Custom's entry is the
     # empty one, so a checkbox screen showing the Recommended set would be a bug that
     # read as a design.
@@ -190,7 +221,7 @@ def plan_from_answers(answers, report=None):
                 raise PlanError(f"{key}: {answers[key]!r} is not one of "
                                 f"{', '.join(allowed)}")
             plan[key] = str(answers[key])
-    for key in ("gaming", "players"):
+    for key in ("gaming", "players", "themes", "sessions"):
         if key in answers:
             allowed = GROUP_VALUES[key]
             values = answers[key]
@@ -200,8 +231,12 @@ def plan_from_answers(answers, report=None):
             if unknown:
                 raise PlanError(f"{key}: {', '.join(unknown)} not on the list "
                                 f"({', '.join(allowed)})")
+            if key == "sessions" and not values:
+                raise PlanError("sessions: choose at least one session")
             plan[key] = list(values)
-    for key in ("optional_all", "printer", "bluetooth", "vlc_plugins", "allow_derivative"):
+            if key == "sessions":
+                plan["session"] = "all" if len(values) > 1 else str(values[0])
+    for key in ("optional_all",  "printer", "bluetooth", "vlc_plugins", "allow_derivative"):
         if key in answers:
             plan[key] = bool(answers[key])
     if "theme" in answers:
@@ -369,6 +404,15 @@ def summary_lines(plan, report=None, unicode_ok=True):
     mark = glyphs(unicode_ok)
     lines = [f"  Preset: {PRESETS[plan['preset']]['label']} -- {PRESETS[plan['preset']]['blurb']}",
              ""]
+    lines.append(f"  Session: {plan.get('session', 'classic')}    Login engine: {plan.get('engine', 'classic')}")
+    selected_themes = ', '.join(plan.get('themes') or []) or 'none'
+    lines.extend(textwrap.wrap(f"  Themes: {selected_themes}", width=78,
+                               subsequent_indent="    "))
+    free = (report or {}).get("root_free_bytes")
+    if isinstance(free, int):
+        lines.append(f"  Space: {free / (1024 ** 3):.1f} GiB available on the system disk")
+    lines.append("  Estimate: about 20-45 minutes, depending on package mirrors and downloads.")
+    lines.append("  Backups: replaced configs are timestamped under ~/.config or state.")
     says_yes = [
         ("Browser", plan.get("browser", "skip")),
         ("Players", ", ".join(plan.get("players") or []) or "none"),
@@ -581,12 +625,14 @@ def run_curses(rows, report, plan_path):
                 return {"preset": "preflight"}
 
         # 2c. the preset
-        options = [(PRESETS[key]["label"] + (" (default)" if key == "recommended" else ""),
-                    PRESETS[key]["blurb"]) for key in ("recommended", "minimal", "custom")]
-        chosen = _choose(stdscr, " Choose a preset ", options)
+        options = [("Recommended (default)", "Classic session, recommended extras, all themes"),
+                   ("Pick sessions and themes", "Choose one or more sessions and theme packs"),
+                   ("Custom", "Choose package groups, sessions, and themes")]
+        chosen = _choose(stdscr, " Choose your experience ", options)
         if chosen is None:
             return None
-        preset = ("recommended", "minimal", "custom")[chosen]
+        experience = ("recommended", "pick", "custom")[chosen]
+        preset = "custom" if experience == "custom" else "recommended"
         plan = default_plan()
         plan["preset"] = preset
         plan["made_by"] = "curses"
@@ -621,7 +667,33 @@ def run_curses(rows, report, plan_path):
             plan["audio"] = next(iter(result.get("audio", {"none"})), "none")
             plan["browser"] = next(iter(result.get("browser", {"skip"})), "skip")
 
-        # 4. summary and confirm
+        # Session selection appears on the pick/custom paths; Recommended remains
+        # the familiar Classic setup. Several session entries can coexist.
+        if experience in ("pick", "custom"):
+            session_group = (("sessions", "Sessions - select one or more",
+                              [("classic", "Classic - traditional Hyprland session"),
+                               ("dynamic", "Dynamic - Quickshell-based engine"),
+                               ("legacy", "Legacy v4 - separate compatibility session")]),)
+            session_result = _checkboxes(stdscr, " Choose sessions ", session_group,
+                                         {"sessions": {"classic"}})
+            if session_result is None:
+                return None
+            plan["sessions"] = sorted(session_result.get("sessions", ()))
+            if not plan["sessions"]:
+                plan["sessions"] = ["classic"]
+            plan["session"] = "all" if len(plan["sessions"]) > 1 else plan["sessions"][0]
+
+        # Themes are a separate screen; every shipped choice starts selected.
+        theme_group = (("themes", "Themes - selected by default; space toggles",
+                       list(THEME_CHOICES)),)
+        selected_themes = {"themes": set(THEME_IDS)}
+        theme_result = _checkboxes(stdscr, " Choose themes ", theme_group, selected_themes,
+                                   footer="space toggle   up/down move   Enter finish   q back")
+        if theme_result is None:
+            return None
+        plan["themes"] = sorted(theme_result.get("themes", ()))
+
+        # 5. summary and confirm
         if _choose(stdscr, " Summary and confirm ",
                    [("Install", "run the steps below"),
                     ("Back", "change the preset"),

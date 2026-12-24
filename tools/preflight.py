@@ -171,6 +171,16 @@ def collect(network=True):
     nvidia_smi = command('nvidia-smi', '--query-gpu=driver_version', '--format=csv,noheader') if nvidia else None
     pacman_exists = bool(shutil.which('pacman'))
     pacman_db = command('pacman', '-Qq', timeout=10) if pacman_exists else None
+    mirror_paths = ['/etc/pacman.d/mirrorlist', BLACKARCH_MIRRORLIST]
+    active_mirrors = [line.strip() for mirror_path in mirror_paths
+                      for line in read(mirror_path).splitlines()
+                      if line.lstrip().startswith('Server =')]
+    mirror_status = 'Configured' if active_mirrors else ('Not applicable' if not pacman_exists else 'No active Server entries')
+    keyring_dir = Path('/etc/pacman.d/gnupg')
+    keyring_status = ('Not applicable' if not pacman_exists else
+                      'Initialized' if keyring_dir.is_dir() and
+                      any((keyring_dir / name).exists() for name in ('pubring.gpg', 'pubring.kbx', 'trustdb.gpg'))
+                      else 'Not initialized')
     network_status = 'Not checked'
     if network:
         if shutil.which('curl'):
@@ -222,6 +232,10 @@ def collect(network=True):
         'hyprland_command': shutil.which('Hyprland') or 'Not found',
         'pacman': ('Local package database readable' if pacman_db is not None else 'Missing or local database query failed'),
         'pacman_lock': Path('/var/lib/pacman/db.lck').exists(),
+        'pacman_process_active': bool(command('pgrep', '-x', 'pacman') or command('pgrep', '-x', 'yay')),
+        'keyring_status': keyring_status,
+        'mirror_status': mirror_status,
+        'terminal': 'Interactive' if sys.stdin.isatty() else 'Non-interactive',
         'sudo': 'Available' if shutil.which('sudo') else 'Not found',
         'network': network_status,
     }
@@ -435,6 +449,14 @@ def findings(report, target='arch'):
                     "/var/lib/pacman/db.lck exists, so another package transaction is "
                     "running or one ended badly; every pacman call in this run would fail "
                     "against it, and deleting the lock is not this tool's decision"))
+    if target == 'arch' and applies == 'arch' and report.get('keyring_status') == 'Not initialized':
+        out.append(('WARN',
+                    "the pacman keyring does not look initialized; after reviewing the system state, "
+                    "initialize it with: sudo pacman-key --init && sudo pacman-key --populate archlinux"))
+    if target == 'arch' and applies == 'arch' and report.get('mirror_status') == 'No active Server entries':
+        out.append(('WARN',
+                    "the pacman mirror configuration has no active Server entries; edit /etc/pacman.d/mirrorlist "
+                    "or run your distribution's documented mirror refresh tool, then retry"))
     if target == 'arch' and applies == 'arch' and str(report.get('pacman', '')).startswith('Missing'):
         out.append(('BLOCKER',
                     "pacman is not installed, so there is no package manager for this "
