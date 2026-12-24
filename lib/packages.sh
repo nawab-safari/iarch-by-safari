@@ -286,9 +286,9 @@ packages_install_review() {
 }
 
 # packages_aur_install LABEL RUN_AS NAME... installs AUR targets through yay as
-# an unprivileged user. yay is handed --needed for the same reason pacman is,
-# and --answerclean/--answerdiff (yay(8):258, :264) so a package that has never
-# been built here cannot stall on a prompt nobody is reading.
+# an unprivileged user. yay is handed --needed for the same reason pacman is.
+# No --noconfirm is passed to yay: AUR PKGBUILDs and source review require the
+# user's explicit confirmation, including in unattended-looking runs.
 packages_aur_install() {
     local label=$1 run_as=$2
     shift 2
@@ -297,6 +297,5 @@ packages_aur_install() {
     if ((${#PACKAGES_MISSING[@]} == 0)); then
         return 0
     fi
-    sudo -u "$run_as" yay -S --noconfirm --needed \
-        --answerclean None --answerdiff None "${PACKAGES_MISSING[@]}"
+    sudo -u "$run_as" yay -S --needed "${PACKAGES_MISSING[@]}"
 }

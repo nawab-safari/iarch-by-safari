@@ -28,7 +28,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-INSTALLERS = {"install.sh": ROOT / "install.sh", "fedora_install.sh": ROOT / "fedora_install.sh"}
+INSTALLERS = {"install.sh": ROOT / "install.sh", "fedora_install.sh": ROOT / "lib/installer-modes/fedora.sh"}
 COMMON = ROOT / "lib" / "iarch-common.sh"
 LIBRARY = COMMON.read_text(encoding="utf-8")
 
