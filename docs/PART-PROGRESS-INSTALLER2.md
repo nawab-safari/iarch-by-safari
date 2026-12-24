@@ -9,7 +9,7 @@ Status: **IN PROGRESS — NOT RELEASE READY**. Items are only checked after thei
 - [ ] Ensure preflight is read-only, actionable, and safe around package-manager locks, keyrings, and mirrors. Unit/focused checks pass; fake lock-wait/fault matrix incomplete.
 - [ ] Use transactional changes, backups, managed blocks, manifests, and rollback; retain normal-user execution with targeted sudo. Existing shared helpers remain; end-to-end transaction and fault coverage incomplete.
 - [ ] Make optional-package failures explicit and nonfatal only where safe; keep AUR confirmation interactive (no `--noconfirm`). Shared AUR flags were corrected; comprehensive tests incomplete.
-- [ ] Build a tested single-file installer with integrity metadata. Builder smoke test passes; status propagation was fixed and retested.
+- [x] Build a tested single-file installer with integrity metadata. Builder smoke test passes; status propagation was fixed and retested. Covered by commit `4154ddc` and the `tests.test_installer_modes` builder smoke test.
 - [ ] Add fault-injection and mode/CLI tests; pass all focused and full test suites. Focused tests pass (112, one skipped). Full suite currently fails (3,792 run; 145 failures, 10 errors, 245 skipped); triage required.
 - [ ] Update user documentation and migration guidance. Installer flags page added; complete migration documentation remains.
 - [ ] Complete disposable live VM validation on Arch, BlackArch, and Fedora; record outcomes.
