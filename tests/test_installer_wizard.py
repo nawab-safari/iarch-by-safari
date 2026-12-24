@@ -553,6 +553,9 @@ class TheQuestionsAndTheReport(unittest.TestCase):
             'preflight_family() { printf \'arch\\n\'; }\n',
             'PLAN_LOADED=1; PLAN_PRESET=recommended; DEFAULT_INSTALL=1; CUSTOM_INSTALL=0\n',
             "PLAN_BROWSER=brave\n",
+            # This harness is about the real preflight/report behavior; command-line
+            # overlay is independently tested and has no plan file in this fixture.
+            'plan_apply_overrides() { return 0; }\n',
             'prompt_optional_packages() { :; }\n',
             extra,
             'fatal_step "Preflight" preflight_report\n' if fatal else

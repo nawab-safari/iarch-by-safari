@@ -27,6 +27,21 @@ IARCH_PRODUCT_TAGLINE=${IARCH_PRODUCT_TAGLINE:-Glass Hyprland desktop session fo
 # question is a typo answered at the worst possible moment.
 ASSUME_YES=0
 PREFLIGHT_ONLY=0
+SESSION_MODE=classic
+SESSION_EXPLICIT=0
+THEME_SELECTION=all
+THEMES_EXPLICIT=0
+DEFAULT_ENGINE=classic
+ENGINE_EXPLICIT=0
+INSTALL_PRESET=''
+DRY_RUN=0
+RESUME_MODE=0
+REPAIR_MODE=0
+UPDATE_MODE=0
+UNINSTALL_MODE=0
+DOCTOR_MODE=0
+DISTRO_OVERRIDE=''
+ORIGINAL_ARGS=("$@")
 #: --plain asks for the text questionnaire even on a terminal. It exists because the
 #: wizard is new and the old path still works: a person who wants the fourteen prompts
 #: can have them, and a bug in the wizard is not a machine nobody can install.
@@ -48,9 +63,22 @@ USE_YAY=0
 
 usage() {
     cat <<USAGE
-Usage: ./install.sh [--yes] [--plain] [--answers FILE] [--allow-derivative]
-                  [--yay] [--preflight-only] [--help]
+Usage: ./install.sh [--session classic|dynamic|legacy|all] [--themes all|none|LIST]
+                  [--engine classic|dynamic] [--preset recommended|minimal|custom]
+                  [--dry-run] [--resume] [--repair] [--update] [--uninstall] [--doctor]
+                  [--yes] [--plain] [--answers FILE] [--allow-derivative] [--yay]
+                  [--preflight-only] [--help]
 
+  --session MODE    Select classic, dynamic, legacy v4, or all session payloads.
+  --themes SELECT   Select all, none, or a comma-separated pack/preset ID list.
+  --engine ENGINE   Record the intended login engine: classic or dynamic.
+  --preset NAME     Choose recommended, minimal, or custom package scope.
+  --dry-run         Run read-only checks and print the proposed scope; change nothing.
+  --resume          Re-run the last saved plan; completed safe steps are idempotent.
+  --repair          Re-run the install transaction to repair missing managed files.
+  --update          Re-run the managed install using the current repository checkout.
+  --uninstall       Run the existing conservative config/manifest rollback path.
+  --doctor          Read-only system report; does not ask for sudo or make changes.
   --yes             Take the default each prompt advertises and ask nothing.
                     Prompts whose default is "no" still mean no: this is not
                     "answer yes to everything".
@@ -85,6 +113,25 @@ USAGE
 
 while [ $# -gt 0 ]; do
     case "$1" in
+        --session|--themes|--engine|--preset|--distro)
+            option=$1
+            if [ $# -lt 2 ]; then echo "ERROR: $option needs a value." >&2; exit 2; fi
+            value=$2
+            case "$option" in
+                --session) SESSION_MODE=$value; SESSION_EXPLICIT=1 ;;
+                --themes) THEME_SELECTION=$value; THEMES_EXPLICIT=1 ;;
+                --engine) DEFAULT_ENGINE=$value; ENGINE_EXPLICIT=1 ;;
+                --preset) INSTALL_PRESET=$value ;;
+                --distro) DISTRO_OVERRIDE=$value ;;
+            esac
+            shift 2
+            ;;
+        --dry-run) DRY_RUN=1; shift ;;
+        --resume) RESUME_MODE=1; shift ;;
+        --repair) REPAIR_MODE=1; shift ;;
+        --update) UPDATE_MODE=1; shift ;;
+        --uninstall) UNINSTALL_MODE=1; shift ;;
+        --doctor) DOCTOR_MODE=1; shift ;;
         --yes|-y)
             ASSUME_YES=1
             shift
@@ -125,6 +172,51 @@ while [ $# -gt 0 ]; do
     esac
 done
 
+case "$SESSION_MODE" in classic|dynamic|legacy|all) ;; *) echo "ERROR: --session must be classic, dynamic, legacy, or all." >&2; exit 2 ;; esac
+case "$THEME_SELECTION" in all|none) ;; *) [[ "$THEME_SELECTION" =~ ^[A-Za-z0-9._,-]+$ ]] || { echo "ERROR: invalid --themes list." >&2; exit 2; } ;; esac
+case "$DEFAULT_ENGINE" in classic|dynamic) ;; *) echo "ERROR: --engine must be classic or dynamic." >&2; exit 2 ;; esac
+if [ -n "$INSTALL_PRESET" ]; then
+    case "$INSTALL_PRESET" in recommended|minimal|custom) ;; *) echo "ERROR: --preset must be recommended, minimal, or custom." >&2; exit 2 ;; esac
+fi
+if [ "$ENGINE_EXPLICIT" -eq 1 ] && [ "$DEFAULT_ENGINE" = dynamic ] && [ "$SESSION_EXPLICIT" -eq 0 ]; then
+    SESSION_MODE=dynamic
+fi
+MODE_COUNT=$((DRY_RUN + RESUME_MODE + REPAIR_MODE + UPDATE_MODE + UNINSTALL_MODE + DOCTOR_MODE + PREFLIGHT_ONLY))
+if [ "$MODE_COUNT" -gt 1 ]; then echo "ERROR: choose only one of dry-run/resume/repair/update/uninstall/doctor/preflight-only." >&2; exit 2; fi
+
+# Read-only modes intentionally exit before elevation, plan writes, or mutation.
+installer_target() {
+    if [ -n "$DISTRO_OVERRIDE" ]; then printf '%s\n' "$DISTRO_OVERRIDE"; return; fi
+    if [ -r /etc/os-release ] && grep -qi '^ID=fedora$' /etc/os-release; then printf 'fedora\n'; else printf 'arch\n'; fi
+}
+if [ "$DOCTOR_MODE" -eq 1 ]; then
+    command -v python3 >/dev/null 2>&1 || { echo "Python 3 is needed for the read-only report." >&2; exit 30; }
+    target=$(installer_target)
+    python3 "$SCRIPT_DIR/tools/preflight.py" --json --target "$target"
+    exit 0
+fi
+if [ "$DRY_RUN" -eq 1 ]; then
+    command -v python3 >/dev/null 2>&1 || { echo "Python 3 is needed for the read-only report." >&2; exit 30; }
+    target=$(installer_target)
+    echo "Read-only plan: session=$SESSION_MODE themes=$THEME_SELECTION engine=$DEFAULT_ENGINE preset=${INSTALL_PRESET:-recommended}"
+    echo "No package, config, service, or login-manager changes will be made."
+    if python3 "$SCRIPT_DIR/tools/preflight.py" --status --target "$target"; then
+        exit 0
+    else
+        exit 30
+    fi
+fi
+if [ "$UNINSTALL_MODE" -eq 1 ]; then
+    export IARCH_ASSUME_YES=$ASSUME_YES
+    exec bash "$SCRIPT_DIR/lib/installer-modes/uninstall.sh"
+fi
+if [ "$(installer_target)" = fedora ]; then
+    fedora_args=()
+    [ "$ASSUME_YES" -eq 1 ] && fedora_args+=(--yes)
+    [ "$PREFLIGHT_ONLY" -eq 1 ] && fedora_args+=(--preflight-only)
+    exec bash "$SCRIPT_DIR/lib/installer-modes/fedora.sh" "${fedora_args[@]}"
+fi
+
 if [ -n "$ANSWERS_FILE" ] && [ "$ASSUME_YES" -eq 1 ]; then
     echo "ERROR: --answers and --yes answer the same questions; pass one of them." >&2
     exit 2
@@ -145,7 +237,7 @@ if [ "$PREFLIGHT_ONLY" -eq 1 ]; then
         echo "ERROR: tools/preflight.py is missing; this checkout is incomplete." >&2
         exit 2
     fi
-    python3 "$SCRIPT_DIR/tools/preflight.py"
+    python3 "$SCRIPT_DIR/tools/preflight.py" --target "$(installer_target)"
     exit $?
 fi
 
@@ -185,7 +277,7 @@ if [ "$(id -u)" -ne 0 ]; then
     else
         echo "This install changes system packages, services and the login manager, so it"
         echo "continues as root. Re-running: sudo $0 $*"
-        exec sudo -- bash "$0" "$@"
+        exec sudo -- bash "$0" "${ORIGINAL_ARGS[@]}"
     fi
 fi
 
@@ -394,7 +486,7 @@ prepare_yay() {
             step_fail "yay could not be cloned from the AUR; the run will use pacman"
             return 1
         fi
-        if ! (cd "$build_dir/yay" && sudo -u "$ACTUAL_USER" env HOME="$ACTUAL_USER_HOME" makepkg -si --noconfirm) >&2; then
+        if ! (cd "$build_dir/yay" && sudo -u "$ACTUAL_USER" env HOME="$ACTUAL_USER_HOME" makepkg -si) >&2; then
             rm -rf -- "$build_dir"
             step_fail "yay could not be built; the run will use pacman"
             return 1
@@ -503,7 +595,27 @@ PY
 # install from the same repositories this script asks for, with service names and a
 # greeter that are the same until they are not.
 preflight_gate() {
-    local blockers derivative
+    local blockers derivative lock_wait=0
+    if [ "$(report_field pacman_lock 2>/dev/null || printf false)" = true ]; then
+        if command -v pgrep >/dev/null 2>&1 && { pgrep -x pacman >/dev/null 2>&1 || pgrep -x yay >/dev/null 2>&1; }; then
+            echo "Another package operation is active. Waiting up to 20 minutes; its lock will not be removed."
+            while { pgrep -x pacman >/dev/null 2>&1 || pgrep -x yay >/dev/null 2>&1; } && [ "$lock_wait" -lt 1200 ]; do
+                sleep 2
+                lock_wait=$((lock_wait + 2))
+            done
+            if { pgrep -x pacman >/dev/null 2>&1 || pgrep -x yay >/dev/null 2>&1; }; then
+                echo "Package operation is still active. Wait for it to finish, then rerun ./install.sh --resume." >&2
+                return 1
+            fi
+            PREFLIGHT_JSON=''
+            preflight_collect >/dev/null || return 1
+        else
+            echo "The pacman database lock exists but no pacman/yay process is visible. Do not delete it automatically." >&2
+            echo "Check safely: ps -ef | grep -E '[p]acman|[y]ay'; sudo fuser /var/lib/pacman/db.lck" >&2
+            echo "Only after confirming no package transaction is active should an administrator investigate the lock file." >&2
+            return 1
+        fi
+    fi
     blockers=$(preflight_blockers) || return 0
     if [ -n "$blockers" ]; then
         echo ""
@@ -657,6 +769,8 @@ plan_validate() {
         *" $PLAN_BROWSER "*) ;;
         *) echo "ERROR: the plan at $path names browser '$PLAN_BROWSER', which this installer does not install." >&2; exit 2 ;;
     esac
+    case " $PLAN_SESSIONS " in *" $PLAN_SESSION "*) ;; *) echo "ERROR: invalid session in $path." >&2; exit 2 ;; esac
+    case " $PLAN_ENGINES " in *" $PLAN_ENGINE "*) ;; *) echo "ERROR: invalid login engine in $path." >&2; exit 2 ;; esac
     case " $PLAN_AUDIO_MODES " in
         *" $PLAN_AUDIO_MODE "*) ;;
         *) echo "ERROR: the plan at $path names audio mode '$PLAN_AUDIO_MODE', which this installer does not have." >&2; exit 2 ;;
@@ -671,6 +785,12 @@ plan_validate() {
         case " $PLAN_PLAYERS " in
             *" $name "*) ;;
             *) echo "ERROR: the plan at $path asks for '$name', which this installer does not install." >&2; exit 2 ;;
+        esac
+    done
+    for name in "${PLAN_THEMES_SELECTED[@]:-}"; do
+        case " $PLAN_THEMES " in
+            *" $name "*) ;;
+            *) echo "ERROR: the plan at $path asks for unknown theme '$name'." >&2; exit 2 ;;
         esac
     done
 }
@@ -701,11 +821,16 @@ def name(key, as_key=None):
     print(f"PLAN_{variable}={shlex.quote(str(plan.get(key, '')))}")
 name("preset")
 name("browser")
+print(f"PLAN_SESSION={shlex.quote(str(plan.get('session', 'classic')))}")
+print(f"PLAN_ENGINE={shlex.quote(str(plan.get('engine', 'classic')))}")
 # The plan calls it `audio`; the installer's variable is PLAN_AUDIO_MODE, because
 # AUDIO_MODE is the variable the questionnaire sets.
 name("audio", as_key="audio_mode")
-for key in ("gaming", "players"):
+for key in ("gaming", "players", "themes"):
     values = plan.get(key) or []
+    if key == "themes" and not values:
+        values = ["ember", "gold-noir", "violet-dusk", "forest-mist", "mauve-eclipse", "crimson-flow",
+                  "midnight-glass", "frosted-light", "aurora", "crimson-plasma", "tokyo-night-glass", "mono-ice"]
     if isinstance(values, str):
         values = values.split()
     print(f"PLAN_{key.upper()}_SELECTED=({' '.join(shlex.quote(str(v)) for v in values)})")
@@ -721,8 +846,19 @@ PY
     fi
     eval "$body"
     plan_validate "$path"
+    if [ "${SESSION_EXPLICIT:-0}" -eq 0 ]; then SESSION_MODE=$PLAN_SESSION; fi
+    if [ "${ENGINE_EXPLICIT:-0}" -eq 0 ]; then DEFAULT_ENGINE=$PLAN_ENGINE; fi
+    if [ "${THEMES_EXPLICIT:-0}" -eq 0 ]; then THEME_SELECTION=$(IFS=,; printf '%s' "${PLAN_THEMES_SELECTED[*]}"); fi
     PLAN_FILE=$path
     PLAN_LOADED=1
+}
+
+plan_apply_overrides() {
+    local path=$1
+    python3 "$REPO_DIR/lib/installer-modes/plan_overrides.py" "$path" \
+        "$SESSION_MODE" "$SESSION_EXPLICIT" "$THEME_SELECTION" "$THEMES_EXPLICIT" \
+        "$DEFAULT_ENGINE" "$ENGINE_EXPLICIT" || return 1
+    plan_read "$path"
 }
 
 # plan_is_default_output_only keeps the loudest promise the summary makes: a run with no
@@ -748,7 +884,19 @@ plan_write_for_run() {
         echo "ERROR: install_ui.py is missing; this checkout is incomplete." >&2
         exit 2
     fi
-    if [ -n "$ANSWERS_FILE" ]; then
+    if [ -n "${INSTALL_PRESET:-}" ] && [ -z "$ANSWERS_FILE" ]; then
+        local preset_answers
+        preset_answers="$(mktemp)" || { echo "ERROR: could not create a temporary answer file." >&2; exit 20; }
+        printf 'preset=%s\n' "$INSTALL_PRESET" > "$preset_answers"
+        if ! python3 "$tool" --answers "$preset_answers" --plan "$path" \
+                --report "$(preflight_collect)" >/dev/null; then
+            rm -f -- "$preset_answers"
+            echo "ERROR: preset could not be written as a plan." >&2
+            exit 2
+        fi
+        rm -f -- "$preset_answers"
+        reason="--preset $INSTALL_PRESET"
+    elif [ -n "$ANSWERS_FILE" ]; then
         reason="the answers file"
         if ! python3 "$tool" --answers "$ANSWERS_FILE" --plan "$path" \
                 --report "$(preflight_collect)" >/dev/null; then
@@ -763,6 +911,7 @@ plan_write_for_run() {
         fi
     fi
     plan_read "$path" || { echo "ERROR: the plan at $path could not be read back." >&2; exit 2; }
+    plan_apply_overrides "$path" || { echo "ERROR: command-line selections are not valid for this plan." >&2; exit 2; }
     chown "$ACTUAL_USER:$ACTUAL_USER" -- "$path" 2>/dev/null || true
     step_note "plan ($reason): preset $PLAN_PRESET, browser $PLAN_BROWSER"
 }
@@ -788,6 +937,7 @@ plan_run_wizard() {
     fi
     chown "$ACTUAL_USER:$ACTUAL_USER" -- "$path" 2>/dev/null || true
     plan_read "$path" || { step_fail "the plan the wizard wrote could not be read"; exit 2; }
+    plan_apply_overrides "$path" || { step_fail "command-line selections were not valid for the wizard plan"; exit 2; }
     step_note "plan (wizard, $PLAN_PROVENANCE): preset $PLAN_PRESET"
     if [ "$PLAN_PRESET" = "preflight" ]; then
         echo ""
@@ -803,6 +953,21 @@ plan_run_wizard() {
 # wizard, or the questions. It runs inside the Preflight step, after the checks and before
 # the first package step, so nothing is asked on a machine that cannot install.
 choose_how_to_answer() {
+    if [ "${RESUME_MODE:-0}" -eq 1 ] || [ "${REPAIR_MODE:-0}" -eq 1 ] || [ "${UPDATE_MODE:-0}" -eq 1 ]; then
+        local saved_plan
+        saved_plan="$(plan_path)"
+        if [ -f "$saved_plan" ]; then
+            plan_read "$saved_plan" || { echo "ERROR: saved plan is invalid; nothing was changed." >&2; return 1; }
+            plan_apply_overrides "$saved_plan" || { echo "ERROR: command-line selections are invalid for the saved plan." >&2; return 1; }
+            step_note "using saved plan from $saved_plan; managed steps are replayed safely"
+            return 0
+        fi
+        if [ "${RESUME_MODE:-0}" -eq 1 ]; then
+            echo "No saved install plan exists. Run ./install.sh once to create one." >&2
+            return 1
+        fi
+        step_note "no saved plan exists; continuing with the guided/default plan"
+    fi
     if [ -n "$ANSWERS_FILE" ] || [ "$ASSUME_YES" -eq 1 ]; then
         plan_write_for_run
         return 0
@@ -956,6 +1121,10 @@ PLAN_LOADED=0
 PLAN_PRESETS='recommended minimal custom preflight'
 PLAN_AUDIO_MODES='none easyeffects dolby'
 PLAN_BROWSERS='skip vivaldi brave zen firefox librewolf'
+PLAN_SESSIONS='classic dynamic legacy all'
+PLAN_ENGINES='classic dynamic'
+PLAN_SESSION=classic
+PLAN_ENGINE=classic
 PLAN_GAMING='steam mangohud protonplus wine winetricks protontricks lutris heroic-games-launcher-bin prismlauncher goverlay mangojuice'
 PLAN_PLAYERS='mpv vlc dragon haruna deadbeef rhythmbox elisa'
 PLAN_PRESET=''
@@ -963,6 +1132,8 @@ PLAN_BROWSER='skip'
 PLAN_AUDIO_MODE='none'
 PLAN_GAMING_SELECTED=()
 PLAN_PLAYERS_SELECTED=()
+PLAN_THEMES_SELECTED=()
+PLAN_THEMES='ember gold-noir violet-dusk forest-mist mauve-eclipse crimson-flow midnight-glass frosted-light aurora crimson-plasma tokyo-night-glass mono-ice'
 PLAN_OPTIONAL_ALL=0
 PLAN_PRINTER=0
 PLAN_BLUETOOTH=0
@@ -1584,10 +1755,15 @@ enable_colors() {
     readonly ALL_OFF BOLD BLUE GREEN RED YELLOW CYAN MAGENTA
 }
 
-if [[ -t 2 ]]; then
+if [[ -t 2 && ! ${NO_COLOR+x} && "${PLAIN_UI:-0}" -eq 0 ]]; then
     enable_colors
 else
     disable_colors
+fi
+if [ "${PLAIN_UI:-0}" -eq 0 ] && [ -z "${NO_COLOR:-}" ] && locale charmap 2>/dev/null | grep -qi 'UTF-8'; then
+    MARK_OK='✓' MARK_SKIP='–' MARK_FAIL='✗' MARK_NOTE='•'
+else
+    MARK_OK='+' MARK_SKIP='-' MARK_FAIL='!' MARK_NOTE='-'
 fi
 
 # --- Chaotic-AUR Functions ---
@@ -1663,46 +1839,71 @@ step_fail() {
 }
 
 step_note() {
-    printf '%s   •%s %s\n' "$BLUE" "$ALL_OFF" "$1" >&2
+    printf '%s   %s%s %s\n' "$BLUE" "${MARK_NOTE:-•}" "$ALL_OFF" "$1" >&2
 }
 
 #: Why each failed step failed, keyed by its title. `step_fail` writes one; the summary
 #: reads them so the reason survives as far as the person who has to act on it.
 declare -A STEP_FAILURE_REASONS=()
 
+save_step_checkpoint() {
+    [ -n "${ACTUAL_USER_HOME:-}" ] || return 0
+    local state="$ACTUAL_USER_HOME/.local/state/iarch/install-progress.json"
+    sudo -u "$ACTUAL_USER" env HOME="$ACTUAL_USER_HOME" python3 - "$state" "$STEP_NUMBER" "$STEP_TITLE" "$STEP_VERDICT" <<'PY' >/dev/null 2>&1 || true
+import json, os, sys, tempfile
+from pathlib import Path
+path = Path(sys.argv[1])
+path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+fd, name = tempfile.mkstemp(prefix=".install-progress-", dir=path.parent)
+with os.fdopen(fd, "w", encoding="utf-8") as stream:
+    json.dump({"version": 1, "last_step": int(sys.argv[2]), "title": sys.argv[3], "verdict": sys.argv[4]}, stream)
+    stream.write("\\n")
+    stream.flush()
+    os.fsync(stream.fileno())
+os.chmod(name, 0o600)
+os.replace(name, path)
+PY
+}
+
 finish_step() {
     case "$STEP_VERDICT" in
         ok)
             STEP_OK_COUNT=$((STEP_OK_COUNT + 1))
-            printf '%s   ✓%s done\n' "$GREEN" "$ALL_OFF" >&2
+            printf '%s   %s%s done\n' "$GREEN" "${MARK_OK:-✓}" "$ALL_OFF" >&2
             ;;
         skip)
             STEP_SKIP_COUNT=$((STEP_SKIP_COUNT + 1))
-            printf '%s   –%s skipped: %s\n' "$YELLOW" "$ALL_OFF" "$STEP_REASON" >&2
+            printf '%s   %s%s skipped: %s\n' "$YELLOW" "${MARK_SKIP:-–}" "$ALL_OFF" "$STEP_REASON" >&2
             ;;
         *)
             STEP_FAILED_STEPS+=("$STEP_TITLE")
             STEP_FAILURE_REASONS["$STEP_TITLE"]=$STEP_REASON
-            printf '%s   ✗%s failed: %s\n' "$RED" "$ALL_OFF" "$STEP_REASON" >&2
+            printf '%s   %s%s failed: %s\n' "$RED" "${MARK_FAIL:-✗}" "$ALL_OFF" "$STEP_REASON" >&2
             ;;
     esac
+    save_step_checkpoint
 }
 
 wizard_banner() {
-    local width=58 version rule line
+    local width=58 version rule line unicode=1
     version=$(cat "$REPO_DIR/VERSION" 2>/dev/null) || version='unknown'
+    if [ "${PLAIN_UI:-0}" -eq 1 ] || [ -n "${NO_COLOR:-}" ] || ! locale charmap 2>/dev/null | grep -qi 'UTF-8'; then unicode=0; fi
     printf -v rule '%*s' "$width" ''
-    rule=${rule// /─}
-    printf '\n%s  ╭%s╮%s\n' "$CYAN" "$rule" "$ALL_OFF" >&2
-    for line in "$IARCH_PRODUCT_NAME" \
-                "$IARCH_PRODUCT_TAGLINE" \
-                "installer v$version / $STEP_TOTAL steps / user $ACTUAL_USER"; do
-        # The format contributes one space before the padded field, so the field
-        # is width-1 wide: one plus (width - 1) is the width of the rule above.
-        printf '%s  │%s %-*s%s│%s\n' \
-            "$CYAN" "$BOLD" "$((width - 1))" "${line:0:width - 2}" "$ALL_OFF" "$ALL_OFF" >&2
-    done
-    printf '%s  ╰%s╯%s\n\n' "$CYAN" "$rule" "$ALL_OFF" >&2
+    if [ "$unicode" -eq 1 ]; then
+        rule=${rule// /─}
+        printf '\n%s  ╭%s╮%s\n' "$CYAN" "$rule" "$ALL_OFF" >&2
+        for line in "$IARCH_PRODUCT_NAME" "$IARCH_PRODUCT_TAGLINE" "installer v$version / $STEP_TOTAL steps / user $ACTUAL_USER"; do
+            printf '%s  │%s %-*s%s│%s\n' "$CYAN" "$BOLD" "$((width - 1))" "${line:0:width - 2}" "$ALL_OFF" "$ALL_OFF" >&2
+        done
+        printf '%s  ╰%s╯%s\n\n' "$CYAN" "$rule" "$ALL_OFF" >&2
+    else
+        rule=${rule// /-}
+        printf '\n  +%s+\n' "$rule" >&2
+        for line in "$IARCH_PRODUCT_NAME" "$IARCH_PRODUCT_TAGLINE" "installer v$version / $STEP_TOTAL steps / user $ACTUAL_USER"; do
+            printf '  | %-*s|\n' "$((width - 1))" "${line:0:width - 2}" >&2
+        done
+        printf '  +%s+\n\n' "$rule" >&2
+    fi
 }
 
 # next_command NAME prints the one command that retries a failed step, or nothing when
@@ -1737,10 +1938,10 @@ next_command() {
 
 wizard_summary() {
     printf '\n%s  the run, in numbers%s\n' "$BOLD" "$ALL_OFF" >&2
-    printf '   %s✓%s %d done   %s–%s %d skipped   %s✗%s %d failed\n' \
-        "$GREEN" "$ALL_OFF" "$STEP_OK_COUNT" \
-        "$YELLOW" "$ALL_OFF" "$STEP_SKIP_COUNT" \
-        "$RED" "$ALL_OFF" "${#STEP_FAILED_STEPS[@]}" >&2
+    printf '   %s%s%s %d done   %s%s%s %d skipped   %s%s%s %d failed\n' \
+        "$GREEN" "${MARK_OK:-✓}" "$ALL_OFF" "$STEP_OK_COUNT" \
+        "$YELLOW" "${MARK_SKIP:-–}" "$ALL_OFF" "$STEP_SKIP_COUNT" \
+        "$RED" "${MARK_FAIL:-✗}" "$ALL_OFF" "${#STEP_FAILED_STEPS[@]}" >&2
     if ((${#STEP_FAILED_STEPS[@]})); then
         local name
         printf '\n  %sThese steps did not finish:%s\n' "$RED" "$ALL_OFF" >&2
@@ -1748,7 +1949,7 @@ wizard_summary() {
         # reason, verbatim, because it was written by the thing that knows), what is
         # still safe, and the command that retries it. A list of names is not a summary.
         for name in "${STEP_FAILED_STEPS[@]}"; do
-            printf '\n  %s✗ %s%s\n' "$RED" "$name" "$ALL_OFF" >&2
+            printf '\n  %s%s %s%s\n' "$RED" "${MARK_FAIL:-✗}" "$name" "$ALL_OFF" >&2
             if [ -n "${STEP_FAILURE_REASONS[$name]:-}" ]; then
                 printf '      why: %s\n' "${STEP_FAILURE_REASONS[$name]}" >&2
             fi
@@ -2697,6 +2898,7 @@ preflight_report() {
     # finding asks, so a derivative is never silently accepted and never silently
     # refused.
     if ! preflight_gate; then
+        echo "This machine cannot take this install, and nothing has been changed. Re-run ./install.sh --preflight-only for the read-only report." >&2
         step_fail "these checks stopped the run, and the lines above say why nothing was changed"
         return 1
     fi
@@ -3053,6 +3255,8 @@ fatal_step() {
         echo ""
         echo "ERROR: $STEP_TITLE failed; stopping the installation." >&2
         wizard_summary
+        # Keep the standard shell failure code for compatibility with callers;
+        # machine-readable report status is provided by --doctor/--preflight-only.
         exit 1
     fi
     finish_step
@@ -3087,6 +3291,10 @@ prompt_reboot() {
 }
 
 install_dynamic_shell() {
+    if [ -n "${SESSION_MODE+x}" ] && [ "$SESSION_MODE" != dynamic ] && [ "$SESSION_MODE" != all ]; then
+        step_skip "Dynamic session was not selected"
+        return 0
+    fi
     # Arch extra carries quickshell 0.3.2 (checked 2026-11-09). This optional
     # step never enables or starts the unfinished engine, and never replaces a
     # user-owned configuration. A package failure must not break Classic.
@@ -3109,7 +3317,28 @@ install_dynamic_shell() {
 
 # Install only files absent from the user's font directory. Existing files are
 # never claimed in the uninstall manifest; failures do not enable the shell.
+select_default_engine() {
+    # Persist the requested login engine as the shell-switch record, with the existing
+    # atomic backup/restore policy. Dynamic is enabled only after its payload step.
+    local repo="$REPO_DIR" engine="$DEFAULT_ENGINE" home="$ACTUAL_USER_HOME" user="$ACTUAL_USER"
+    sudo -u "$user" env HOME="$home" PYTHONPATH="$repo" python3 - "$repo" "$engine" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
+from iarch.cli import engine_state
+engine = sys.argv[2]
+if engine == "dynamic":
+    engine_state.set_dynamic_engine_enabled(True)
+record = engine_state.engine_record()
+engine_state.write_engine_record(engine, record.get("engine"))
+print(f"default login engine recorded: {engine}")
+PY
+}
+
 install_dynamic_fonts() {
+    if [ -n "${SESSION_MODE+x}" ] && [ "$SESSION_MODE" != dynamic ] && [ "$SESSION_MODE" != all ]; then
+        step_skip "Dynamic session was not selected"
+        return 0
+    fi
     local tool="$REPO_DIR/iarch/cli/shell_fonts_install.py" paths path
     if ! paths="$(sudo -u "$ACTUAL_USER" env HOME="$ACTUAL_USER_HOME" python3 "$tool")"; then
         step_skip "bundled fonts could not be installed; shell-local fonts remain available"
@@ -3145,6 +3374,32 @@ deploy_dynamic_themes() {
         step_fail "tools/iarch_check.py is missing from this checkout"
         return 1
     fi
+    if [ "$THEME_SELECTION" != all ]; then
+        local selected_file
+        selected_file="$(mktemp)" || { step_fail "could not stage the selected theme list"; return 1; }
+        printf '%s\n' "$THEME_SELECTION" | tr ',' '\n' > "$selected_file"
+        if ! python3 - "$REPO_DIR" "$selected_file" <<'PYTHON'
+import sys
+from pathlib import Path
+root = Path(sys.argv[1])
+selected = {line.strip() for line in Path(sys.argv[2]).read_text().splitlines() if line.strip()}
+dynamic = {p.name for p in (root / "data/themes").iterdir()
+           if p.is_dir() and (p / "theme.json").is_file()}
+presets = {p.stem for p in (root / "data/design/presets").glob("*.json")}
+unknown = sorted(selected - dynamic - presets)
+if unknown:
+    print("unknown theme IDs: " + ", ".join(unknown), file=sys.stderr)
+    raise SystemExit(2)
+if selected:
+    print("selected theme IDs: " + ", ".join(sorted(selected)))
+else:
+    print("no optional themes selected")
+PYTHON
+        then
+            rm -f -- "$selected_file"; step_fail "the selected theme list contains an unknown ID"; return 1
+        fi
+        rm -f -- "$selected_file"
+    fi
     if ! sudo -u "$ACTUAL_USER" env HOME="$ACTUAL_USER_HOME" \
             python3 "$tool" --repo "$REPO_DIR" --quiet; then
         rejected=1
@@ -3160,6 +3415,15 @@ deploy_dynamic_themes() {
     step_note "choose one in a session with: iarch-theme list, then iarch-theme apply <id>"
 }
 
+skip_dynamic_themes() {
+    step_skip "not selected in the requested session/theme scope"
+}
+
+install_legacy_session_payload() {
+    sudo -u "$ACTUAL_USER" env HOME="$ACTUAL_USER_HOME" \\
+        bash "$SCRIPT_DIR/lib/installer-modes/legacy-v4.sh" --yes
+}
+
 # --- Main Installation Flow ---
 #
 # One numbered pass, in the order the machine needs it: repositories before
@@ -3169,6 +3433,9 @@ deploy_dynamic_themes() {
 # the ones that did not finish.
 
 wizard_banner
+if [ "$RESUME_MODE" -eq 1 ]; then echo "Resume requested: replaying the saved plan through idempotent managed steps."; fi
+if [ "$REPAIR_MODE" -eq 1 ]; then echo "Repair requested: rechecking and restoring managed files."; fi
+if [ "$UPDATE_MODE" -eq 1 ]; then echo "Update requested: applying this checkout's managed files."; fi
 
 # The questions are not here any more: they belong to the Preflight step, because a
 # machine that cannot take this install should answer none of them. The step below
@@ -3177,6 +3444,11 @@ wizard_banner
 # after it reads the plan those wrote, so it can report a complete plan rather than
 # discovering halfway through that it has nothing to install.
 fatal_step "Preflight"                   preflight_report
+if [ "$SESSION_MODE" = legacy ]; then
+    fatal_step "Legacy v4 session" install_legacy_session_payload
+    wizard_summary
+    exit $?
+fi
 run_step   "yay (package path)"           prepare_yay
 fatal_step "Chaotic-AUR repository"      setup_chaotic_aur
 run_step   "Conflicting packages"        remove_conflicting_packages
@@ -3200,12 +3472,21 @@ run_step   "File permissions"            set_permissions
 run_step   "Dolby PipeWire profile"      apply_dolby_pipewire_profile
 run_step   "Experimental shell"          install_dynamic_shell
 run_step   "Bundled shell fonts"         install_dynamic_fonts
+run_step   "Default login engine"         select_default_engine
 run_step   "Session commands on PATH"    install_repo_commands
 run_step   "Session PATH"                install_session_path
 run_step   "Menu entry"                  install_menu_entry
 run_step   "Wallpapers"                  deploy_wallpapers
-run_step   "Dynamic theme packs"         deploy_dynamic_themes
+if [ "$THEME_SELECTION" = none ]; then
+    run_step "Dynamic theme packs" skip_dynamic_themes
+else
+    run_step   "Dynamic theme packs"         deploy_dynamic_themes
+fi
 fatal_step "Login manager"               install_greeter
+if [ "$SESSION_MODE" = all ] && ! install_legacy_session_payload; then
+    echo "Legacy v4 session failed; review its install log. Re-run ./install.sh --resume after fixing the reported cause." >&2
+    exit 20
+fi
 
 echo ""
 echo "--------------------------------------------------------"
