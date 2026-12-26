@@ -11,6 +11,12 @@ path = Path(sys.argv[1])
 values = sys.argv[2:]
 (session, session_set, themes, themes_set, engine, engine_set) = values
 plan = json.loads(path.read_text(encoding="utf-8"))
+deprecated = {"browser", "gaming", "players", "optional_all", "printer", "audio",
+              "vlc_plugins", "flatpak_optional", "easyeffects", "dolby", "ddcutil"}
+if deprecated.intersection(plan):
+    print("Note: deprecated third-party software plan choices were ignored.", file=sys.stderr)
+    for key in deprecated:
+        plan.pop(key, None)
 if session_set == "1":
     if session not in {"classic", "dynamic", "legacy", "all"}:
         raise SystemExit("invalid session mode")

@@ -61,65 +61,13 @@ ROW_LABELS = ("system", "packages", "live", "graphics", "network", "space")
 #: toolkit, and a browser. `minimal` is the desktop and nothing that is not one of its
 #: dependencies. `custom` is the menus.
 PRESETS = {
-    "recommended": {
-        "label": "Recommended",
-        "blurb": "the session, a browser, the six optional apps",
-        "browser": "brave",
-        "optional_all": True,
-        "gaming": [],
-        "printer": False,
-        "bluetooth": False,
-        "audio": "easyeffects",
-        "players": ["mpv"],
-    },
-    "minimal": {
-        "label": "Minimal",
-        "blurb": "the session and its dependencies only",
-        "browser": "skip",
-        "optional_all": False,
-        "gaming": [],
-        "printer": False,
-        "bluetooth": False,
-        "audio": "none",
-        "players": [],
-    },
-    "custom": {
-        "label": "Custom",
-        "blurb": "choose every group yourself",
-        "browser": "skip",
-        "optional_all": False,
-        "gaming": [],
-        "printer": False,
-        "bluetooth": False,
-        "audio": "none",
-        "players": [],
-    },
+    "recommended": {"label": "Recommended", "blurb": "Classic session, default theme set"},
+    "minimal": {"label": "Choose sessions and themes", "blurb": "Select session engines and theme packs"},
+    "custom": {"label": "Custom", "blurb": "Choose sessions and themes yourself"},
 }
 
-#: The groups the Custom screen offers, in the order they appear. Each entry is
-#: (key, heading, [(value, label)]). The values are exactly the names `install.sh`
-#: already knows, so the plan cannot introduce a package this repository has never
-#: installed.
-GROUPS = (
-    ("gaming", "Gaming packages",
-     [("steam", "steam"), ("mangohud", "mangohud"), ("protonplus", "protonplus"),
-      ("wine", "wine"), ("winetricks", "winetricks"), ("protontricks", "protontricks"),
-      ("lutris", "lutris"), ("heroic-games-launcher-bin", "heroic"),
-      ("prismlauncher", "prismlauncher"), ("goverlay", "goverlay"),
-      ("mangojuice", "mangojuice")]),
-    ("players", "Audio/video players",
-     [("mpv", "mpv"), ("vlc", "vlc"), ("dragon", "dragon"), ("haruna", "haruna"),
-      ("deadbeef", "deadbeef"), ("rhythmbox", "rhythmbox"), ("elisa", "elisa")]),
-    ("extras", "Extras",
-     [("printer", "printer support"), ("bluetooth", "Bluetooth"),
-      ("optional_all", "all six optional apps"), ("vlc_plugins", "vlc-plugins-all")]),
-    ("audio", "Audio",
-     [("none", "skip EasyEffects and Dolby"), ("easyeffects", "EasyEffects"),
-      ("dolby", "Dolby Atmos")]),
-    ("browser", "Browser",
-     [("skip", "skip"), ("brave", "Brave"), ("firefox", "Firefox"),
-      ("vivaldi", "Vivaldi"), ("zen", "Zen Browser"), ("librewolf", "LibreWolf")]),
-)
+GROUPS = (("sessions", "Sessions", [("classic", "Classic"), ("dynamic", "Dynamic"),
+                                      ("legacy", "Legacy")]),)
 
 #: The values each group offers, by key, derived once from GROUPS -- used to refuse an
 #: answers file that names a package this installer does not know.
@@ -155,41 +103,24 @@ class PlanError(Exception):
 # --- the plan ---------------------------------------------------------------
 
 
+DEPRECATED_PLAN_KEYS = {"browser", "gaming", "players", "optional_all", "printer",
+                       "audio", "vlc_plugins", "flatpak_optional", "easyeffects",
+                       "dolby", "ddcutil"}
+
+
 def default_plan():
-    """The plan a non-interactive run with no answers writes: every default, no choices."""
-    preset = PRESETS["recommended"]
-    return {
-        "version": PLAN_VERSION,
-        "preset": "recommended",
-        "session": "classic",
-        "sessions": ["classic"],
-        "engine": "classic",
-        "browser": preset["browser"],
-        "gaming": [],
-        "players": list(preset["players"]),
-        "optional_all": bool(preset["optional_all"]),
-        "printer": False,
-        "bluetooth": False,
-        "audio": preset["audio"],
-        "vlc_plugins": False,
-        "nvidia": False,
-        "allow_derivative": False,
-        "theme": "",
-        "themes": list(THEME_IDS),
-        "made_by": "defaults",
-        "warnings": [],
-    }
+    return {"version": PLAN_VERSION, "preset": "recommended", "session": "classic",
+            "sessions": ["classic"], "engine": "classic", "bluetooth": False,
+            "allow_derivative": False, "theme": "", "themes": list(THEME_IDS),
+            "made_by": "defaults", "warnings": []}
 
 
 def plan_from_answers(answers, report=None):
-    """Turn a dict of answers into a plan, refusing an answer nothing can carry out.
-
-    The answers file is the one input this program takes from outside a terminal, so it
-    is validated rather than trusted: a preset that does not exist, a browser that is not
-    on the list, or an `nvidia` answer that contradicts the PCI bus is a `PlanError` with
-    the exact key in it. `--yes` on `install.sh` uses this path through the same function
-    a file does, so an unattended run and a scripted one cannot disagree.
-    """
+    answers = dict(answers)
+    retired = DEPRECATED_PLAN_KEYS.intersection(answers)
+    if retired:
+        print("Note: deprecated third-party software answers were ignored.", file=sys.stderr)
+        for key in retired: answers.pop(key, None)
     plan = default_plan()
     plan["made_by"] = "answers"
     preset = str(answers.get("preset", "recommended")).lower()
@@ -199,59 +130,28 @@ def plan_from_answers(answers, report=None):
     for key, allowed in (("session", ("classic", "dynamic", "legacy", "all")),
                          ("engine", ("classic", "dynamic"))):
         if key in answers:
-            if str(answers[key]) not in allowed:
-                raise PlanError(f"{key}: {answers[key]!r} is not one of {', '.join(allowed)}")
-            plan[key] = str(answers[key])
-    if plan["engine"] == "dynamic" and plan["session"] == "classic":
-        plan["session"] = "dynamic"
-        plan["sessions"] = ["dynamic"]
-    # Every preset, Custom included, starts from PRESETS[preset]: Custom's entry is the
-    # empty one, so a checkbox screen showing the Recommended set would be a bug that
-    # read as a design.
-    chosen = PRESETS[preset]
-    plan.update({key: chosen[key] for key in ("browser", "gaming", "players",
-                                              "optional_all", "printer", "bluetooth",
-                                              "audio")})
-    plan["gaming"] = list(plan["gaming"])
-    plan["players"] = list(plan["players"])
-    for key in ("browser", "audio"):
-        if key in answers:
-            allowed = GROUP_VALUES[key]
-            if str(answers[key]) not in allowed:
-                raise PlanError(f"{key}: {answers[key]!r} is not one of "
-                                f"{', '.join(allowed)}")
-            plan[key] = str(answers[key])
-    for key in ("gaming", "players", "themes", "sessions"):
-        if key in answers:
-            allowed = GROUP_VALUES[key]
-            values = answers[key]
-            if isinstance(values, str):
-                values = [item for item in values.replace(",", " ").split() if item]
-            unknown = [value for value in values if value not in allowed]
-            if unknown:
-                raise PlanError(f"{key}: {', '.join(unknown)} not on the list "
-                                f"({', '.join(allowed)})")
-            if key == "sessions" and not values:
-                raise PlanError("sessions: choose at least one session")
-            plan[key] = list(values)
-            if key == "sessions":
-                plan["session"] = "all" if len(values) > 1 else str(values[0])
-    for key in ("optional_all",  "printer", "bluetooth", "vlc_plugins", "allow_derivative"):
-        if key in answers:
-            plan[key] = bool(answers[key])
-    if "theme" in answers:
-        plan["theme"] = str(answers["theme"])
-    if "nvidia" in answers:
-        wanted = bool(answers["nvidia"])
-        detected = bool((report or {}).get("nvidia"))
-        if wanted and report and not detected:
-            raise PlanError(
-                "nvidia: the report found no NVIDIA controller on the PCI bus, so an "
-                "NVIDIA answer of yes would enable flags for hardware that is not there. "
-                "Leave it out and the report's answer is used.")
-        plan["nvidia"] = wanted or detected
-    elif report:
-        plan["nvidia"] = bool(report.get("nvidia"))
+            value = str(answers[key])
+            if value not in allowed: raise PlanError(f"{key}: {value!r} is not one of {', '.join(allowed)}")
+            plan[key] = value
+    if "sessions" in answers:
+        values = answers["sessions"]
+        if isinstance(values, str): values = values.replace(",", " ").split()
+        unknown = sorted(set(values) - {"classic", "dynamic", "legacy"})
+        if unknown: raise PlanError("sessions: unknown selection " + ", ".join(unknown))
+        if not values: raise PlanError("sessions: choose at least one session")
+        plan["sessions"] = sorted(set(values))
+        plan["session"] = plan["sessions"][0] if len(plan["sessions"]) == 1 else "all"
+    if "themes" in answers:
+        values = answers["themes"]
+        if isinstance(values, str): values = values.replace(",", " ").split()
+        unknown = sorted(set(values) - set(THEME_IDS))
+        if unknown: raise PlanError("themes: unknown selection " + ", ".join(unknown))
+        plan["themes"] = sorted(set(values))
+    if "theme" in answers: plan["theme"] = str(answers["theme"])
+    if "bluetooth" in answers and (report or {}).get("bluetooth"):
+        plan["bluetooth"] = bool(answers["bluetooth"])
+    if "allow_derivative" in answers: plan["allow_derivative"] = bool(answers["allow_derivative"])
+    if report: plan["nvidia"] = bool(report.get("nvidia"))
     return plan
 
 
@@ -259,17 +159,8 @@ def plan_warnings(plan, report=None):
     """The lines the Summary screen shows under "what this does not do"."""
     report = report or {}
     out = []
-    if not plan.get("gaming"):
-        out.append("No gaming packages: Steam, Wine and the launchers are not installed.")
-    if not plan.get("printer"):
-        out.append("No printer support: CUPS and the print drivers are not installed.")
-    if plan.get("audio") == "none":
-        out.append("No audio effects: EasyEffects and its plugins are not installed.")
-    if plan.get("browser") == "skip":
-        out.append("No browser: none is installed, and one you already have stays.")
     if report.get("nvidia"):
-        out.append("NVIDIA flags are written because the report found an NVIDIA "
-                   "controller; no driver is installed or changed.")
+        out.append("NVIDIA flags are written because the report found NVIDIA hardware; no driver is installed or changed.")
     return out
 
 
@@ -296,33 +187,29 @@ def read_plan(path):
 
 
 def parse_answers(text):
-    """`key=value` lines, or JSON. Blank lines and `#` comments are allowed."""
+    """Parse key=value or JSON answers; retire old third-party app selections."""
     stripped = text.strip()
-    if not stripped:
-        return {}
+    if not stripped: return {}
     if stripped.startswith("{"):
-        try:
-            return json.loads(stripped)
-        except ValueError as exc:
-            raise PlanError(f"the answers file is JSON but could not be read: {exc}") from None
-    answers = {}
-    for number, line in enumerate(stripped.splitlines(), 1):
-        line = line.split("#", 1)[0].strip()
-        if not line:
-            continue
-        key, sep, value = line.partition("=")
-        if not sep:
-            raise PlanError(f"answers line {number} is not key=value: {line!r}")
-        key = key.strip()
-        value = value.strip()
-        if key in ("gaming", "players"):
-            answers[key] = shlex.split(value) if value else []
-        elif value.lower() in ("yes", "true", "on", "1"):
-            answers[key] = True
-        elif value.lower() in ("no", "false", "off", "0"):
-            answers[key] = False
-        else:
-            answers[key] = value
+        try: answers = json.loads(stripped)
+        except ValueError as exc: raise PlanError(f"the answers file is JSON but could not be read: {exc}") from None
+    else:
+        answers = {}
+        for number, line in enumerate(stripped.splitlines(), 1):
+            line = line.split("#", 1)[0].strip()
+            if not line: continue
+            key, sep, value = line.partition("=")
+            if not sep: raise PlanError(f"answers line {number} is not key=value: {line!r}")
+            key, value = key.strip(), value.strip()
+            if value.lower() in ("yes", "true", "on", "1"): answers[key] = True
+            elif value.lower() in ("no", "false", "off", "0"): answers[key] = False
+            elif key in ("sessions", "themes"): answers[key] = shlex.split(value) if value else []
+            else: answers[key] = value
+    if not isinstance(answers, dict): raise PlanError("answers JSON must contain an object")
+    retired = DEPRECATED_PLAN_KEYS.intersection(answers)
+    if retired:
+        print("Note: deprecated third-party software answers were ignored.", file=sys.stderr)
+        for key in retired: answers.pop(key, None)
     return answers
 
 
@@ -378,7 +265,7 @@ def colours(stream=None):
     stream = stream or sys.stdout
     if os.environ.get("NO_COLOR") or not getattr(stream, "isatty", lambda: False)():
         return "", "", "", ""
-    return "\033[32m", "\033[33m", "\033[31m", "\033[0m"
+    return "", "", "", ""
 
 
 def status_lines(rows, unicode_ok=True):
@@ -413,20 +300,9 @@ def summary_lines(plan, report=None, unicode_ok=True):
         lines.append(f"  Space: {free / (1024 ** 3):.1f} GiB available on the system disk")
     lines.append("  Estimate: about 20-45 minutes, depending on package mirrors and downloads.")
     lines.append("  Backups: replaced configs are timestamped under ~/.config or state.")
-    says_yes = [
-        ("Browser", plan.get("browser", "skip")),
-        ("Players", ", ".join(plan.get("players") or []) or "none"),
-        ("Gaming", ", ".join(plan.get("gaming") or []) or "none"),
-        ("Optional apps", "all six" if plan.get("optional_all") else "none"),
-        ("Printer support", "yes" if plan.get("printer") else "no"),
-        ("Bluetooth", "yes" if plan.get("bluetooth") else "no"),
-        ("Audio", {"none": "no effects", "easyeffects": "EasyEffects",
-                   "dolby": "Dolby Atmos"}.get(plan.get("audio"), plan.get("audio"))),
-        ("NVIDIA flags", "yes, detected" if plan.get("nvidia") else "no"),
-        ("Arch derivative", "allowed" if plan.get("allow_derivative") else "ask first"),
-    ]
-    for label, value in says_yes:
-        lines.append(f"  {label:<18} {value}")
+    lines.append(f"  Bluetooth: {'enabled' if plan.get('bluetooth') else 'unchanged'}")
+    lines.append(f"  NVIDIA: {'hardware-specific flags only' if plan.get('nvidia') else 'unchanged'}")
+    lines.append("  Existing third-party applications and repositories are not changed.")
     warnings = plan_warnings(plan, report)
     if warnings:
         lines += ["", "  What this will not do:"]
@@ -471,18 +347,73 @@ def done_lines(manifest_path, state_path, plan, backups=(), unicode_ok=True):
 
 
 def _screen(stdscr, marks, title, lines, footer):
-    """Draw a titled screen with a footer, clipped to the terminal and never wrapped."""
+    """Draw a responsive framed card. All emphasis is a curses attribute, never ANSI."""
+    import locale
     stdscr.erase()
     height, width = stdscr.getmaxyx()
-    head = f" {title} "
-    stdscr.addnstr(0, 0, head.ljust(width - 1), width - 1, curses.A_REVERSE)
-    row = 2
-    for line in lines:
-        if row >= height - 2:
-            break
-        stdscr.addnstr(row, 0, line, width - 1)
-        row += 1
-    stdscr.addnstr(height - 1, 0, footer.ljust(width - 1), width - 1, curses.A_REVERSE)
+    try:
+        unicode_ok = "utf" in (locale.getpreferredencoding(False) or "").lower()
+    except (locale.Error, TypeError):
+        unicode_ok = False
+    frame = ("┌", "─", "┐", "│", "└", "┘") if unicode_ok else ("+", "-", "+", "|", "+", "+")
+    if height < 20 or width < 60:
+        message = "Please enlarge the window to at least 60 columns by 20 rows."
+        stdscr.addnstr(max(0, height // 2), 1, message[:max(0, width - 2)], max(0, width - 2), curses.A_BOLD)
+        stdscr.refresh()
+        return
+    card_width = min(72, width - 4)
+    left = max(0, (width - card_width) // 2)
+    y = max(0, (height - min(height - 2, len(lines) + 6)) // 2)
+    name = title.strip()
+    step, page = (1, "Welcome")
+    for n, label in ((2, "Choose your setup"), (3, "Sessions and themes"), (4, "Summary and confirm"), (5, "Progress")):
+        if label.lower() in name.lower(): step, page = n, label
+    if "setup" in name.lower() or "experience" in name.lower(): step, page = 2, "Choose your setup"
+    if "theme" in name.lower() or "session" in name.lower(): step, page = 3, "Sessions and themes"
+    if "summary" in name.lower(): step, page = 4, "Summary and confirm"
+    if "install" in name.lower() or "done" in name.lower(): step, page = 5, "Progress"
+    title_text = f"iArch by Safari{' ' * max(1, card_width - len(name) - 25)}Step {step} of 5 - {page}"
+    try:
+        color = not os.environ.get("NO_COLOR") and curses.has_colors()
+    except curses.error:
+        color = False
+    if color:
+        try:
+            curses.start_color()
+            curses.use_default_colors()
+            limit = 256 if getattr(curses, "COLORS", 0) >= 256 else 8
+            curses.init_pair(1, 39 if limit == 256 else curses.COLOR_CYAN, -1)
+            curses.init_pair(2, curses.COLOR_GREEN, -1)
+            curses.init_pair(3, curses.COLOR_YELLOW, -1)
+            curses.init_pair(4, curses.COLOR_RED, -1)
+        except curses.error:
+            color = False
+    accent = curses.color_pair(1) if color else curses.A_BOLD
+    dim = curses.A_DIM if hasattr(curses, "A_DIM") else 0
+    top = frame[0] + frame[1] * (card_width - 2) + frame[2]
+    bottom = frame[4] + frame[1] * (card_width - 2) + frame[5]
+    def put(row, text, attr=0):
+        text = text[:card_width - 2]
+        stdscr.addnstr(row, left, frame[3], 1, attr)
+        stdscr.addnstr(row, left + 1, text.ljust(card_width - 2), card_width - 2, attr)
+        stdscr.addnstr(row, left + card_width - 1, frame[3], 1, attr)
+    stdscr.addnstr(y, left, top[:card_width], card_width, accent)
+    put(y + 1, title_text, accent)
+    stdscr.addnstr(y + 2, left, frame[3] + frame[1] * (card_width - 2) + frame[3], card_width)
+    max_content = min(height - y - 5, len(lines))
+    for i, line in enumerate(lines[:max_content]):
+        attr = 0
+        if line.lstrip().startswith((">", "*", "[x]")): attr = curses.A_REVERSE
+        elif "[ok]" in line or "✓" in line: attr = curses.color_pair(2) if color else curses.A_BOLD
+        elif "warning" in line.lower() or "note" in line.lower(): attr = curses.color_pair(3) if color else curses.A_BOLD
+        elif "problem" in line.lower() or "error" in line.lower(): attr = curses.color_pair(4) if color else curses.A_BOLD
+        put(y + 3 + i, line, attr)
+    divider_y = y + 3 + max_content
+    if divider_y < height - 1:
+        stdscr.addnstr(divider_y, left, frame[3] + frame[1] * (card_width - 2) + frame[3], card_width)
+        put(divider_y + 1, footer, dim)
+    if divider_y + 2 < height:
+        stdscr.addnstr(divider_y + 2, left, bottom, card_width)
     stdscr.refresh()
 
 
@@ -638,60 +569,25 @@ def run_curses(rows, report, plan_path):
         plan["made_by"] = "curses"
         plan["allow_derivative"] = allow_derivative
         plan["nvidia"] = bool(report.get("nvidia"))
-        plan.update({key: PRESETS[preset][key] for key in
-                     ("browser", "gaming", "players", "optional_all", "printer",
-                      "bluetooth", "audio")})
-        plan["gaming"] = list(plan["gaming"])
-        plan["players"] = list(plan["players"])
+        plan["nvidia"] = bool(report.get("nvidia"))
+        plan["bluetooth"] = False
 
-        # 3. custom only: the menus
-        selected = {key: set(plan.get(key) or []) if isinstance(plan.get(key), list)
-                    else {plan.get(key)} for key in ("gaming", "players")}
-        selected["extras"] = {name for name, on in (("printer", plan["printer"]),
-                                                    ("bluetooth", plan["bluetooth"]),
-                                                    ("optional_all", plan["optional_all"]),
-                                                    ("vlc_plugins", plan["vlc_plugins"])) if on}
-        selected["audio"] = {plan["audio"]}
-        selected["browser"] = {plan["browser"]}
-        if preset == "custom":
-            result = _checkboxes(stdscr, " Custom: space toggles ", GROUPS, selected)
-            if result is None:
-                return None
-            plan["gaming"] = sorted(value for value in result.get("gaming", ()))
-            plan["players"] = sorted(value for value in result.get("players", ()))
-            extras = result.get("extras", set())
-            plan["printer"] = "printer" in extras
-            plan["bluetooth"] = "bluetooth" in extras
-            plan["optional_all"] = "optional_all" in extras
-            plan["vlc_plugins"] = "vlc_plugins" in extras
-            plan["audio"] = next(iter(result.get("audio", {"none"})), "none")
-            plan["browser"] = next(iter(result.get("browser", {"skip"})), "skip")
-
-        # Session selection appears on the pick/custom paths; Recommended remains
-        # the familiar Classic setup. Several session entries can coexist.
-        if experience in ("pick", "custom"):
-            session_group = (("sessions", "Sessions - select one or more",
-                              [("classic", "Classic - traditional Hyprland session"),
-                               ("dynamic", "Dynamic - Quickshell-based engine"),
-                               ("legacy", "Legacy v4 - separate compatibility session")]),)
-            session_result = _checkboxes(stdscr, " Choose sessions ", session_group,
-                                         {"sessions": {"classic"}})
-            if session_result is None:
-                return None
-            plan["sessions"] = sorted(session_result.get("sessions", ()))
-            if not plan["sessions"]:
-                plan["sessions"] = ["classic"]
-            plan["session"] = "all" if len(plan["sessions"]) > 1 else plan["sessions"][0]
-
-        # Themes are a separate screen; every shipped choice starts selected.
-        theme_group = (("themes", "Themes - selected by default; space toggles",
-                       list(THEME_CHOICES)),)
-        selected_themes = {"themes": set(THEME_IDS)}
-        theme_result = _checkboxes(stdscr, " Choose themes ", theme_group, selected_themes,
-                                   footer="space toggle   up/down move   Enter finish   q back")
-        if theme_result is None:
-            return None
-        plan["themes"] = sorted(theme_result.get("themes", ()))
+        # Step 3: sessions and theme packs, all selected by default.
+        session_group = (("sessions", "SESSIONS", [("classic", "Classic - dependable Hyprland session"),
+                           ("dynamic", "Dynamic - fluid shell and live surfaces"),
+                           ("legacy", "Legacy - compatibility session")]),)
+        theme_group = (("themes", "THEMES - choose the mood", list(THEME_CHOICES)),)
+        setup_groups = session_group + theme_group
+        selected_setup = {"sessions": {"classic", "dynamic", "legacy"}, "themes": set(THEME_IDS)}
+        if report.get("bluetooth"):
+            setup_groups += (("bluetooth", "HARDWARE DETECTED", [("bluetooth", "Bluetooth support")]),)
+            selected_setup["bluetooth"] = set()
+        result = _checkboxes(stdscr, " Sessions and themes ", setup_groups, selected_setup)
+        if result is None: return None
+        plan["sessions"] = sorted(result.get("sessions", ())) or ["classic"]
+        plan["session"] = plan["sessions"][0] if len(plan["sessions"]) == 1 else "all"
+        plan["themes"] = sorted(result.get("themes", ()))
+        plan["bluetooth"] = "bluetooth" in result.get("bluetooth", set())
 
         # 5. summary and confirm
         if _choose(stdscr, " Summary and confirm ",

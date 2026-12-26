@@ -54,19 +54,12 @@ ANSWERS_FILE=''
 ALLOW_DERIVATIVE=0
 #: Whether the plan file the front end wrote has been read yet.
 PLAN_LOADED=0
-#: --yay asks for the repository path to run through yay. Off by default, and the
-#: default is not timidity: yay is not in a fresh Arch install, so a run that used it
-#: unconditionally would fail at its first package step on the machine this installer
-#: exists for. A run that passes the flag gets yay for the repositories and the AUR,
-#: which is what a BlackArch or AUR-heavy machine expects.
-USE_YAY=0
-
 usage() {
     cat <<USAGE
 Usage: ./install.sh [--session classic|dynamic|legacy|all] [--themes all|none|LIST]
                   [--engine classic|dynamic] [--preset recommended|minimal|custom]
                   [--dry-run] [--resume] [--repair] [--update] [--uninstall] [--doctor]
-                  [--yes] [--plain] [--answers FILE] [--allow-derivative] [--yay]
+                  [--yes] [--plain] [--answers FILE] [--allow-derivative]
                   [--preflight-only] [--help]
 
   --session MODE    Select classic, dynamic, legacy v4, or all session payloads.
@@ -92,12 +85,6 @@ Usage: ./install.sh [--session classic|dynamic|legacy|all] [--themes all|none|LI
                     Do not stop for confirmation on an Arch-based derivative such
                     as EndeavourOS, Manjaro or CachyOS. The warning is still
                     printed. A machine with no pacman is still refused.
-  --yay             Install the repositories through yay instead of pacman, in the
-                    same transaction, as your user. yay is installed first when it is
-                    missing. Use this on BlackArch, or on any machine whose packages
-                    mostly come from the AUR. Without it pacman installs the
-                    repositories and yay is used only for AUR names, which is what
-                    Arch's own guidelines ask for.
   --preflight-only  Print the read-only hardware and environment report from
                     tools/preflight.py and exit. Needs no root, changes nothing.
   --help            This text.
@@ -126,6 +113,8 @@ while [ $# -gt 0 ]; do
             esac
             shift 2
             ;;
+        --browser=*|--gaming=*|--printer=*|--audio=*|--players=*|--optional=*)
+            echo "Note: ${1%%=*} is deprecated and ignored; install.sh now installs only iArch requirements." >&2; shift ;;
         --dry-run) DRY_RUN=1; shift ;;
         --resume) RESUME_MODE=1; shift ;;
         --repair) REPAIR_MODE=1; shift ;;
@@ -136,8 +125,9 @@ while [ $# -gt 0 ]; do
             ASSUME_YES=1
             shift
             ;;
-        --yay)
-            USE_YAY=1
+        --yay|--browser|--gaming|--printer|--audio|--players|--optional|--easyeffects|--dolby)
+            echo "Note: $1 is deprecated and ignored; install.sh now installs only iArch requirements." >&2
+            case "$1" in --browser|--gaming|--printer|--audio|--players|--optional) if [ $# -gt 1 ] && [[ "$2" != --* ]]; then shift; fi ;; esac
             shift
             ;;
         --plain)
@@ -365,7 +355,6 @@ fi
 
 REPO_DIR="$SCRIPT_DIR"
 CONFIG_DIR="$ACTUAL_USER_HOME/.config"
-DDCUTIL_ENABLED=0
 
 # Every package transaction below goes through this library. It reads the state
 # of each target out of the local database, prints the plan, and hands pacman
@@ -447,68 +436,6 @@ print("blackarch" if preflight.is_blackarch(report) else preflight.family(report
 # A missing yay is never fatal. The run says so and stays on pacman, because an
 # installer that refuses to install anything because of a preference is worse than one
 # that installs with the tool that is already there.
-prepare_yay() {
-    local family='' want=0 build_dir=''
-    if [ "$USE_YAY" -eq 1 ]; then want=1; fi
-    if family="$(preflight_family)"; then
-        if [ "$family" = 'blackarch' ]; then
-            want=1
-            step_note "BlackArch: the Arch path applies, and the repositories go through yay"
-        fi
-    fi
-    if ! command -v yay >/dev/null 2>&1; then
-        if [ "$want" -eq 0 ]; then
-            step_skip "yay is not installed; pacman installs the repositories and yay takes the AUR names"
-            return 0
-        fi
-        # Only this branch needs privilege -- handing an existing yay the repository
-        # path does not -- and the installer is normally root anyway. Saying so here
-        # beats a wall of pacman and makepkg permission errors later.
-        if [ "$(id -u)" -ne 0 ] && ! { command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; }; then
-            step_fail "installing yay needs root, to install packages and to build, and this run is not root"
-            return 1
-        fi
-        step_note "yay is not installed; installing it from the AUR"
-        # yay builds under makepkg, which needs base-devel, and its PKGBUILD imports
-        # setuptools, which is not in base-devel. The decision to install them is the
-        # same classify-report-transaction every other package step makes, so it goes
-        # through lib/packages.sh and re-runs as a no-op on a machine that has them.
-        if ! packages_install "yay build dependencies" base-devel git python-setuptools python-wheel >&2; then
-            step_fail "the packages yay builds with could not be installed; the run will use pacman"
-            return 1
-        fi
-        build_dir="$(mktemp -d)" || {
-            step_fail "there was nowhere to build yay; the run will use pacman"
-            return 1
-        }
-        if ! sudo -u "$ACTUAL_USER" git clone --depth 1 https://aur.archlinux.org/yay.git "$build_dir/yay" >&2; then
-            rm -rf -- "$build_dir"
-            step_fail "yay could not be cloned from the AUR; the run will use pacman"
-            return 1
-        fi
-        if ! (cd "$build_dir/yay" && sudo -u "$ACTUAL_USER" env HOME="$ACTUAL_USER_HOME" makepkg -si) >&2; then
-            rm -rf -- "$build_dir"
-            step_fail "yay could not be built; the run will use pacman"
-            return 1
-        fi
-        rm -rf -- "$build_dir"
-        if ! command -v yay >/dev/null 2>&1; then
-            step_fail "yay was built but is not on PATH; the run will use pacman"
-            return 1
-        fi
-    fi
-    if [ "$want" -eq 0 ]; then
-        step_note "yay is already installed; the repositories stay on pacman and yay takes the AUR names"
-        return 0
-    fi
-    if ! packages_use_yay "$ACTUAL_USER"; then
-        step_fail "yay could not be used; the run will install with pacman"
-        return 1
-    fi
-    # yay resolves a name that exists in both sources to the repository package, which
-    # is the same answer pacman gives, so the plan every later step prints is unchanged.
-    step_note "repositories and AUR names both go through yay, as $ACTUAL_USER"
-}
 
 
 # preflight_collect writes the report if this run has not written it yet and
@@ -761,37 +688,11 @@ plan_answers() {
 # the questionnaire offers -- not trusted because it has the right version number.
 plan_validate() {
     local path=$1 name
-    case " $PLAN_PRESETS " in
-        *" $PLAN_PRESET "*) ;;
-        *) echo "ERROR: the plan at $path names preset '$PLAN_PRESET', which this installer does not have." >&2; exit 2 ;;
-    esac
-    case " $PLAN_BROWSERS " in
-        *" $PLAN_BROWSER "*) ;;
-        *) echo "ERROR: the plan at $path names browser '$PLAN_BROWSER', which this installer does not install." >&2; exit 2 ;;
-    esac
+    case " $PLAN_PRESETS " in *" $PLAN_PRESET "*) ;; *) echo "ERROR: invalid setup preset in $path." >&2; exit 2 ;; esac
     case " $PLAN_SESSIONS " in *" $PLAN_SESSION "*) ;; *) echo "ERROR: invalid session in $path." >&2; exit 2 ;; esac
     case " $PLAN_ENGINES " in *" $PLAN_ENGINE "*) ;; *) echo "ERROR: invalid login engine in $path." >&2; exit 2 ;; esac
-    case " $PLAN_AUDIO_MODES " in
-        *" $PLAN_AUDIO_MODE "*) ;;
-        *) echo "ERROR: the plan at $path names audio mode '$PLAN_AUDIO_MODE', which this installer does not have." >&2; exit 2 ;;
-    esac
-    for name in "${PLAN_GAMING_SELECTED[@]}"; do
-        case " $PLAN_GAMING " in
-            *" $name "*) ;;
-            *) echo "ERROR: the plan at $path asks for '$name', which this installer does not install." >&2; exit 2 ;;
-        esac
-    done
-    for name in "${PLAN_PLAYERS_SELECTED[@]}"; do
-        case " $PLAN_PLAYERS " in
-            *" $name "*) ;;
-            *) echo "ERROR: the plan at $path asks for '$name', which this installer does not install." >&2; exit 2 ;;
-        esac
-    done
     for name in "${PLAN_THEMES_SELECTED[@]:-}"; do
-        case " $PLAN_THEMES " in
-            *" $name "*) ;;
-            *) echo "ERROR: the plan at $path asks for unknown theme '$name'." >&2; exit 2 ;;
-        esac
+        case " $PLAN_THEMES " in *" $name "*) ;; *) echo "ERROR: unknown theme '$name' in $path." >&2; exit 2 ;; esac
     done
 }
 
@@ -820,22 +721,15 @@ def name(key, as_key=None):
     variable = (as_key or key).upper()
     print(f"PLAN_{variable}={shlex.quote(str(plan.get(key, '')))}")
 name("preset")
-name("browser")
 print(f"PLAN_SESSION={shlex.quote(str(plan.get('session', 'classic')))}")
 print(f"PLAN_ENGINE={shlex.quote(str(plan.get('engine', 'classic')))}")
-# The plan calls it `audio`; the installer's variable is PLAN_AUDIO_MODE, because
-# AUDIO_MODE is the variable the questionnaire sets.
-name("audio", as_key="audio_mode")
-for key in ("gaming", "players", "themes"):
-    values = plan.get(key) or []
-    if key == "themes" and not values:
-        values = ["ember", "gold-noir", "violet-dusk", "forest-mist", "mauve-eclipse", "crimson-flow",
-                  "midnight-glass", "frosted-light", "aurora", "crimson-plasma", "tokyo-night-glass", "mono-ice"]
-    if isinstance(values, str):
-        values = values.split()
-    print(f"PLAN_{key.upper()}_SELECTED=({' '.join(shlex.quote(str(v)) for v in values)})")
-for key in ("optional_all", "printer", "bluetooth", "vlc_plugins", "nvidia",
-            "allow_derivative"):
+deprecated = {"browser", "gaming", "players", "optional_all", "printer", "audio", "vlc_plugins"}
+if deprecated.intersection(plan):
+    print("Note: deprecated third-party software plan choices were ignored.", file=sys.stderr)
+values = plan.get("themes") or []
+if isinstance(values, str): values = values.split()
+print(f"PLAN_THEMES_SELECTED=({' '.join(shlex.quote(str(v)) for v in values)})")
+for key in ("bluetooth", "nvidia", "allow_derivative"):
     print(f"PLAN_{key.upper()}={1 if plan.get(key) else 0}")
 name("theme")
 print(f"PLAN_PROVENANCE={shlex.quote(str(plan.get('made_by', 'plan')))}")
@@ -913,7 +807,7 @@ plan_write_for_run() {
     plan_read "$path" || { echo "ERROR: the plan at $path could not be read back." >&2; exit 2; }
     plan_apply_overrides "$path" || { echo "ERROR: command-line selections are not valid for this plan." >&2; exit 2; }
     chown "$ACTUAL_USER:$ACTUAL_USER" -- "$path" 2>/dev/null || true
-    step_note "plan ($reason): preset $PLAN_PRESET, browser $PLAN_BROWSER"
+    step_note "plan ($reason): preset $PLAN_PRESET"
 }
 
 # plan_run_wizard opens the front end on this terminal and reads what it wrote.
@@ -1004,29 +898,6 @@ choose_how_to_answer() {
 # directory up and replaces it with a staged tree that carries config.toml only,
 # so the branch never found a file to edit and the step still reported that DDC
 # support was on. INS-06.
-enable_noctalia_ddc() {
-    local target=$1
-    if [ ! -f "$target" ]; then
-        echo "Warning: $target is not there, so DDC support was not enabled." >&2
-        return 1
-    fi
-    if ! command -v python3 >/dev/null 2>&1; then
-        echo "Warning: python3 is not installed, so DDC support was not enabled." >&2
-        echo "         Set [brightness] enable_ddcutil = true in $target by hand." >&2
-        return 1
-    fi
-    if python3 "$REPO_DIR/tools/toml_set_flag.py" "$target" brightness enable_ddcutil; then
-        chown "$ACTUAL_USER:$ACTUAL_USER" -- "$target" 2>/dev/null || true
-        return 0
-    fi
-    echo "Warning: DDC support could not be written into $target." >&2
-    return 1
-}
-
-# The Nvidia prompt is the one whose advertised default is a guess, and it is the
-# one question the report can answer: an NVIDIA controller is either on the PCI
-# bus or it is not. Under --yes the answer comes from there; interactively the
-# question is still asked, because a person may know something lspci does not.
 nvidia_default() {
     if [ "${ASSUME_YES-0}" -eq 1 ] && [ "$(report_field nvidia)" = "true" ]; then
         printf 'y\n'
@@ -1119,25 +990,14 @@ fi
 PLAN_FILE=''
 PLAN_LOADED=0
 PLAN_PRESETS='recommended minimal custom preflight'
-PLAN_AUDIO_MODES='none easyeffects dolby'
-PLAN_BROWSERS='skip vivaldi brave zen firefox librewolf'
 PLAN_SESSIONS='classic dynamic legacy all'
 PLAN_ENGINES='classic dynamic'
 PLAN_SESSION=classic
 PLAN_ENGINE=classic
-PLAN_GAMING='steam mangohud protonplus wine winetricks protontricks lutris heroic-games-launcher-bin prismlauncher goverlay mangojuice'
-PLAN_PLAYERS='mpv vlc dragon haruna deadbeef rhythmbox elisa'
 PLAN_PRESET=''
-PLAN_BROWSER='skip'
-PLAN_AUDIO_MODE='none'
-PLAN_GAMING_SELECTED=()
-PLAN_PLAYERS_SELECTED=()
 PLAN_THEMES_SELECTED=()
 PLAN_THEMES='ember gold-noir violet-dusk forest-mist mauve-eclipse crimson-flow midnight-glass frosted-light aurora crimson-plasma tokyo-night-glass mono-ice'
-PLAN_OPTIONAL_ALL=0
-PLAN_PRINTER=0
 PLAN_BLUETOOTH=0
-PLAN_VLC_PLUGINS=0
 PLAN_NVIDIA=0
 PLAN_ALLOW_DERIVATIVE=0
 PLAN_PROVENANCE=''
@@ -1147,298 +1007,9 @@ PLAN_PROVENANCE=''
 # the wizard, from --answers, or from --yes -- must not ask them again. The questions
 # themselves are unchanged, so a person who passes --plain gets exactly the install that
 # existed before the wizard did.
-# ask_package_groups is the package half of the questionnaire: printer support, the
-# gaming menu, Bluetooth, the audio mode and the players. It is a function so that the
-# Minimal preset can return before calling it -- "Minimal" that still walked these menus
-# would be asking questions it had just promised not to ask, even if every answer it took
-# ended up installing nothing.
-ask_package_groups() {
-# --- Printer support selection ---
-INSTALL_PRINTER_SUPPORT=0
-if plan_answers; then
-    INSTALL_PRINTER_SUPPORT=$PLAN_PRINTER
-elif [ "$DEFAULT_INSTALL" -eq 1 ]; then
-    echo "Default selection: skipping printer support."
-else
-while true; do
-    echo ""
-    printer_choice=$(read_answer "Do you want printer support? (y/n): " n)
-    case "$printer_choice" in
-        y|Y|yes|YES)
-            INSTALL_PRINTER_SUPPORT=1
-            echo "Printer support packages will be installed after gaming packages."
-            break
-            ;;
-        n|N|no|NO)
-            INSTALL_PRINTER_SUPPORT=0
-            echo "Skipping printer support installation."
-            break
-            ;;
-        *)
-            echo "Please answer 'y' or 'n'."
-            ;;
-    esac
-done
-fi
-
-# --- Gaming package selection ---
-GAMING_SELECTED_PACKAGES=()
-if plan_answers; then
-    for pkg in "${PLAN_GAMING_SELECTED[@]}"; do
-        append_unique_package GAMING_SELECTED_PACKAGES "$pkg"
-    done
-    if [ "${#GAMING_SELECTED_PACKAGES[@]}" -eq 0 ]; then
-        echo "The plan asks for no gaming packages."
-    else
-        echo "The plan asks for: ${GAMING_SELECTED_PACKAGES[*]}"
-    fi
-elif [ "$DEFAULT_INSTALL" -eq 1 ]; then
-    GAMING_SELECTED_PACKAGES=(
-        steam mangohud protonplus wine winetricks protontricks lutris
-        heroic-games-launcher-bin prismlauncher
-    )
-    echo "Default gaming packages selected: ${GAMING_SELECTED_PACKAGES[*]}"
-else
-while true; do
-    echo ""
-    echo "Gaming Packages (select one or more):"
-    echo "  1. steam"
-    echo "  2. mangohud (standalone no gui)"
-    echo "  3. protonplus"
-    echo "  4. wine"
-    echo "  5. winetricks"
-    echo "  6. protontricks"
-    echo "  7. lutris"
-    echo "  8. heroic-games-launcher-bin"
-    echo "  9. prismlauncher"
-    echo " 10. goverlay"
-    echo " 11. mangojuice"
-    echo "  a. Install all gaming packages"
-    echo "  0. Skip gaming package installation"
-    echo ""
-    gaming_choices=$(read_answer "Enter your choices (comma or space separated, e.g., 1,2,5 or 1 2 5, or a for all): " "")
-
-    if [ "$gaming_choices" = "0" ] || [ -z "$gaming_choices" ]; then
-        echo "Skipping gaming package installation."
-        GAMING_SELECTED_PACKAGES=()
-        break
-    fi
-
-    if [[ "$gaming_choices" =~ ^[aA]$ ]]; then
-        gaming_choices="1 2 3 4 5 6 7 8 9 10 11"
-    fi
-
-    gaming_choices=$(echo "$gaming_choices" | tr ',' ' ')
-    GAMING_SELECTED_PACKAGES=()
-    invalid_choice=false
-
-    for choice in $gaming_choices; do
-        case "$choice" in
-            1) append_unique_package GAMING_SELECTED_PACKAGES steam ;;
-            2) append_unique_package GAMING_SELECTED_PACKAGES mangohud ;;
-            3) append_unique_package GAMING_SELECTED_PACKAGES protonplus ;;
-            4) append_unique_package GAMING_SELECTED_PACKAGES wine ;;
-            5) append_unique_package GAMING_SELECTED_PACKAGES winetricks ;;
-            6) append_unique_package GAMING_SELECTED_PACKAGES protontricks ;;
-            7) append_unique_package GAMING_SELECTED_PACKAGES lutris ;;
-            8) append_unique_package GAMING_SELECTED_PACKAGES heroic-games-launcher-bin ;;
-            9) append_unique_package GAMING_SELECTED_PACKAGES prismlauncher ;;
-            10) append_unique_package GAMING_SELECTED_PACKAGES goverlay ;;
-            11) append_unique_package GAMING_SELECTED_PACKAGES mangojuice ;;
-            *)
-                echo "Invalid choice: $choice"
-                invalid_choice=true
-                ;;
-        esac
-    done
-
-    if [ "$invalid_choice" = false ]; then
-        echo "Selected gaming packages: ${GAMING_SELECTED_PACKAGES[*]}"
-        break
-    fi
-
-    echo "Please try again with valid choices."
-done
-fi
-
-# --- Bluetooth package selection ---
-INSTALL_BLUETOOTH_PACKAGES=0
-if plan_answers; then
-    INSTALL_BLUETOOTH_PACKAGES=$PLAN_BLUETOOTH
-    if [ "$INSTALL_BLUETOOTH_PACKAGES" -eq 1 ]; then
-        echo "The plan asks for the Bluetooth packages."
-    else
-        echo "The plan asks for no Bluetooth packages."
-    fi
-elif [ "$DEFAULT_INSTALL" -eq 1 ]; then
-    INSTALL_BLUETOOTH_PACKAGES=1
-    echo "Default selection: installing Bluetooth packages."
-else
-while true; do
-    echo ""
-    bluetooth_choice=$(read_answer "Do you want to install Bluetooth packages and enable the Bluetooth service? (y/n): " n)
-    case "$bluetooth_choice" in
-        y|Y|yes|YES)
-            INSTALL_BLUETOOTH_PACKAGES=1
-            echo "Bluetooth packages will be installed and service will be enabled."
-            break
-            ;;
-        n|N|no|NO)
-            INSTALL_BLUETOOTH_PACKAGES=0
-            echo "Skipping Bluetooth package installation and service."
-            break
-            ;;
-        *)
-            echo "Please answer 'y' or 'n'."
-            ;;
-    esac
-done
-fi
-
-# --- Audio mode selection ---
-AUDIO_MODE="easyeffects"
-if plan_answers; then
-    AUDIO_MODE=$PLAN_AUDIO_MODE
-    case "$AUDIO_MODE" in
-        easyeffects) echo "Audio: EasyEffects, as the plan asks." ;;
-        dolby) echo "Audio: the Dolby Atmos profile, as the plan asks." ;;
-        *) echo "Audio: nothing extra, as the plan asks." ;;
-    esac
-elif [ "$DEFAULT_INSTALL" -eq 1 ]; then
-    echo "Default selection: using EasyEffects setup."
-else
-while true; do
-    echo ""
-    echo "Audio setup option:"
-    echo "  0. Skip EasyEffects and Dolby setup"
-    echo "  1. EasyEffects (default)"
-    echo "  2. Dolby Atmos support"
-    audio_choice=$(read_answer "Choose audio option (0-2): " "")
-    case "$audio_choice" in
-        0)
-            AUDIO_MODE="none"
-            echo "Skipping EasyEffects and Dolby setup."
-            break
-            ;;
-        1|"")
-            AUDIO_MODE="easyeffects"
-            echo "Using EasyEffects setup."
-            break
-            ;;
-        2)
-            AUDIO_MODE="dolby"
-            echo "Dolby Atmos profile will be applied after installation."
-            break
-            ;;
-        *)
-            echo "Please enter 0, 1 or 2."
-            ;;
-    esac
-done
-fi
-
-# --- Audio/Video player selection ---
-AUDIO_VIDEO_PACKAGES=()
-INSTALL_VLC_PLUGINS_ALL=0
-if plan_answers; then
-    for pkg in "${PLAN_PLAYERS_SELECTED[@]}"; do
-        append_unique_package AUDIO_VIDEO_PACKAGES "$pkg"
-    done
-    INSTALL_VLC_PLUGINS_ALL=$PLAN_VLC_PLUGINS
-    if [ "${#AUDIO_VIDEO_PACKAGES[@]}" -eq 0 ]; then
-        echo "The plan asks for no audio or video players."
-    else
-        echo "The plan asks for: ${AUDIO_VIDEO_PACKAGES[*]}"
-    fi
-elif [ "$DEFAULT_INSTALL" -eq 1 ]; then
-    AUDIO_VIDEO_PACKAGES=(mpv)
-    echo "Default audio/video player selected: mpv"
-else
-while true; do
-    echo ""
-    echo "Audio/Video Players (select one or more):"
-    echo "  1. mpv (lightweight video player)"
-    echo "  2. vlc (versatile media player)"
-    echo "  3. dragon (simple KDE video player)"
-    echo "  4. haruna (modern KDE video player)"
-    echo "  5. deadbeef (modular audio player)"
-    echo "  6. rhythmbox (GNOME music player)"
-    echo "  7. elisa (lightweight KDE music player)"
-    echo "  a. Install all audio/video players"
-    echo "  0. Skip audio/video player installation"
-    echo ""
-    av_choices=$(read_answer "Enter your choices (comma or space separated, e.g., 1,2,5 or 1 2 5, or a for all): " "")
-    
-    if [ "$av_choices" = "0" ] || [ -z "$av_choices" ]; then
-        echo "Skipping audio/video player installation."
-        break
-    fi
-
-    if [[ "$av_choices" =~ ^[aA]$ ]]; then
-        av_choices="1 2 3 4 5 6 7"
-    fi
-    
-    # Convert input to array, handling both comma and space separation
-    av_choices=$(echo "$av_choices" | tr ',' ' ')
-    
-    invalid_choice=false
-    for choice in $av_choices; do
-        case "$choice" in
-            1) append_unique_package AUDIO_VIDEO_PACKAGES mpv ;;
-            2) append_unique_package AUDIO_VIDEO_PACKAGES vlc ;;
-            3) append_unique_package AUDIO_VIDEO_PACKAGES dragon ;;
-            4) append_unique_package AUDIO_VIDEO_PACKAGES haruna ;;
-            5) append_unique_package AUDIO_VIDEO_PACKAGES deadbeef ;;
-            6) append_unique_package AUDIO_VIDEO_PACKAGES rhythmbox ;;
-            7) append_unique_package AUDIO_VIDEO_PACKAGES elisa ;;
-            *)
-                echo "Invalid choice: $choice"
-                invalid_choice=true
-                ;;
-        esac
-    done
-    
-    if [ "$invalid_choice" = false ]; then
-        if [ ${#AUDIO_VIDEO_PACKAGES[@]} -gt 0 ]; then
-            echo "Selected packages: ${AUDIO_VIDEO_PACKAGES[*]}"
-
-            for pkg in "${AUDIO_VIDEO_PACKAGES[@]}"; do
-                if [ "$pkg" = "vlc" ]; then
-                    while true; do
-                        echo ""
-                        vlc_plugins_choice=$(read_answer "Do you want to install vlc-plugins-all? If you choose no, you will need to install VLC plugins manually later. (y/n): " n)
-                        case "$vlc_plugins_choice" in
-                            y|Y|yes|YES)
-                                INSTALL_VLC_PLUGINS_ALL=1
-                                echo "vlc-plugins-all will be installed alongside VLC."
-                                break
-                                ;;
-                            n|N|no|NO)
-                                INSTALL_VLC_PLUGINS_ALL=0
-                                echo "Skipping vlc-plugins-all. You can install VLC plugins manually later."
-                                break
-                                ;;
-                            *)
-                                echo "Please answer 'y' or 'n'."
-                                ;;
-                        esac
-                    done
-                    break
-                fi
-            done
-        fi
-        break
-    fi
-    
-    echo "Please try again with valid choices."
-    AUDIO_VIDEO_PACKAGES=()
-done
-fi
-}
-
 ask_the_questions() {
 print_product_banner
-echo "This script installs the ${IARCH_PRODUCT_NAME} dotfiles for Hyprland and enables the Chaotic AUR repository. Use only with a fresh install of Hyprland (vanilla Arch Linux). Use at your own risk."
+echo "This installs the iArch session components and configuration. Existing applications and repositories are left unchanged."
 while true; do
     proceed=$(read_answer "Install ${IARCH_PRODUCT_NAME} now? (y/n): " n)
     case "$proceed" in
@@ -1458,79 +1029,15 @@ done
 
 prompt_nvidia
 
-DEFAULT_INSTALL=0
-# Minimal is not "the same menus with nothing ticked": it installs the session and its
-# dependencies and stops before any package question, which is what the preset promises
-# on the screen that asked. Every package list below stays empty and the browser unset.
-MINIMAL_INSTALL=0
-if plan_answers; then
-    # One question instead of eight: the preset decided which of the groups below runs,
-    # and a Custom plan gets the menus with its own answers already ticked.
-    case "$PLAN_PRESET" in
-        recommended|preflight) DEFAULT_INSTALL=1 ;;
-        minimal) MINIMAL_INSTALL=1 ;;
-        custom) ;;  # Custom is "neither of the two below", decided where they are read.
-    esac
-    echo "Preset: $PLAN_PRESET."
+if bluetooth_hardware_present; then
+    if plan_answers; then
+        INSTALL_BLUETOOTH_PACKAGES=${PLAN_BLUETOOTH:-0}
+    else
+        answer=$(read_answer "Bluetooth hardware detected. Install Bluetooth support? (y/N): " n)
+        case "$answer" in y|Y|yes|YES) INSTALL_BLUETOOTH_PACKAGES=1 ;; *) INSTALL_BLUETOOTH_PACKAGES=0 ;; esac
+    fi
 else
-# The one question that replaces eight. Everything below is decided by the answer: a
-# Recommended run installs the session, a browser and the six optional apps and asks
-# nothing else; a Minimal run installs the session and stops; a Custom run walks the
-# package menus. The old question was "use the default installation options? (y/n)",
-# which asked a person to predict what the default was.
-while true; do
-    echo ""
-    echo "Choose one install option:"
-    echo "  1. Recommended (default)  the session, a browser, the six optional apps"
-    echo "  2. Minimal                the session and its dependencies only"
-    echo "  3. Custom                 choose every package group yourself"
-    preset_choice=$(read_answer "Option [1-3, default 1]: " 1)
-    case "$preset_choice" in
-        1|"")
-            DEFAULT_INSTALL=1
-            echo "Recommended: the session, a browser and the six optional apps."
-            echo "Nothing below is asked; the options not listed are declined, not assumed."
-            break
-            ;;
-        2)
-            MINIMAL_INSTALL=1
-            echo "Minimal: the session and its dependencies, and nothing else."
-            break
-            ;;
-        3)
-            echo "Custom: every group is yours to choose."
-            break
-            ;;
-        *)
-            echo "Please enter 1, 2 or 3."
-            ;;
-    esac
-done
-fi
-
-# Minimal installs the session and its dependencies and stops: no menus, no extras,
-# no browser, and the audio stack left alone. The preset screen promised exactly this.
-if [ "$MINIMAL_INSTALL" -eq 1 ]; then
-    AUDIO_MODE="none"
-    AUDIO_VIDEO_PACKAGES=()
-    SELECTED_OPTIONAL_PACKAGES=()
-    BROWSER_CHOICE=6
-    echo "Minimal: the session and its dependencies only; no package group is chosen."
-    return 0
-fi
-
-ask_package_groups
-prompt_optional_packages
-# Recommended's browser is Brave, and it is named here rather than asked: the preset
-# screen already said "a browser". A plan or a Custom run gets the menu, and both of
-# those paths answer inside prompt_browser_installation.
-if plan_answers; then
-    prompt_browser_installation
-elif [ "$DEFAULT_INSTALL" -eq 1 ]; then
-    BROWSER_CHOICE=2
-    echo "Default selection: Brave Browser."
-else
-    prompt_browser_installation
+    INSTALL_BLUETOOTH_PACKAGES=0
 fi
 } # ask_the_questions
 
@@ -1562,104 +1069,14 @@ fi
 #: the keys now call wpctl through scripts/iarch-audio.sh instead.
 # Define the list of packages to install using pacman
 PACKAGES=(
-    python-gobject gtk4 libadwaita adwaita-icon-theme python-pillow python-jinja python-jsonschema ffmpeg noto-fonts noto-fonts-cjk noto-fonts-extra # iArch Settings/media/fonts runtime
-    # Core Components
-    greetd                    # Login manager daemon for Noctalia Greeter
-    polkit-gnome              # PolicyKit authentication agent
-    gnome-keyring             # Credential storage  
-    hyprlock                  # Locks screen, obviously. 
-    hypridle                  # Turns off screen after set time
-    pavucontrol               # PulseAudio/PipeWire volume control
-    wireplumber               # PipeWire session manager; provides wpctl
-    brightnessctl             # sysfs backlight control for the brightness keys
-    playerctl                 # Media player controller
-    # Part 3's two optional tools, from their documented interfaces rather than from a
-    # package database: TP-21 in docs/UNVERIFIED.md records that neither was resolved
-    # per distribution. Both degrade honestly when absent.
-    cliphist                  # Clipboard history for the launcher's ; mode
-    # cliphist is a *watcher*, not a clipboard: it stores what `wl-paste --watch`
-    # hands it and restores through `wl-copy`, so without these two the `;` mode has
-    # a history binary it cannot feed. TP-21 named cliphist alone and missed its one
-    # hard dependency, which is the kind of gap a package list hides until somebody
-    # presses the key.
-    wl-clipboard              # wl-copy / wl-paste: what cliphist stores and restores through
-    hyprpicker                # Colour picker and magnifier lens for the OSD
-    libnotify                 # notify-send, which iarch-doctor's notify test and the scripts use
-    wlsunset                  # Nightlight for quickshell
-    fish                      # Shell
-    fastfetch                 # System Info Display
-    satty                     # Screenshot annotation tool
-    grim                      # Screenshot utility for wayland
-    slurp                     # Screenshot selector for region
-    hyprshot                  # Screenshot selector region - this is a standalone app
-    gedit                     # Gnome Advanced Text Editor
-    nwg-look                  # Look and feel configuration
-    nwg-displays              # Configure Monitors 
-    kitty-shell-integration   # Kitty terminal shell integration
-    kitty-terminfo            # Terminfo for Kitty
-    xdg-desktop-portal-gtk    # GTK implementation of xdg-desktop-portal
-    xdg-user-dirs             # Manage user directories
-    thunar                    # File Manager  
-    thunar-media-tags-plugin  # Media tags plugin for Thunar
-    thunar-shares-plugin      # Shares plugin for Thunar
-    thunar-vcs-plugin         # VCS integration plugin for Thunar
-    thunar-volman             # Volume management plugin for Thunar
-    thunar-archive-plugin     # Archive plugin for Thunar
-    update-grub               # Update GRUB bootloader
-    gcolor3                   # Color picker
-    gnome-calculator          # Math n stuff...
-    tumbler                   # Thumbnailer
-    hyprland-protocols        # Protocols for Hyprland
-    power-profiles-daemon     # Power profile management
-    file-roller               # Archive manager
-    starship                  # Shell prompt
-    unrar                     # RAR archive support
-    unzip                     # ZIP archive support
-    7zip                      # 7z archive support
-    cava                      # Audio visualizer
-    flatpak                   # Application sandbox and package manager
-    gnome-disk-utility        # Disk Management
-    libopenraw                # Lib for Tumbler
-    libgsf                    # Lib for Tumbler
-    poppler-glib              # Lib for Tumbler
-    ffmpegthumbnailer         # Lib for Tumbler 
-    freetype2                 # Lib for Tumbler
-    libgepub                  # Lib for Tumbler
-    gvfs                      # Needed for Thunar to see drives
-    gvfs-afc                  # Apple Device Support
-    gvfs-mtp                  # Android/MTP Device Support
-    gvfs-smb                  # SMB Support 
-    ntfs-3g                   # NTFS filesystem support
-    dosfstools                # DOS filesystem utilities
-    exfatprogs                # exFAT filesystem support
-    yay                       # AUR Helper
-    base-devel                # Build package
-    clang                     # Build package
-    cmake                     # Cross-platform build system
-    go                        # Go programming language compiler
-    rust                      # Rust programming language compiler
-    pkgconf                   # Package config system
-    meson                     # Modern build system
-    ninja                     # Small build system focused on speed
-    matugen                   # Color Generation
-    adw-gtk-theme             # Libadwaita theme
-    loupe                     # Image viewer
-    cpupower                  # CPU frequency scaling utilities
-    upower                    # Power management service
-    gpu-screen-recorder       # Screen Recorder
-    qt6-base                  # Qt6 base libraries and tools
-    qt6ct                     # Qt Settings
-    noto-fonts-emoji          # Fonts
-    ttf-dejavu                # Fonts
-    ttf-symbola               # Fonts
-    gst-plugins-good          # Gstreamer Plugins 
-    gst-plugins-ugly          # Gstreamer Plugins
-    gst-libav                 # Gstreamer Plugins
-    qt6-websockets            # Websocket
-    os-prober                 # Os prober for Grub
-    stb                       # Build Package for Noctalia V5
-    imagemagick               # Image display
-    noctalia                  # Noctalia
+    hyprland greetd quickshell noctalia xdg-desktop-portal-hyprland
+    xdg-desktop-portal-gtk qt6-wayland qt6-svg qt6-declarative qt6-shadertools
+    qt6-multimedia qt6-imageformats qt6-base qt6ct
+    fish kitty starship wireplumber pipewire pipewire-pulse
+    polkit-gnome gnome-keyring
+    noto-fonts noto-fonts-cjk noto-fonts-extra noto-fonts-emoji ttf-dejavu
+    grim slurp wl-clipboard brightnessctl
+    gtk4 libadwaita adwaita-icon-theme python-gobject python-pillow python-jinja
 )
 
 #: Icon and cursor themes, installed by their own step and through yay. Two
@@ -1675,58 +1092,6 @@ PACKAGES=(
 #:     them in a third-party repository. yay searches the repositories and the
 #:     AUR in one pass (yay(8): -N/--repo, -a/--aur), which is why this step uses
 #:     it even for the packages that are not from the AUR.
-ICON_PACKAGES=(
-    papirus-icon-theme        # extra, 20260801-1, GPL-3.0 (verified 2026-11-09)
-    yaru-icon-theme           # an alternative the presets offer
-    humanity-icon-theme       # an alternative the presets offer
-)
-
-#: The cursor theme the presets name, as a package whose existence and licence
-#: were read out of the AUR's own RPC interface on 2026-11-09: version 2.0.7-1,
-#: GPL-3.0-or-later, and it both Provides and Conflicts `bibata-cursor-theme`.
-#: That last pair is why the step below checks for either name before installing:
-#: a machine that built the source package already has the cursor theme, and
-#: handing it the binary one would be a conflict, not an upgrade.
-CURSOR_PACKAGE='bibata-cursor-theme-bin'
-
-#: Colour-matched folder icons for Papirus. Not in Arch's repositories, and the
-#: repository that does carry it could not be confirmed from here, so it is
-#: fetched on its own: TP-20 in docs/UNVERIFIED.md, and one unverifiable name
-#: must not take the verified ones down with it.
-FOLDER_ICONS_PACKAGE='papirus-folders'
-
-# Audio stack is selected at runtime.
-if [ "$AUDIO_MODE" = "easyeffects" ]; then
-    PACKAGES+=(
-        easyeffects               # Audio Effects
-        lsp-plugins-lv2           # Easyeffects Plugins
-        calf                      # Easyeffects Plugins
-    )
-fi
-
-OPTIONALPKG=(
-    upscayl-desktop-git       # Upscaler for images on the fly
-    video-downloader          # Download videos on your system, avoid sketchy websites! Yipee!
-    mission-center            # Task Manager, Sleek
-    obsidian                  # Markdown Text Editor
-    obs-studio-stable         # OBS Streaming Software
-    visual-studio-code-bin    # Visual Studio Code editor
-)
-
-# Descriptions for optional packages
-declare -A OPTIONALPKG_DESC=(
-    [upscayl-desktop-git]="Image upscaler (desktop GUI)"
-    [video-downloader]="Download videos locally from various sources"
-    [mission-center]="Sleek task manager / system monitor"
-    [obsidian]="Markdown text editor"
-    [obs-studio-stable]="OBS streaming and recording software"
-    [visual-studio-code-bin]="Visual Studio Code editor"
-)
-
-SELECTED_OPTIONAL_PACKAGES=()
-BROWSER_CHOICE=6
-
-# --- Color Functions ---
 disable_colors() {
     unset ALL_OFF BOLD BLUE GREEN RED YELLOW CYAN MAGENTA
 }
@@ -1766,28 +1131,9 @@ else
     MARK_OK='+' MARK_SKIP='-' MARK_FAIL='!' MARK_NOTE='-'
 fi
 
-# --- Chaotic-AUR Functions ---
-print_header() {
-    echo ""
-    printf "${CYAN}${BOLD}   Chaotic-AUR Repository Setup${ALL_OFF}\n"
-    printf "${YELLOW}${BOLD}   'The Fast Lane!'${ALL_OFF}\n"
-    echo ""
-}
+# --- Main Installation Functions ---
 
-# The palette and the rule for when it is used come from lib/iarch-common.sh;
-# these three keep this file's own glyphs and its own names.
-msg() {
-    printf '%s\u25b6%s %s%s%s\n' "$GREEN" "$ALL_OFF" "$BOLD" "$1" "$ALL_OFF" >&2
-}
-
-info() {
-    printf '%s  \u2022%s %s%s\n' "$YELLOW" "$ALL_OFF" "$1" "$ALL_OFF" >&2
-}
-
-error() {
-    printf '%s  \u2717%s %s%s\n' "$RED" "$ALL_OFF" "$1" "$ALL_OFF" >&2
-}
-
+# Keep existing applications unless the user explicitly opts in to removal.
 # --- Wizard scaffolding ---
 # An installer is a sequence of steps a person watches, and the two ways it
 # fails them are silence and ambiguity: nothing on screen for a minute, and then
@@ -1808,7 +1154,7 @@ error() {
 #
 # STEP_TOTAL is a literal, and tests/test_installer_wizard.py counts the
 # step_begin calls in this file and refuses to let the two disagree.
-STEP_TOTAL=30
+STEP_TOTAL=17
 STEP_NUMBER=0
 STEP_TITLE=''
 STEP_VERDICT='ok'
@@ -1921,9 +1267,6 @@ next_command() {
         Preflight)
             printf './install.sh --preflight-only\n'
             ;;
-        "yay (package path)"|"Chaotic-AUR repository")
-            printf 'check the network, then ./install.sh again\n'
-            ;;
         "Core packages")
             printf 'sudo pacman -Syu, then ./install.sh again\n'
             ;;
@@ -1968,222 +1311,14 @@ wizard_summary() {
     return 0
 }
 
-check_if_chaotic_repo_was_added() {
-    grep -q "chaotic-aur" /etc/pacman.conf
-}
 
-ensure_multilib_repo_enabled() {
-    msg "Ensuring multilib repository is enabled.."
-
-    local pacman_conf="/etc/pacman.conf"
-
-    if grep -Eq '^[[:space:]]*\[multilib\][[:space:]]*$' "$pacman_conf"; then
-        info "multilib is already enabled"
-        return
-    fi
-
-    if grep -Eq '^[[:space:]]*#[[:space:]]*\[multilib\][[:space:]]*$' "$pacman_conf"; then
-        info "Found commented multilib block, enabling it"
-        sed -i '/^[[:space:]]*#[[:space:]]*\[multilib\][[:space:]]*$/,/^[[:space:]]*#[[:space:]]*Include[[:space:]]*=[[:space:]]*\/etc\/pacman\.d\/mirrorlist[[:space:]]*$/ s/^[[:space:]]*#[[:space:]]*//' "$pacman_conf"
-    else
-        info "multilib block not found, appending it"
-        {
-            echo ""
-            echo "[multilib]"
-            echo "Include = /etc/pacman.d/mirrorlist"
-        } >> "$pacman_conf"
-    fi
-
-    msg "Done configuring multilib repository"
-}
-
-reorder_pacman_conf() {
-    msg "Ensuring correct repository order in pacman.conf.."
-    
-    local pacman_conf="/etc/pacman.conf"
-    # Kept in a variable the failed-run report can read, so the report names the file
-    # that exists rather than a pattern that describes where one would be.
-    PACMAN_CONF_BACKUP="/etc/pacman.conf.bak.$(date +%s)"
-    
-    info "Backup current config"
-    cp "$pacman_conf" "$PACMAN_CONF_BACKUP"
-    
-    # Remove any existing Chaotic-AUR entries
-    sed -i '/^\[chaotic-aur\]/,/^$/d' "$pacman_conf"
-    
-    # Add Chaotic-AUR at the end
-    echo "" >> "$pacman_conf"
-    echo "[chaotic-aur]" >> "$pacman_conf"
-    echo "Include = /etc/pacman.d/chaotic-mirrorlist" >> "$pacman_conf"
-    
-    info "Chaotic-AUR positioned at the end of pacman.conf"
-    msg "Done configuring repository order"
-}
-
-install_chaotic_aur() {
-    msg "Installing Chaotic-AUR repository.."
-    printf "${CYAN}${BOLD}  🔑 Adding Chaotic-AUR GPG key...${ALL_OFF}\n"
-
-    info "Adding Chaotic-AUR GPG key"
-    if ! pacman-key --recv-key 3056513887B78AEB --keyserver keyserver.ubuntu.com; then
-        error "Failed to fetch Chaotic-AUR GPG key"
-        return 1
-    fi
-
-    if ! pacman-key --lsign-key 3056513887B78AEB; then
-        error "Failed to locally sign the Chaotic-AUR GPG key"
-        return 1
-    fi
-
-    printf "${CYAN}${BOLD}  📦 Installing Chaotic-AUR packages...${ALL_OFF}\n"
-    info "Installing Chaotic-AUR keyring and mirrorlist"
-    # The two packages come from the Chaotic CDN by URL, which is the one place in this
-    # script a target is not a name in an array -- so it cannot go through
-    # lib/packages.sh, whose whole premise is that it reads the state of a name. The
-    # loop is here because the two installs are the same install twice.
-    local pkg
-    for pkg in chaotic-keyring chaotic-mirrorlist; do
-        if ! pacman -U --noconfirm "https://cdn-mirror.chaotic.cx/chaotic-aur/$pkg.pkg.tar.zst"; then
-            error "Failed to install $pkg"
-            return 1
-        fi
-    done
-
-    msg "Done installing Chaotic-AUR repository."
-}
-
-create_chaotic_mirrorlist() {
-    msg "Creating Chaotic-AUR mirrorlist file.."
-    
-    if [[ ! -f /etc/pacman.d/chaotic-mirrorlist ]] || [[ ! -s /etc/pacman.d/chaotic-mirrorlist ]]; then
-        info "Creating chaotic-mirrorlist"
-        cat > /etc/pacman.d/chaotic-mirrorlist << 'EOF'
-# Chaotic-AUR Mirrorlist
-Server = https://cdn-mirror.chaotic.cx/chaotic-aur/$arch
-Server = https://geo-mirror.chaotic.cx/chaotic-aur/$arch
-EOF
-    fi
-    
-    msg "Done creating mirrorlist file"
-}
-
-setup_chaotic_aur() {
-    print_header
-    msg "Setting up Chaotic-AUR repository.."
-
-    ensure_multilib_repo_enabled
-    
-    if check_if_chaotic_repo_was_added; then
-        info "Chaotic-AUR repo is already installed!"
-        info "Skipping installation steps"
-    else
-        if ! install_chaotic_aur; then
-            return 1
-        fi
-        create_chaotic_mirrorlist
-    fi
-    
-    reorder_pacman_conf
-    
-    echo ""
-    printf "${GREEN}${BOLD}  ✓ SUCCESS${ALL_OFF}\n"
-    printf "${GREEN}  Chaotic-AUR repository setup completed successfully!${ALL_OFF}\n"
-    printf "${GREEN}  Repository is now positioned at the end of pacman.conf${ALL_OFF}\n"
-    echo ""
-    
-    msg "Refreshing pacman mirrors..."
-    pacman -Syy
-    
-    if [ $? -ne 0 ]; then
-        echo "Warning: Failed to refresh pacman mirrors."
-    fi
-}
-
-# --- Main Installation Functions ---
-
-# Keep existing applications unless the user explicitly opts in to removal.
-remove_conflicting_packages() {
-    local candidates=()
-    local package
-
-    for package in dolphin polkit-kde-agent vim; do
-        if pacman -Q "$package" >/dev/null 2>&1; then
-            candidates+=("$package")
-        fi
-    done
-
-    if [ "${#candidates[@]}" -eq 0 ]; then
-        echo "No optional conflicting packages are installed; nothing to remove."
-        return 0
-    fi
-
-    echo "These packages may overlap with the selected defaults: ${candidates[*]}"
-    echo "They will be preserved unless you explicitly approve removal."
-    remove_choice=$(read_answer "Remove these packages and their unused dependencies? (y/N): " n)
-    case "$remove_choice" in
-        y|Y|yes|YES)
-            if pacman -Rns --noconfirm -- "${candidates[@]}"; then
-                echo "Requested package removal completed."
-            else
-                echo "Warning: package removal failed; continuing without removing them."
-            fi
-            ;;
-        *)
-            echo "Keeping all existing packages."
-            ;;
-    esac
-}
-
-install_gaming_packages() {
-    if [ ${#GAMING_SELECTED_PACKAGES[@]} -eq 0 ]; then
-        step_skip "no gaming packages selected"
-        return 0
-    fi
-
-    for pkg in "${GAMING_SELECTED_PACKAGES[@]}"; do
-        case "$pkg" in
-            mangohud)
-                append_unique_package GAMING_SELECTED_PACKAGES lib32-mangohud
-                ;;
-            prismlauncher)
-                append_unique_package GAMING_SELECTED_PACKAGES jdk21-openjdk
-                ;;
-        esac
-    done
-
-    # pacman still prints its own summary and waits for a person here: this is
-    # the one list the installer has always left interactive, because the choices
-    # were made a minute ago in a menu and a second look is cheap.
-    if ! packages_install_review "gaming packages" "${GAMING_SELECTED_PACKAGES[@]}"; then
-        step_fail "some gaming packages did not install"
-    fi
-}
-
-install_printer_support_packages() {
-    if [ "$INSTALL_PRINTER_SUPPORT" -ne 1 ]; then
-        step_skip "printer support not selected"
-        return 0
-    fi
-
-    local printer_packages=(
-        hspell libvoikko hunspell aspell nuspell reflector pinta lib32-libpulse ttf-ms-fonts
-        cups cups-filters cups-pdf hplip gutenprint system-config-printer
-        foomatic-db-gutenprint-ppds foomatic-db-nonfree-ppds foomatic-db-ppds
-        foomatic-db-nonfree foomatic-db foomatic-db-engine
-        python-pyqt5 python-reportlab python-pyqt6
-    )
-    if ! packages_install "printer support" "${printer_packages[@]}"; then
-        step_fail "some printer support packages did not install"
-    fi
-
-    step_note "enabling and starting CUPS"
-    if ! systemctl enable --now cups; then
-        step_note "warning: the CUPS service did not start"
-    fi
+bluetooth_hardware_present() {
+    if command -v bluetoothctl >/dev/null 2>&1 && bluetoothctl list 2>/dev/null | grep -q .; then return 0; fi
+    [ -d /sys/class/bluetooth ] && find /sys/class/bluetooth -mindepth 1 -maxdepth 1 -print -quit | grep -q .
 }
 
 install_bluetooth_packages() {
-    if [ "$INSTALL_BLUETOOTH_PACKAGES" -ne 1 ]; then
+    if [ "${INSTALL_BLUETOOTH_PACKAGES:-0}" -ne 1 ] || ! bluetooth_hardware_present; then
         step_skip "bluetooth not selected"
         return 0
     fi
@@ -2198,129 +1333,6 @@ install_bluetooth_packages() {
     fi
 }
 
-install_audio_video_packages() {
-    if [ ${#AUDIO_VIDEO_PACKAGES[@]} -eq 0 ]; then
-        step_skip "no audio or video players selected"
-        return 0
-    fi
-
-    local selected=("${AUDIO_VIDEO_PACKAGES[@]}")
-    if [ "$INSTALL_VLC_PLUGINS_ALL" -eq 1 ]; then
-        selected+=(vlc-plugins-all)
-    fi
-    if ! packages_install "audio and video players" "${selected[@]}"; then
-        step_fail "some audio or video packages did not install"
-    fi
-}
-
-# Function to prompt optional package selection
-prompt_optional_packages() {
-    local optional_choices
-    local pkg
-    local desc
-    local choice
-    local pkg_index
-    local invalid_choice
-    local menu_index
-
-    echo -e "\n--- Optional Packages Installation ---"
-
-    if plan_answers; then
-        SELECTED_OPTIONAL_PACKAGES=()
-        if [ "$PLAN_OPTIONAL_ALL" -eq 1 ]; then
-            SELECTED_OPTIONAL_PACKAGES=("${OPTIONALPKG[@]}")
-            append_unique_package SELECTED_OPTIONAL_PACKAGES luajit
-            echo "The plan asks for all six optional apps."
-        else
-            echo "The plan asks for no optional apps."
-        fi
-        return 0
-    fi
-
-    if [ "$DEFAULT_INSTALL" -eq 1 ]; then
-        SELECTED_OPTIONAL_PACKAGES=("${OPTIONALPKG[@]}")
-        append_unique_package SELECTED_OPTIONAL_PACKAGES luajit
-        echo "Default selection: installing all optional packages."
-        return 0
-    fi
-
-    while true; do
-        echo "Choose one or more optional packages:"
-        menu_index=1
-        for pkg in "${OPTIONALPKG[@]}"; do
-            desc="${OPTIONALPKG_DESC[$pkg]}"
-            if [ -n "$desc" ]; then
-                echo "  $menu_index. $pkg ($desc)"
-            else
-                echo "  $menu_index. $pkg"
-            fi
-            menu_index=$((menu_index + 1))
-        done
-        echo "  0. Skip optional package installation"
-        echo "  a. Install all optional packages"
-        echo ""
-
-        optional_choices=$(read_answer "Enter your choices (comma or space separated, e.g., 1,2 or 1 2, or a for all): " "")
-
-        if [ "$optional_choices" = "0" ] || [ -z "$optional_choices" ]; then
-            echo "Skipping optional package installation."
-            SELECTED_OPTIONAL_PACKAGES=()
-            return 0
-        fi
-
-        if [[ "$optional_choices" =~ ^[aA]$ ]]; then
-            optional_choices=$(seq -s ' ' 1 "${#OPTIONALPKG[@]}")
-        fi
-
-        optional_choices=$(echo "$optional_choices" | tr ',' ' ')
-        SELECTED_OPTIONAL_PACKAGES=()
-        invalid_choice=false
-
-        for choice in $optional_choices; do
-            if ! [[ "$choice" =~ ^[0-9]+$ ]]; then
-                echo "Invalid choice: $choice"
-                invalid_choice=true
-                continue
-            fi
-
-            if [ "$choice" -lt 1 ] || [ "$choice" -gt "${#OPTIONALPKG[@]}" ]; then
-                echo "Invalid choice: $choice"
-                invalid_choice=true
-                continue
-            fi
-
-            pkg_index=$((choice - 1))
-            append_unique_package SELECTED_OPTIONAL_PACKAGES "${OPTIONALPKG[$pkg_index]}"
-        done
-
-        if [ "$invalid_choice" = false ]; then
-            for pkg in "${SELECTED_OPTIONAL_PACKAGES[@]}"; do
-                if [ "$pkg" = "obs-studio-stable" ]; then
-                    append_unique_package SELECTED_OPTIONAL_PACKAGES luajit
-                    break
-                fi
-            done
-
-            return 0
-        fi
-
-        echo "Please try again with valid choices."
-    done
-}
-
-# Function to handle optional package installation
-install_optional_packages() {
-    if [ ${#SELECTED_OPTIONAL_PACKAGES[@]} -eq 0 ]; then
-        step_skip "no optional packages selected"
-        return 0
-    fi
-
-    if ! packages_install "optional packages" "${SELECTED_OPTIONAL_PACKAGES[@]}"; then
-        step_fail "some optional packages did not install"
-    fi
-}
-
-# Deploy configuration files from repo/.config to ~/.config
 deploy_configs() {
     echo "Deploying configuration files..."
     
@@ -2390,12 +1402,6 @@ deploy_configs() {
             chown -R "$ACTUAL_USER:$ACTUAL_USER" "$CONFIG_DIR/$name" || return 1
         done
 
-        # If ddcutil was enabled, make sure the shell uses DDC monitor control.
-        if [ "$DDCUTIL_ENABLED" -eq 1 ]; then
-            if enable_noctalia_ddc "$CONFIG_DIR/noctalia/config.toml"; then
-                echo "Enabled DDC support in noctalia/config.toml."
-            fi
-        fi
     else
         echo "ERROR: Failed to copy configuration files." >&2
         return 1
@@ -2435,186 +1441,6 @@ set_permissions() {
 }
 
 # Browser selection prompt
-prompt_browser_installation() {
-    if plan_answers; then
-        case "$PLAN_BROWSER" in
-            skip) BROWSER_CHOICE=6 ;;
-            vivaldi) BROWSER_CHOICE=1 ;;
-            brave) BROWSER_CHOICE=2 ;;
-            zen) BROWSER_CHOICE=3 ;;
-            firefox) BROWSER_CHOICE=4 ;;
-            librewolf) BROWSER_CHOICE=5 ;;
-        esac
-        echo -e "\n--- Browser Installation ---"
-        echo "The plan asks for $PLAN_BROWSER."
-        return 0
-    fi
-    echo -e "\n--- Browser Installation ---"
-    echo "Which browser would you like to install?"
-    echo "  1. Vivaldi"
-    echo "  2. Brave"
-    echo "  3. Zen Browser"
-    echo "  4. Firefox"
-    echo "  5. LibreWolf"
-    echo "  6. Skip browser installation"
-    echo ""
-    
-    while true; do
-        browser_choice=$(read_answer "Enter your choice (1-6): " 6)
-        case "$browser_choice" in
-            1)
-                BROWSER_CHOICE=1
-                break
-                ;;
-            2)
-                BROWSER_CHOICE=2
-                break
-                ;;
-            3)
-                BROWSER_CHOICE=3
-                break
-                ;;
-            4)
-                BROWSER_CHOICE=4
-                break
-                ;;
-            5)
-                BROWSER_CHOICE=5
-                break
-                ;;
-            6)
-                BROWSER_CHOICE=6
-                break
-                ;;
-            *)
-                echo "Invalid choice. Please enter a number between 1 and 6."
-                ;;
-        esac
-    done
-}
-
-# Browser installation
-install_browser() {
-    local package=''
-    case "$BROWSER_CHOICE" in
-        1) package='vivaldi' ;;
-        2) package='brave-bin' ;;
-        3) package='zen-browser-bin' ;;
-        4) package='firefox' ;;
-        5) package='librewolf' ;;
-        *)
-            step_skip "no browser selected"
-            return 0
-            ;;
-    esac
-    # Five branches that each said "Installing X..." and then installed X are one
-    # question: which package. Naming it once means the plan, --needed and the
-    # verdict are the same whichever browser a person picked.
-    if ! packages_install "browser ($package)" "$package"; then
-        step_fail "$package did not install"
-    fi
-}
-
-# Setup ddcutil for monitor brightness control
-setup_ddcutil() {
-    echo -e "\n--- Optional: ddcutil Setup ---"
-    echo "ddcutil allows you to control monitor brightness via DDC/CI protocol."
-    local ddcutil_response
-
-    if [ "$DEFAULT_INSTALL" -eq 1 ]; then
-        ddcutil_response="y"
-        echo "Default selection: configuring ddcutil."
-    else
-        ddcutil_response=$(read_answer "Do you want to install and configure ddcutil? (y/N): " n)
-    fi
-    
-    if [[ "$ddcutil_response" =~ ^([yY][eE][sS]|[yY])$ ]]; then
-        # Install ddcutil
-        if ! packages_install "ddcutil" ddcutil; then
-            step_fail "ddcutil did not install"
-            return 1
-        fi
-
-        # Install ddcutil-service (AUR, D-Bus activated)
-        if command -v yay >/dev/null 2>&1; then
-            if ! packages_aur_install "ddcutil-service (AUR)" "$ACTUAL_USER" ddcutil-service; then
-                step_note "warning: ddcutil-service did not build; brightness still works without the D-Bus service"
-            fi
-        else
-            step_note "warning: yay was not found; skipping ddcutil-service"
-        fi
-        
-        # Load i2c-dev module
-        modprobe i2c-dev
-        if [ $? -ne 0 ]; then
-            echo "Warning: Failed to load i2c-dev module."
-        fi
-        
-        # Make i2c-dev load on boot
-        if ! echo "i2c-dev" > /etc/modules-load.d/i2c-dev.conf; then
-            echo "Warning: Failed to configure i2c-dev autoload."
-        fi
-
-        # Reload udev rules so ddcutil permissions are applied immediately
-        udevadm control --reload-rules
-        udevadm trigger
-        
-        # List i2c devices
-        echo "Available i2c devices:"
-        ls /dev/i2c-* 2>/dev/null || echo "No i2c devices found (this is normal if not yet configured)"
-        
-        # Add user to i2c group
-        usermod -aG i2c "$ACTUAL_USER"
-        if [ $? -ne 0 ]; then
-            echo "Warning: Failed to add user to i2c group."
-        fi
-
-        # Quick runtime validation; service is D-Bus activated and should respond.
-        if ! sudo -u "$ACTUAL_USER" ddcutil-client detect >/dev/null 2>&1; then
-            echo "Warning: ddcutil D-Bus detect failed right now. This can still work after relogin/reboot."
-        fi
-
-        DDCUTIL_ENABLED=1
-        
-        step_note "log out and back in for the i2c group to take effect"
-    else
-        step_skip "ddcutil not selected"
-    fi
-}
-
-# Set default file manager to Thunar
-set_default_file_manager() {
-    echo ""
-    echo "Setting Thunar as default file manager..."
-    # Ensure the user config directory exists so xdg-mime writes to the correct path.
-    sudo -u "$ACTUAL_USER" mkdir -p "$ACTUAL_USER_HOME/.config"
-    sudo -u "$ACTUAL_USER" xdg-mime default thunar.desktop inode/directory application/x-gnome-saved-search
-    echo "Default file manager set to Thunar."
-}
-
-# Create GTK bookmarks for Thunar
-create_thunar_bookmarks() {
-    echo ""
-    echo "Creating Thunar bookmarks..."
-
-    local gtk_dir="$ACTUAL_USER_HOME/.config/gtk-3.0"
-    local bookmarks_file="$gtk_dir/bookmarks"
-
-    sudo -u "$ACTUAL_USER" mkdir -p "$gtk_dir"
-
-    sudo -u "$ACTUAL_USER" tee "$bookmarks_file" >/dev/null <<EOF
-file://$ACTUAL_USER_HOME/Documents
-file://$ACTUAL_USER_HOME/Downloads
-file://$ACTUAL_USER_HOME/Pictures
-file://$ACTUAL_USER_HOME/Music
-file://$ACTUAL_USER_HOME/Videos
-file://$ACTUAL_USER_HOME/.config/hypr
-EOF
-
-    echo "Thunar bookmarks created at $bookmarks_file."
-}
-
-# Copy backup config files if available
 copy_backup_configs() {
     echo -e "\n--- Optional: Copy Backup Configs ---"
     
@@ -2653,13 +1479,6 @@ copy_backup_configs() {
                 fi
             done
 
-            # Keep DDC support enabled if ddcutil setup was selected: a restored
-            # backup carries whatever the file said before this run reached it.
-            if [ "$DDCUTIL_ENABLED" -eq 1 ]; then
-                if enable_noctalia_ddc "$CONFIG_DIR/noctalia/config.toml"; then
-                    echo "Re-enabled DDC support in noctalia/config.toml after the restore."
-                fi
-            fi
             
             # If running under Hyprland, reload it to apply config changes
             if [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
@@ -2676,33 +1495,6 @@ copy_backup_configs() {
 }
 
 # Apply optional Dolby PipeWire profile
-apply_dolby_pipewire_profile() {
-    if [ "$AUDIO_MODE" != "dolby" ]; then
-        return 0
-    fi
-
-    local pipewire_source="$REPO_DIR/pipewire"
-    local pipewire_target="$CONFIG_DIR/pipewire"
-
-    echo -e "\n--- Applying Dolby PipeWire Profile ---"
-
-    if [ ! -d "$pipewire_source" ]; then
-        echo "Warning: Dolby profile selected, but no '$pipewire_source' folder was found."
-        return 0
-    fi
-
-    echo "Copying Dolby PipeWire config to $pipewire_target..."
-    sudo -u "$ACTUAL_USER" mkdir -p "$pipewire_target"
-    cp -Rf "$pipewire_source"/* "$pipewire_target"/
-
-    if [ $? -eq 0 ]; then
-        chown -R "$ACTUAL_USER:$ACTUAL_USER" "$pipewire_target"
-        echo "Dolby PipeWire profile applied successfully."
-    else
-        echo "Warning: Failed to apply Dolby PipeWire profile."
-    fi
-}
-
 setup_noctalia_greeter() {
     echo -e "\n--- Noctalia Greeter Setup ---"
 
@@ -2919,75 +1711,6 @@ install_core_packages() {
     fi
 }
 
-upgrade_system() {
-    # A partial upgrade is not a state this session can be tested in, and the
-    # AUR builds later in the run compile against whatever is installed now.
-    #
-    # The upgrade is announced before it happens, which is the half of INS-01
-    # this step owns: the library already reads the local database, so the size
-    # of a whole-system transaction is knowable before it starts, and a person
-    # who cannot see that a step will replace four hundred packages has not
-    # consented to it. The --noconfirm stays, because pacman would otherwise ask
-    # a second time in the middle of a step that has just said what it is doing,
-    # and the review above is the answer to the question that flag skips.
-    local outdated count
-    packages_refresh_sync_db || true
-    outdated="$(packages_outdated_names)" || outdated=''
-    if [ -n "$outdated" ]; then
-        count=$(printf '%s\n' "$outdated" | grep -c . || true)
-        step_note "the system upgrade will change $count package(s)"
-        printf '%s\n' "$outdated" | head -20 | sed 's/^/     /' >&2
-        if [ "$count" -gt 20 ]; then
-            step_note "and $((count - 20)) more; pacman lists the rest itself"
-        fi
-    else
-        step_note "nothing in the local database is out of date, so the upgrade changes nothing"
-    fi
-    if ! pacman -Syu --noconfirm; then
-        step_fail "the system upgrade did not complete"
-        return 1
-    fi
-    # The upgrade just changed the answer every later plan is computed from.
-    packages_invalidate_cache
-}
-
-update_user_directories() {
-    # Runs before the wallpaper step on purpose: this is what writes
-    # ~/.config/user-dirs.dirs, which is where that step reads the Pictures
-    # directory from.
-    if ! sudo -u "$ACTUAL_USER" xdg-user-dirs-update; then
-        step_note "warning: user directories were not updated"
-    fi
-}
-
-configure_file_manager() {
-    set_default_file_manager
-    create_thunar_bookmarks
-}
-
-install_icon_themes() {
-    local targets=()
-    if ! command -v yay >/dev/null 2>&1; then
-        step_fail "yay is not installed, so the icon themes cannot be fetched"
-        return 1
-    fi
-    if pacman -Qq bibata-cursor-theme >/dev/null 2>&1 ||
-       pacman -Qq "$CURSOR_PACKAGE" >/dev/null 2>&1; then
-        step_note "a Bibata cursor theme is already installed; leaving it alone"
-    else
-        targets+=("$CURSOR_PACKAGE")
-    fi
-    targets+=("${ICON_PACKAGES[@]}")
-    # Deliberately not fatal: the session falls back to another theme, and an
-    # install that stops here would leave a machine with no configuration at all.
-    if ! packages_aur_install "icons and cursors" "$ACTUAL_USER" "${targets[@]}"; then
-        step_note "warning: some icon or cursor themes did not install"
-    fi
-    if ! packages_aur_install "folder icons" "$ACTUAL_USER" "$FOLDER_ICONS_PACKAGE"; then
-        step_note "warning: $FOLDER_ICONS_PACKAGE did not install; folder icons keep their default colour"
-    fi
-}
-
 render_session_theme() {
     local renderer="$REPO_DIR/tools/render_theme.py"
     if [ ! -f "$renderer" ]; then
@@ -3199,8 +1922,12 @@ record_display_manager_state() {
 }
 
 install_greeter() {
-    # The greeter is an AUR package, so it needs yay; a machine without yay has
-    # no login manager and there is nothing to log into, which makes this fatal.
+    # The AUR is only used for this required greeter package, after the explicit
+    # consent step ran before any package/config mutation.
+    if [ "${THIRD_PARTY_APPROVED:-0}" -ne 1 ]; then
+        step_fail "the required greeter needs the AUR; consent was not recorded"
+        return 1
+    fi
     if ! command -v yay >/dev/null 2>&1; then
         step_fail "yay is not installed and the greeter only exists in the AUR"
         return 1
@@ -3424,6 +2151,27 @@ install_legacy_session_payload() {
         bash "$SCRIPT_DIR/lib/installer-modes/legacy-v4.sh" --yes
 }
 
+confirm_required_third_party_source() {
+    THIRD_PARTY_APPROVED=0
+    if command -v noctalia-greeter-session >/dev/null 2>&1 || pacman -Q noctalia-greeter-git >/dev/null 2>&1; then
+        step_note "the required iArch greeter is already installed; no third-party source is needed"
+        return 0
+    fi
+    echo "The iArch login greeter is not available from the configured core package source."
+    echo "To finish the iArch session, this installer needs noctalia-greeter-git from the Arch User Repository (AUR)."
+    echo "That requires building yay and its build dependencies; no repository will be enabled automatically."
+    if [ ! -t 0 ]; then
+        step_fail "AUR confirmation requires an interactive terminal; rerun without --yes after reviewing this source"
+        return 1
+    fi
+    local answer
+    answer=$(read_answer "Allow this required third-party source? (y/N): " n)
+    case "$answer" in
+        y|Y|yes|YES) THIRD_PARTY_APPROVED=1; step_note "explicit AUR consent recorded for the required greeter" ;;
+        *) step_fail "AUR source declined; no package/configuration changes were started"; return 1 ;;
+    esac
+}
+
 # --- Main Installation Flow ---
 #
 # One numbered pass, in the order the machine needs it: repositories before
@@ -3449,27 +2197,14 @@ if [ "$SESSION_MODE" = legacy ]; then
     wizard_summary
     exit $?
 fi
-run_step   "yay (package path)"           prepare_yay
-fatal_step "Chaotic-AUR repository"      setup_chaotic_aur
-run_step   "Conflicting packages"        remove_conflicting_packages
+fatal_step "Required third-party source" confirm_required_third_party_source
 fatal_step "Core packages"               install_core_packages
-run_step   "Gaming packages"             install_gaming_packages
-run_step   "Printer support"             install_printer_support_packages
 run_step   "Bluetooth"                   install_bluetooth_packages
-run_step   "Audio and video players"     install_audio_video_packages
-run_step   "Optional packages"           install_optional_packages
-run_step   "Icons and cursors"           install_icon_themes
-run_step   "User directories"            update_user_directories
-fatal_step "System upgrade"              upgrade_system
-run_step   "Browser"                     install_browser
-run_step   "Display brightness"          setup_ddcutil
-run_step   "File manager"                configure_file_manager
 fatal_step "Configuration payload"       deploy_configs
 run_step   "Backup configuration"        copy_backup_configs
 run_step   "Saved session theme"          render_session_theme
 run_step   "Nvidia startup flags"        update_hypr_startup_config
 run_step   "File permissions"            set_permissions
-run_step   "Dolby PipeWire profile"      apply_dolby_pipewire_profile
 run_step   "Experimental shell"          install_dynamic_shell
 run_step   "Bundled shell fonts"         install_dynamic_fonts
 run_step   "Default login engine"         select_default_engine

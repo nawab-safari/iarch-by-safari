@@ -78,6 +78,28 @@ def report(name):
     return raw
 
 
+class EveryScreenIsCursesSafe(unittest.TestCase):
+    def test_rendered_screen_strings_never_contain_terminal_escape_sequences(self):
+        rows = [("System", "OK", "BlackArch Linux (Arch-based)"),
+                ("Package manager", "OK", "ready")]
+        plan = ui.default_plan()
+        text_outputs = ["\n".join(ui.status_lines(rows)),
+                        "\n".join(ui.summary_lines(plan, {})),
+                        "\n".join(ui.done_lines("manifest", "state", plan))]
+        window = FakeWindow(keys=[10])
+        ui._choose(window, " Welcome ", [("Continue", "go")])
+        text_outputs.append(window.text())
+        window = FakeWindow(keys=[10])
+        ui._checkboxes(window, " Sessions and themes ", ui.GROUPS, {})
+        text_outputs.append(window.text())
+        window = FakeWindow(keys=[ord("l")])
+        ui._progress(window, 1, 5, "Preflight", ["ready"])
+        text_outputs.append(window.text())
+        for rendered in text_outputs:
+            self.assertNotIn("\x1b", rendered)
+            self.assertNotIn("^[", rendered)
+
+
 class TheSingleChoiceScreen(unittest.TestCase):
     OPTIONS = [("Recommended", "the session"), ("Minimal", "the session only"),
                ("Custom", "choose every group")]

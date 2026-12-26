@@ -19,7 +19,7 @@ class InstallerModes(unittest.TestCase):
         self.assertEqual(0,result.returncode,result.stderr)
         for name in ("--session", "--themes", "--engine", "--preset", "--dry-run",
                      "--resume", "--repair", "--update", "--uninstall", "--doctor",
-                     "--yes", "--plain", "--answers", "--allow-derivative", "--yay",
+                     "--yes", "--plain", "--answers", "--allow-derivative",
                      "--preflight-only"):
             self.assertIn(name,result.stdout)
 
@@ -40,6 +40,13 @@ class InstallerModes(unittest.TestCase):
             self.assertEqual(30,dry.returncode)
             self.assertIn("No package, config, service",dry.stdout)
             self.assertEqual([],list(Path(tmp).iterdir()))
+
+    def test_retired_software_flags_are_accepted_and_ignored(self):
+        for args in (("--browser", "firefox"), ("--gaming=steam",), ("--printer", "yes"),
+                     ("--audio", "dolby"), ("--yay",)):
+            result = self.run_cmd(*args, "--help")
+            self.assertEqual(0, result.returncode, (args, result.stderr))
+            self.assertIn("deprecated and ignored", result.stderr)
 
     def test_old_entrypoints_are_two_line_migration_shims(self):
         for relative in ("fedora_install.sh","legacy/legacy-install.sh",
