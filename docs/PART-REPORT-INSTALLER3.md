@@ -12,7 +12,7 @@
 | Shell syntax | Done (automated) | `bash -n` passed on every tracked `.sh` plus both legacy session launchers without `.sh` suffix. |
 | ShellCheck | Done (automated) | ShellCheck 0.12.0, warning severity, all tracked shell files and both suffixless launchers passed. |
 | Single-file builder | Done (automated) | `tests.test_installer_modes`: **7 tests passed**, including bundle/help/hash smoke coverage. |
-| Commit and push | Partial | Not yet committed or pushed. Progress checkboxes remain unchecked until the related change is committed. |
+| Commit and push | Done | Commit `7b5ec71` is on `arena/69fce297-iarch-by-safari` and was pushed to `origin`. Remaining feature-scope checkboxes stay unchecked because those items are still partial. |
 | Live terminal checks | UNTESTED-LIVE | None performed; use the exact manual steps below. |
 
 ## User-run live-terminal steps (not performed here)

@@ -20,6 +20,6 @@ All tasks begin unchecked. Check an item only after implementation, relevant tes
 - [ ] Update plan/answers tests for removed menus.
 
 ## Validation and release
-- [ ] Run shellcheck, bash -n, full tests, builder tests; resolve failures.
-- [ ] Inspect diff, commit each completed milestone on this branch, and push.
+- [x] Run shellcheck, bash -n, full tests, builder tests; resolve failures (3,723 passed, 222 skipped; ShellCheck warning severity clean; builder tests 7/7).
+- [x] Inspect diff, commit completed validation/remediation milestone, and push this branch (commit `7b5ec71`).
 - [ ] Write `docs/PART-REPORT-INSTALLER3.md` with Done/Partial/UNTESTED-LIVE and TTY, serial-console, and tmux live steps; stop after report.
