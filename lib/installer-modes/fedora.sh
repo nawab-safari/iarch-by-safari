@@ -4,7 +4,28 @@
 set -Eeuo pipefail
 export LC_MESSAGES=C LANG=C
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)"
+PREFLIGHT_ONLY=0
+ASSUME_YES=0
+while (($#)); do
+    case "$1" in
+        --preflight-only) PREFLIGHT_ONLY=1 ;;
+        --yes|-y) ASSUME_YES=1 ;;
+        --help|-h)
+            printf 'Usage: ./install.sh [--yes] [--preflight-only] [--help]\\n'
+            printf '  --yes             Take safe advertised defaults; never consents to a third-party source.\\n'
+            printf '  --preflight-only  Print the read-only Fedora report and exit.\\n'
+            exit 0
+            ;;
+        --yay|--browser|--gaming|--printer|--audio|--players|--optional|--easyeffects|--dolby|--browser=*|--gaming=*|--printer=*|--audio=*|--players=*|--optional=*)
+            echo "Note: $1 is deprecated and ignored; the Fedora path installs only iArch requirements." >&2 ;;
+        *) echo "ERROR: unknown argument '$1'." >&2; exit 2 ;;
+    esac
+    shift
+done
 
+if [[ $PREFLIGHT_ONLY == 1 ]]; then
+    exec python3 "$SCRIPT_DIR/tools/preflight.py" --target fedora
+fi
 if [[ ${EUID:-$(id -u)} -ne 0 ]]; then
     echo "Run ./install.sh from your normal user; it will request targeted sudo." >&2
     exit 2
@@ -17,9 +38,6 @@ TARGET_USER=$SUDO_USER
 TARGET_HOME=$(getent passwd "$TARGET_USER" | cut -d: -f6)
 if [[ -z $TARGET_HOME || ! -d $TARGET_HOME ]]; then echo "Could not locate the desktop user's home." >&2; exit 2; fi
 
-if [[ ${PREFLIGHT_ONLY:-0} == 1 ]]; then
-    exec python3 "$SCRIPT_DIR/tools/preflight.py" --target fedora
-fi
 python3 "$SCRIPT_DIR/tools/preflight.py" --status --target fedora || {
     echo "Preflight did not pass. Review the report above; no changes were made." >&2
     exit 1

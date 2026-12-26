@@ -41,6 +41,17 @@ class InstallerModes(unittest.TestCase):
             self.assertIn("No package, config, service",dry.stdout)
             self.assertEqual([],list(Path(tmp).iterdir()))
 
+    def test_fedora_preflight_is_read_only_before_root_and_unknown_flags_refuse(self):
+        preflight = self.run_cmd("--distro", "fedora", "--preflight-only")
+        self.assertEqual(0, preflight.returncode, preflight.stderr)
+        self.assertIn("Hardware & compatibility (read-only)", preflight.stdout)
+        self.assertNotIn("dnf install", preflight.stdout)
+
+        adapter = subprocess.run(["bash", str(ROOT / "lib/installer-modes/fedora.sh"), "--bogus"],
+                                 cwd=ROOT, text=True, capture_output=True, timeout=15)
+        self.assertEqual(2, adapter.returncode)
+        self.assertIn("unknown argument", adapter.stderr)
+
     def test_retired_software_flags_are_accepted_and_ignored(self):
         for args in (("--browser", "firefox"), ("--gaming=steam",), ("--printer", "yes"),
                      ("--audio", "dolby"), ("--yay",)):
