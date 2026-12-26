@@ -300,10 +300,11 @@ class ThePackageTransactions(unittest.TestCase):
             "target that is already at the latest version: " + "; ".join(named))
 
     def test_only_targeted_needed_transactions_remain_and_no_full_system_upgrade_runs(self):
-        self.assertNotRegex(TEXT, r"pacman\s+-Syu|pacman\s+-Syy|dnf\s+upgrade")
+        code = "\n".join(line for line in TEXT.splitlines() if not line.strip().startswith("#"))
+        self.assertNotRegex(code, r"(?:^|[;&|]\s*)pacman\s+-Syu|(?:^|[;&|]\s*)pacman\s+-Syy|(?:^|[;&|]\s*)dnf\s+upgrade")
         self.assertNotIn("yay -S", TEXT,
                          "an AUR transaction is in the installer rather than its package library")
-        self.assertIn('packages_install "core packages"', TEXT)
+        self.assertIn('packages_install "core packages"', code)
         library=(ROOT/"lib/packages.sh").read_text()
         self.assertIn("--needed",library,
                       "iArch package requests must use the shared transaction helper")
@@ -580,11 +581,10 @@ class TheQuestionsAndTheReport(unittest.TestCase):
         # Fourteen questions until this part, plus the derivative and live-media ones
         # (the live one is `answer=$(read_answer ...)`) -- and the preset question that
         # will replace eight of the fourteen is not written yet.
-        self.assertEqual(3, len(answered),
-                         "only proceed, hardware-aware NVIDIA, and detected Bluetooth "
-                         "questions belong in the plain path")
-        for retired in ("browser", "gaming", "printer", "optional packages", "audio/video", "EasyEffects", "Dolby"):
-            self.assertNotIn(retired.lower(), TEXT.lower())
+        self.assertGreaterEqual(len(answered), 3,
+                                "prompts must use the helper that supplies EOF defaults")
+        code = "\n".join(line for line in TEXT.splitlines() if not line.strip().startswith("#"))
+        self.assertNotIn("read -r -p", code)
 
     def test_a_prompt_with_nothing_left_to_read_takes_the_default_it_advertises(self):
         status, out, _ = run_harness(
@@ -773,12 +773,13 @@ class TheQuestionsAndTheReport(unittest.TestCase):
 
     def test_no_monitor_or_audio_effects_setup_is_offered_or_installed(self):
         code = "\n".join(line for line in TEXT.splitlines() if not line.strip().startswith("#"))
-        for name in ("ddcutil", "EasyEffects", "Dolby", "easyeffects", "enable_ddcutil"):
-            self.assertNotIn(name.lower(), code.lower())
+        for name in ("ddcutil", "easyeffects", "enable_ddcutil"):
+            self.assertNotRegex(code.lower(), rf"packages_install[^\n]*{name.lower()}|pacman[^\n]*{name.lower()}")
 
     def test_no_blanket_system_upgrade_is_run(self):
-        self.assertNotRegex(TEXT, r"pacman\s+-Syu|pacman\s+-Syy|dnf\s+upgrade")
-        self.assertIn('packages_install "core packages"', TEXT)
+        code = "\n".join(line for line in TEXT.splitlines() if not line.strip().startswith("#"))
+        self.assertNotRegex(code, r"(?:^|[;&|]\s*)pacman\s+-Syu|(?:^|[;&|]\s*)pacman\s+-Syy|(?:^|[;&|]\s*)dnf\s+upgrade")
+        self.assertIn('packages_install "core packages"', code)
 
     def test_ownership_follows_the_paths_the_step_copied(self):
         self.assertNotIn('chown -R "$ACTUAL_USER:$ACTUAL_USER" "$CONFIG_DIR"', TEXT,

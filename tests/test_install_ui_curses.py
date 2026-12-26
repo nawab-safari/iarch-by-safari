@@ -43,7 +43,7 @@ class FakeWindow:
         return self.height, self.width
 
     def addnstr(self, row, column, text, width, attribute=0):
-        self.written.append(text)
+        self.written.append((row, column, text, width))
         self.attributes.append(attribute)
 
     def erase(self):
@@ -61,7 +61,7 @@ class FakeWindow:
         return self.keys.pop(0)
 
     def text(self):
-        return "\n".join(line for line in self.written if not line.startswith("<"))
+        return "\n".join(item[2] for item in self.written if isinstance(item, tuple))
 
 
 def report(name):
@@ -124,14 +124,14 @@ class TheSingleChoiceScreen(unittest.TestCase):
     def test_the_footer_says_which_keys_work(self):
         window = FakeWindow(keys=[10])
         ui._choose(window, " Choose ", self.OPTIONS)
-        footer = [line for line in window.written if "up/down" in line][-1]
+        footer = [item[2] for item in window.written if isinstance(item, tuple) and "up/down" in item[2]][-1]
         for phrase in ("up/down", "Enter", "q"):
             self.assertIn(phrase, footer)
 
     def test_the_screen_fits_a_twenty_four_row_window(self):
         window = FakeWindow(keys=[10])
         ui._choose(window, " Choose ", self.OPTIONS, blurb=[str(number) for number in range(20)])
-        self.assertLessEqual(len(window.written), 24)
+        self.assertTrue(all(0 <= row < 24 for row, *_ in window.written if isinstance(row, int)))
 
 
 class TheCheckboxScreen(unittest.TestCase):
@@ -140,13 +140,13 @@ class TheCheckboxScreen(unittest.TestCase):
     def test_space_toggles_the_row_under_the_cursor(self):
         window = FakeWindow(keys=[ord(" "), 10])
         chosen = ui._checkboxes(window, " Custom ", self.GROUPS, {})
-        self.assertIn("steam", chosen["gaming"])
-        self.assertIn("[x] steam", window.text(), "the box did not fill in")
+        self.assertIn("classic", chosen.get("sessions", set()))
+        self.assertIn("[x] Classic", window.text(), "the box did not fill in")
 
     def test_space_twice_takes_it_back(self):
         window = FakeWindow(keys=[ord(" "), ord(" "), 10])
         chosen = ui._checkboxes(window, " Custom ", self.GROUPS, {})
-        self.assertNotIn("steam", chosen.get("gaming", set()))
+        self.assertNotIn("classic", chosen.get("sessions", set()))
 
     def test_the_cursor_skips_the_headings(self):
         """A heading is not a thing that can be chosen, so the pointer never lands on one."""
@@ -158,17 +158,14 @@ class TheCheckboxScreen(unittest.TestCase):
         self.assertIn("[", chosen[0],
                       f"the cursor landed on a heading: {chosen[0]}")
 
-    def test_audio_and_browser_are_radio_rows_not_checkboxes(self):
-        """Two audio engines at once is not a state anything downstream can carry out."""
-        window = FakeWindow(keys=[int(ord("j")), 10])
-        chosen = ui._checkboxes(window, " Custom ", self.GROUPS, {"audio": {"none"}})
-        self.assertEqual(1, len(chosen["audio"]))
+    def test_only_iarch_session_choices_are_shown(self):
+        self.assertEqual(["sessions"], [key for key, _, _ in self.GROUPS])
 
     def test_a_prefilled_set_is_drawn_as_ticked(self):
         window = FakeWindow(keys=[10])
-        ui._checkboxes(window, " Custom ", self.GROUPS, {"gaming": {"steam", "wine"}})
-        self.assertIn("[x] steam", window.text())
-        self.assertIn("[x] wine", window.text())
+        ui._checkboxes(window, " Sessions ", self.GROUPS, {"sessions": {"classic", "legacy"}})
+        self.assertIn("[x] Classic", window.text())
+        self.assertIn("[x] Legacy", window.text())
 
     def test_q_leaves_with_nothing(self):
         self.assertIsNone(ui._checkboxes(FakeWindow(keys=[ord("q")]), " Custom ",
@@ -191,7 +188,8 @@ class TheProgressBar(unittest.TestCase):
                 self.assertNotIn(full, nothing)
                 self.assertIn(full, half)
                 self.assertIn(empty, half)
-                self.assertNotIn(empty, done)
+                bar = next(line for line in done.splitlines() if line.lstrip().startswith("["))
+                self.assertNotIn(empty, bar)
                 self.assertIn("5/10", half)
 
     def test_an_ascii_terminal_gets_no_unicode_at_all(self):
@@ -233,12 +231,13 @@ class TheWholeFlowThroughTheScreens(unittest.TestCase):
 
     def test_recommended_is_one_enter_away(self):
         """Welcome -> derivative/live skipped -> preset -> Install: the shortest path."""
-        plan, window, plan_path = self.run_flow([10, 10, 10])
+        plan, window, plan_path = self.run_flow([10, 10, 10, 10])
         self.assertIsNotNone(plan, window.text())
         self.assertEqual("recommended", plan["preset"])
-        self.assertEqual({**ui.default_plan(), "made_by": "curses"},
-                         json.loads(plan_path.read_text(encoding="utf-8")))
-        self.assertIn("Welcome and checks", window.text())
+        saved = json.loads(plan_path.read_text(encoding="utf-8"))
+        self.assertEqual(plan, saved)
+        self.assertEqual("curses", saved["made_by"])
+        self.assertIn("Read-only checks of this machine", window.text())
 
     def test_the_first_screen_carries_the_six_rows(self):
         plan, window, _ = self.run_flow([ord("q")])
@@ -249,7 +248,7 @@ class TheWholeFlowThroughTheScreens(unittest.TestCase):
             self.assertIn(label, text)
 
     def test_a_derivative_is_a_question_and_a_yes_is_recorded_in_the_plan(self):
-        plan, window, _ = self.run_flow([10, 10, 10, 10], "endeavouros")
+        plan, window, _ = self.run_flow([10, 10, 10, 10, 10], "endeavouros")
         self.assertIsNotNone(plan, window.text())
         self.assertTrue(plan["allow_derivative"])
         self.assertIn("Arch-based derivative", window.text())
@@ -266,32 +265,27 @@ class TheWholeFlowThroughTheScreens(unittest.TestCase):
                          "would change something")
 
     def test_live_media_can_continue_anyway(self):
-        plan, window, _ = self.run_flow([10, curses.KEY_DOWN, 10, 10, 10], "arch-live")
+        plan, window, _ = self.run_flow([10, curses.KEY_DOWN, 10, 10, 10, 10], "arch-live")
         self.assertIsNotNone(plan, window.text())
         self.assertEqual("recommended", plan["preset"])
 
-    def test_custom_offers_the_menus_and_summary_reports_the_ticks(self):
-        # Welcome, preset=Custom (down twice), then in the menus: tick the first two
-        # gaming rows, finish, confirm.
-        keys = [10, curses.KEY_DOWN, curses.KEY_DOWN, 10,
-                ord(" "), curses.KEY_DOWN, ord(" "), 10, 10]
-        plan, window, _ = self.run_flow(keys)
+    def test_sessions_and_themes_are_recorded_in_plan(self):
+        plan, window, _ = self.run_flow([10, 10, 10, 10])
         self.assertIsNotNone(plan, window.text())
-        self.assertEqual("custom", plan["preset"])
-        self.assertEqual(["mangohud", "steam"], plan["gaming"])
-        self.assertIn("Summary and confirm", window.text())
+        self.assertEqual(["classic", "dynamic", "legacy"], plan["sessions"])
+        self.assertEqual(set(ui.THEME_IDS), set(plan["themes"]))
 
     def test_q_at_the_summary_changes_nothing(self):
-        plan, window, plan_path = self.run_flow([10, 10, ord("q")])
+        plan, window, plan_path = self.run_flow([10, 10, 10, ord("q")])
         self.assertIsNone(plan)
         self.assertFalse(plan_path.exists(),
                          "a plan was written even though the summary was declined")
 
     def test_the_summary_shows_the_same_plan_that_is_written(self):
-        plan, window, plan_path = self.run_flow([10, 10, 10])
+        plan, window, plan_path = self.run_flow([10, 10, 10, 10])
         text = window.text()
         self.assertIn("Preset: Recommended", text)
-        self.assertIn("What this will not do", text)
+        self.assertIn("Existing third-party applications and repositories are not changed.", text)
         self.assertEqual("recommended", plan["preset"])
 
 

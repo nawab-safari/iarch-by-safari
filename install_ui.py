@@ -56,10 +56,8 @@ PLAN_NAME = "install-plan.json"
 #: to the finding each row is. `install.sh` prints the same words.
 ROW_LABELS = ("system", "packages", "live", "graphics", "network", "space")
 
-#: The three presets. `recommended` is the default because every option in it is one
-#: whose failure the installer already survives: the desktop, the fonts, the shell
-#: toolkit, and a browser. `minimal` is the desktop and nothing that is not one of its
-#: dependencies. `custom` is the menus.
+#: The three setup profiles. Each profile stays within iArch's session and theme
+#: scope; third-party application bundles are intentionally not offered here.
 PRESETS = {
     "recommended": {"label": "Recommended", "blurb": "Classic session, default theme set"},
     "minimal": {"label": "Choose sessions and themes", "blurb": "Select session engines and theme packs"},
@@ -352,7 +350,7 @@ def _screen(stdscr, marks, title, lines, footer):
     stdscr.erase()
     height, width = stdscr.getmaxyx()
     try:
-        unicode_ok = "utf" in (locale.getpreferredencoding(False) or "").lower()
+        unicode_ok = has_unicode()
     except (locale.Error, TypeError):
         unicode_ok = False
     frame = ("┌", "─", "┐", "│", "└", "┘") if unicode_ok else ("+", "-", "+", "|", "+", "+")
@@ -527,9 +525,15 @@ def run_curses(rows, report, plan_path):
         lines = ["  Read-only checks of this machine. Nothing has been changed.", ""]
         lines += status_lines(rows, has_unicode())
         lines += ["", "  Press Enter to choose what to install, q to stop here."]
-        _screen(stdscr, None, " Welcome and checks ", lines, "Enter continue   q stop")
-        if stdscr.getch() in (ord("q"), 27):
-            return None
+        while True:
+            _screen(stdscr, None, " Welcome and checks ", lines, "Enter continue   q stop")
+            key = stdscr.getch()
+            if key == getattr(curses, "KEY_RESIZE", -999):
+                continue
+            if key in (ord("q"), 27):
+                return None
+            if key in (10, 13, curses.KEY_ENTER):
+                break
 
         # 2. the derivative warning, when this machine is one, is a decision and not a line
         allow_derivative = False
