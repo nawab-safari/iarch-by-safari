@@ -287,7 +287,7 @@ class TestThePackageMetadataNamesTheSameThings(unittest.TestCase):
 class TestInstallRuntimeDependencies(unittest.TestCase):
     def test_both_installers_include_gtk_pillow_and_template_runtime(self):
         arch = (ROOT / "install.sh").read_text(encoding="utf-8")
-        fedora = (ROOT / "fedora_install.sh").read_text(encoding="utf-8")
+        fedora = (ROOT / "lib/installer-modes/fedora.sh").read_text(encoding="utf-8")
         for package in ("python-gobject", "gtk4", "libadwaita", "adwaita-icon-theme",
                         "noto-fonts", "noto-fonts-cjk", "python-pillow",
                         "python-jinja", "python-jsonschema", "ffmpeg"):
@@ -309,7 +309,7 @@ class TestWhatIsNotTrueYetIsWrittenDown(unittest.TestCase):
         assertions check the application id, source directory, and user menu/icon paths.
         """
         arch = (ROOT / "install.sh").read_text(encoding="utf-8")
-        fedora = (ROOT / "fedora_install.sh").read_text(encoding="utf-8")
+        fedora = (ROOT / "lib/installer-modes/fedora.sh").read_text(encoding="utf-8")
         for needle, why in (
                 (APP_ID, "install.sh no longer names the application id, so it is "
                          "not installing this entry any more"),
@@ -331,7 +331,7 @@ class TestWhatIsNotTrueYetIsWrittenDown(unittest.TestCase):
         for needle in (APP_ID, "settings-app", "$app_id.desktop", "install_settings_menu_entry",
                        ".local/share/applications", "scalable/apps", "update-desktop-database"):
             self.assertIn(needle, fedora,
-                          f"fedora_install.sh is missing {needle!r}; the Fedora install would "
+                          f"Fedora mode is missing {needle!r}; the Fedora install would "
                           "not expose iArch Settings in the user's application menu")
 
     def test_the_gap_is_recorded_as_set_10_and_not_left_implicit(self):

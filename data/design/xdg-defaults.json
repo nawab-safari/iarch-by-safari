@@ -104,8 +104,8 @@
       "mechanism": "xdg-mime default <app>.desktop inode/directory application/x-gnome-saved-search",
       "read": "xdg-mime query default inode/directory",
       "mimetypes": ["inode/directory", "application/x-gnome-saved-search"],
-      "why": "inode/directory is the association a file manager is reached through. The second mimetype is there because this repository's own installers already set both for Thunar in one command (install.sh:2390, fedora_install.sh:1049): writing only the first would leave saved searches pointing at whatever the install chose, so the page and the installer would disagree about the same role.",
-      "evidence": "install.sh:2390 and fedora_install.sh:1049 (both `xdg-mime default thunar.desktop inode/directory application/x-gnome-saved-search`); fedora_install.sh:1264 sets inode/directory alone"
+      "why": "inode/directory is the association a file manager is reached through. The saved-search MIME is also a valid association for directory-like searches; the Fedora adapter currently sets inode/directory alone (lib/installer-modes/fedora.sh:206), so this record does not claim the installer applies both.",
+      "evidence": "lib/installer-modes/fedora.sh:206 sets inode/directory alone; xdg-mime semantics are documented by the upstream citations above"
     },
     {
       "role": "editor",

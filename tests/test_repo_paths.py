@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO_DIRS = ("lib", "tools", "scripts", "branding", "data", "docs", "assets",
              "profiles", "pipewire", "legacy", ".config", "tests", "iarch")
 
-INSTALLERS = ("install.sh", "fedora_install.sh", "uninstall.sh",
+INSTALLERS = ("install.sh", "lib/installer-modes/fedora.sh", "fedora_install.sh", "uninstall.sh",
               "legacy/install-v4-session.sh", "legacy/uninstall-v4-session.sh",
               "legacy/legacy-install.sh")
 
@@ -95,7 +95,7 @@ class InstallerPaths(unittest.TestCase):
 
     def test_both_installers_render_the_saved_theme_after_config_deployment(self):
         arch = (ROOT / "install.sh").read_text(encoding="utf-8")
-        fedora = (ROOT / "fedora_install.sh").read_text(encoding="utf-8")
+        fedora = (ROOT / "lib/installer-modes/fedora.sh").read_text(encoding="utf-8")
         for name, text in (("Arch", arch), ("Fedora", fedora)):
             with self.subTest(installer=name):
                 self.assertIn("tools/render_theme.py", text)
@@ -105,7 +105,7 @@ class InstallerPaths(unittest.TestCase):
         self.assertIn("render_session_theme ||", fedora)
 
     def test_fedora_installs_the_public_theme_cli_and_session_path(self):
-        text = (ROOT / "fedora_install.sh").read_text(encoding="utf-8")
+        text = (ROOT / "lib/installer-modes/fedora.sh").read_text(encoding="utf-8")
         self.assertIn('scripts/iarch-link-cli.sh', text)
         self.assertIn('"iarch-theme:scripts/iarch-theme.sh"', 
                       (ROOT / "scripts" / "iarch-link-cli.sh").read_text(encoding="utf-8"))
@@ -113,14 +113,14 @@ class InstallerPaths(unittest.TestCase):
         self.assertIn("install_session_cli_tools ||", text)
 
     def test_the_v5_payload_the_installers_deploy_is_complete(self):
-        for name in ("install.sh", "fedora_install.sh"):
+        for name in ("install.sh", "lib/installer-modes/fedora.sh"):
             text = (ROOT / name).read_text(encoding="utf-8")
             with self.subTest(installer=name):
                 self.assertIn("lib/stage-v5-config.sh", text)
                 self.assertTrue((ROOT / "lib" / "stage-v5-config.sh").is_file())
 
     def test_branding_env_is_sourced_from_a_path_that_exists(self):
-        for name in ("install.sh", "fedora_install.sh"):
+        for name in ("install.sh", "lib/installer-modes/fedora.sh"):
             text = (ROOT / name).read_text(encoding="utf-8")
             with self.subTest(installer=name):
                 self.assertIn("branding/product.env", text)

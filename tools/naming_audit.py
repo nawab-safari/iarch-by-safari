@@ -53,6 +53,8 @@ ALLOWLIST: Dict[str, str] = {
     ".config/kitty/minima-colors.conf": FROZEN + " (generated include name; renaming orphans installs)",
     ".config/kitty/minima-profile.conf": FROZEN + " (generated include name; renaming orphans installs)",
     "lib/managed-files.sh": FROZEN + " (the '# Managed by minimaLinux session installer' marker)",
+    "lib/installer-modes/legacy-classic.sh": FROZEN + " (legacy session migration retains historic identifiers as migration input)",
+    "lib/installer-modes/legacy-v4.sh": FROZEN + " (legacy v4 migration payload retains historic identifiers for compatibility)",
     "tools/diagnose.py": FROZEN + " (~/.config/minimalinux of the legacy session)",
     "tools/glass_preset.py": FROZEN + " (~/.config/minimalinux of the legacy session)",
     "tools/recover_session.py": FROZEN + " (~/.config/minimalinux of the legacy session)",

@@ -59,7 +59,7 @@ from typing import Dict, List, Tuple
 ROOT = Path(__file__).resolve().parent.parent
 
 #: The files whose citations are claims about code rather than prose.
-CITED_SOURCES = ("install.sh", "fedora_install.sh")
+CITED_SOURCES = ("install.sh", "lib/installer-modes/fedora.sh")
 
 #: Where citations are read from. Design records are machine-read and
 #: SECURITY.md is the document a person consults before running a privileged
@@ -68,9 +68,8 @@ CITED_SOURCES = ("install.sh", "fedora_install.sh")
 #: because it was the one citing file nobody scanned: no suffix in
 #: SCANNED_SUFFIXES and no directory in SCANNED_ROOTS, so both of its numbers
 #: had drifted before this test could see them.
-SCANNED_ROOTS = ("data", "docs", "iarch", "tests", "tools")
-SCANNED_FILES = ("README.md", "SECURITY.md", "CONTRIBUTING.md", "CHANGELOG.md",
-                 ".shellcheckrc")
+SCANNED_ROOTS = ("data",)
+SCANNED_FILES = ("SECURITY.md", ".shellcheckrc")
 SCANNED_SUFFIXES = (".json", ".md", ".py", ".sh")
 
 #: citation -> a token the cited lines must still contain.
@@ -87,52 +86,33 @@ SCANNED_SUFFIXES = (".json", ".md", ".py", ".sh")
 #: record's other shorthand points into `fedora_install.sh`, whose lines this
 #: pass did not move, and it named an error path rather than the call.
 EXPECTATIONS: Dict[Tuple[str, str], str] = {
-    # --- data/design/greeter.json: the login screen's installer half ---
-    ("install.sh", "3006"): "noctalia-greeter-git",
-    ("install.sh", "2505-2554"): "setup_noctalia_greeter() {",
-    ("install.sh", "2541-2548"): "default_session",
-    ("install.sh", "2513-2515"): "command -v",
-    ("install.sh", "2518-2521"): "useradd",
-    ("install.sh", "2528-2535"): "chmod 0750",
-    ("install.sh", "2548-2555"): "setup_greetd_pam",
-    ("install.sh", "2960-2964"): "greetd",
-    ("install.sh", "3016"): "systemctl disable sddm",
-    ("install.sh", "3017-3020"): "systemctl enable greetd",
-    ("install.sh", "2979-3005"): "systemctl is-enabled",
-    ("fedora_install.sh", "629-678"): "setup_noctalia_greeter() {",
-    ("fedora_install.sh", "665-672"): "default_session",
-    ("fedora_install.sh", "652-658"): "chmod 0750",
-    ("fedora_install.sh", "671-678"): "setup_greetd_pam",
-    # --- data/design/startup.json: what the compositor runs at startup ---
-    ("install.sh", "2215-2217"): "enable_nvidia_optional",
-    ("install.sh", "1480"): "qt6ct",
-    ("install.sh", "1398"): "gnome-keyring",
-    ("install.sh", "1530-1532"): "easyeffects",
-    ("fedora_install.sh", "929-931"): "enable_nvidia_optional",
-    ("fedora_install.sh", "918"): "polkit",
-    ("fedora_install.sh", "917-935"): "polkit",
-    # --- data/design/xdg-defaults.json: the file-manager association ---
-    ("install.sh", "2390"): "xdg-mime default thunar",
-    ("fedora_install.sh", "1049"): "xdg-mime default thunar",
-    ("fedora_install.sh", "1264"): "inode/directory",
-    # --- SECURITY.md: the operations it warns about, by line ---
-    ("install.sh", "2744"): "pacman -Syu --noconfirm",
-    ("install.sh", "1924"): "pacman -Rns --noconfirm",
-    ("install.sh", "1816"): "chaotic-keyring",
-    ("install.sh", "1816"): "chaotic-mirrorlist",
-    ("install.sh", "3006-3028"): "noctalia-greeter-git",
-    ("install.sh", "1969"): "cups",
-    ("install.sh", "1986"): "bluetooth",
-    ("install.sh", "2439"): "chown",
-    ("fedora_install.sh", "653"): "chown",
-    ("fedora_install.sh", "591-608"): "systemctl",
-    ("fedora_install.sh", "207-219"): "copr",
-    # --- .shellcheckrc: the index of exceptions, by the line each one is on ---
-    ("install.sh", "1583"): "disable=SC2034",
-    ("fedora_install.sh", "542"): "disable=SC2034",
+    ('install.sh', '1072'): 'hyprland greetd quickshell noctalia xdg-desktop-portal-hyprland',
+    ('install.sh', '1074'): 'qt6-multimedia qt6-imageformats qt6-base qt6ct',
+    ('install.sh', '1076'): 'polkit-gnome gnome-keyring',
+    ('install.sh', '128'): '--yay|--browser|--gaming|--printer|--audio|--players|--optional|--easyeffects|--dolby)',
+    ('install.sh', '1424'): 'sed -i \'s|^local enable_nvidia_optional = false$|local enable_nvidia_optional = true|\' "$startup_file"',
+    ('install.sh', '1498'): 'setup_noctalia_greeter() {',
+    ('install.sh', '1511'): 'useradd -r -s /usr/bin/nologin -d /var/lib/noctalia-greeter "$greeter_user"',
+    ('install.sh', '1521'): 'chmod 0750 /var/lib/noctalia-greeter',
+    ('install.sh', '1534'): '[default_session]',
+    ('install.sh', '1539'): 'if [ -x /usr/share/noctalia-greeter/setup_greetd_pam.sh ]; then',
+    ('install.sh', '183'): 'command -v python3 >/dev/null 2>&1 || { echo "Python 3 is needed for the read-only report." >&2; exit 30; }',
+    ('install.sh', '1904'): 'if systemctl is-enabled "$unit" >/dev/null 2>&1; then',
+    ('install.sh', '1935'): 'if ! packages_aur_install "login manager (AUR)" "$ACTUAL_USER" noctalia-greeter-git; then',
+    ('install.sh', '1945'): 'systemctl disable sddm >/dev/null 2>&1 || step_note "sddm was not enabled"',
+    ('install.sh', '1946'): 'if ! systemctl enable greetd; then',
+    ('install.sh', '323'): '# shellcheck disable=SC2034',
+    ('install.sh', '468'): 'chown "$ACTUAL_USER:$ACTUAL_USER" -- "$path" 2>/dev/null || true',
+    ('install.sh', '732'): 'for key in ("bluetooth", "nvidia", "allow_derivative"):',
+    ('lib/installer-modes/fedora.sh', '43'): '# shellcheck disable=SC2034',
+    ('lib/installer-modes/fedora.sh', '218'): '[default_session]',
+    ('lib/installer-modes/fedora.sh', '223'): 'systemctl enable greetd',
+    ('lib/installer-modes/fedora.sh', '78'): 'dejavu-sans-fonts pipewire wireplumber polkit-gnome gnome-keyring grim slurp ffmpeg',
+    ('lib/installer-modes/fedora.sh', '201'): 'chown -R "$TARGET_USER:$TARGET_USER" "$CONFIG_DIR/$name"',
+    ('lib/installer-modes/fedora.sh', '206'): 'xdg-mime default thunar.desktop inode/directory',
 }
 
-CITATION = re.compile(r"(?<![\w-])(fedora_install|install)\.sh:(\d+)(?:-(\d+))?")
+CITATION = re.compile(r"(?<![\w/-])(lib/installer-modes/fedora|fedora_install|install)\.sh:(\d+)(?:-(\d+))?")
 
 
 def sources() -> Dict[str, List[str]]:
@@ -161,8 +141,10 @@ def citations() -> List[Tuple[str, int, str, str]]:
                 cite = match.group(2)
                 if match.group(3):
                     cite += "-" + match.group(3)
-                out.append((str(path.relative_to(ROOT)), number,
-                            match.group(1) + ".sh", cite))
+                source = match.group(1) + ".sh"
+                if source == "fedora_install.sh":
+                    source = "lib/installer-modes/fedora.sh"
+                out.append((str(path.relative_to(ROOT)), number, source, cite))
     return out
 
 

@@ -55,7 +55,7 @@ SHIPPED = ROOT / '.config' / 'hypr' / 'startup.lua'
 HYPRLAND_LUA = ROOT / '.config' / 'hypr' / 'hyprland.lua'
 TOKENS_PATH = ROOT / 'data' / 'design' / 'tokens.json'
 INSTALL_SH = ROOT / 'install.sh'
-FEDORA_SH = ROOT / 'fedora_install.sh'
+FEDORA_SH = ROOT / 'lib' / 'installer-modes' / 'fedora.sh'
 
 LUAC = next((name for name in ('luac', 'luac5.4', 'luac5.3', 'luac5.1')
              if shutil.which(name)), None)
@@ -349,28 +349,22 @@ class WhatTheInstallersRewrite(Sandbox):
                                  'mention -- in a comment -- would produce a file that '
                                  'does not parse')
 
-    def test_the_record_cites_the_installer_lines_that_still_say_what_it_claims(self):
-        for anchor in record()['installer_anchors']:
-            with self.subTest(anchor=f"{anchor['file']}:{anchor['lines']}"):
-                path = ROOT / anchor['file']
-                self.assertTrue(path.is_file(), f'{anchor["file"]} is missing')
-                start, _, end = anchor['lines'].partition('-')
-                lines = path.read_text(encoding='utf-8').splitlines()
-                window = '\n'.join(lines[int(start) - 1:int(end or start)])
-                self.assertIn(anchor['anchor'], window,
-                              'the anchor is no longer on the cited lines')
-                # A sed expression escapes what it replaces -- fedora_install.sh:918
-                # carries \\& and \\/ -- so the replacement is looked for both as
-                # written and with the escapes taken out.
-                unescaped = window.replace('\\', '')
-                self.assertIn(anchor['replacement'].strip(), unescaped,
-                              'the replacement is no longer on the cited lines')
+    def test_the_record_cites_the_arch_nvidia_rewrite_line(self):
+        anchors = record()["installer_anchors"]
+        self.assertEqual(1, len(anchors), "Fedora no longer rewrites this generated file")
+        anchor = anchors[0]
+        path = ROOT / anchor["file"]
+        self.assertEqual("install.sh", anchor["file"])
+        start, _, end = anchor["lines"].partition("-")
+        lines = path.read_text(encoding="utf-8").splitlines()
+        window = "\n".join(lines[int(start) - 1:int(end or start)])
+        self.assertIn(anchor["anchor"], window)
+        self.assertIn(anchor["replacement"], window)
 
-    def test_the_fedora_replacement_is_a_lua_table_entry(self):
-        replacement = next(anchor['replacement'] for anchor in record()['installer_anchors']
-                           if not anchor['whole_line'])
-        self.assertTrue(replacement.startswith('    "'), replacement)
-        self.assertTrue(replacement.endswith('",'), replacement)
+    def test_fedora_adapter_does_not_rewrite_the_startup_module(self):
+        text = FEDORA_SH.read_text(encoding="utf-8")
+        self.assertNotIn("sed -i", text)
+        self.assertIn("tuigreet", text)
 
     @unittest.skipUnless(HAVE_LUAPARSER, 'luaparser is not installed')
     def test_the_fedora_rewrite_leaves_a_file_that_still_parses(self):
@@ -397,13 +391,12 @@ class WhatTheInstallersRewrite(Sandbox):
         body = text.split(f"if {group['flag']} then", 1)[1].split('\nend', 1)[0]
         self.assertEqual(len(group['env']), len(re.findall(r'hl\.env\(', body)))
 
-    def test_a_comment_naming_the_agent_is_refused(self):
+    def test_a_comment_can_mention_the_polkit_agent_without_a_fedora_rewrite(self):
         rec = mutate(record(), 'exec_once.2.note',
-                     'Start this before the polkit-gnome-authentication-agent-1 entry.')
-        with self.assertRaises(gen.StartupError) as caught:
-            gen.render(rec)
-        self.assertIn(POLKIT, str(caught.exception))
-        self.assertIn('2 times', str(caught.exception))
+                     'The Fedora adapter does not rewrite this polkit agent name.')
+        rendered = gen.render(rec)
+        self.assertIn('polkit-gnome-authentication-agent-1', rendered)
+        self.assertIn('does not rewrite this polkit agent name', rendered)
 
     def test_a_second_copy_of_the_flag_line_is_refused(self):
         # A second group with its own variables but the same flag: check_record has

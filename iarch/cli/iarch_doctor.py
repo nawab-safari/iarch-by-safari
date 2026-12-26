@@ -379,8 +379,17 @@ def cmd_notify_test(args: argparse.Namespace) -> int:
             "org.freedesktop.Notifications first keeps it, so iArch's settings may be "
             "describing a daemon that is not the one on screen. Nothing was stopped.")
 
-    state, status_answer = dnd_status()
     shell_present = shutil.which(NOCTALIA_BIN) is not None
+    if not shell_present:
+        report["shell_ipc"] = f"{NOCTALIA_BIN} is not installed"
+        report["do_not_disturb"] = None
+        report["verdict"] = "not-run"
+        report["notes"].append(
+            f"{report['shell_ipc']}, so no probe was sent and Do Not Disturb could not be "
+            "read; this needs a running session to mean anything")
+        return _finish_notify_test(report, args)
+
+    state, status_answer = dnd_status()
     if status_answer is not None:
         report["shell_ipc"] = status_answer.as_dict()
     elif shell_present:

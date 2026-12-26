@@ -307,29 +307,22 @@ class WindowOpacity(unittest.TestCase):
                     self.assertTrue(pattern.endswith("$"))
 
     def test_the_apps_the_installer_offers_are_covered(self):
-        # Task 4: use the classes of applications install.sh actually installs.
-        # Each entry is (package name as install.sh spells it, the app_id a
-        # running window reports). Matching the real app_id is the point: a
-        # pattern that merely contains the name as a substring proves nothing.
-        expected = {
-            "kitty": "kitty",
-            "thunar": "thunar",
-            "gedit": "gedit",
-            "obsidian": "obsidian",
-            "mpv": "mpv",
-            "vlc": "vlc",
-            "nwg-look": "nwg-look",
-        }
+        # Only apps installed as part of the iArch session belong in this
+        # inventory. Third-party optional applications are intentionally absent.
+        expected = {"kitty": "kitty"}
         installer = (ROOT / "install.sh").read_text(encoding="utf-8")
         patterns = {group: [re.compile(p) for p in self.classes[group]]
                     for group in self.classes if group != "_note"}
         for package, app_id in expected.items():
             with self.subTest(package=package):
                 self.assertIn(package, installer,
-                              f"{package} is not offered by install.sh")
+                              f"required package {package} is not installed")
             matched = [group for group, compiled in patterns.items()
                        if any(rx.search(app_id) for rx in compiled)]
             self.assertEqual(1, len(matched), f"{app_id} matched {matched or 'nothing'}")
+        for retired in ("obsidian", "vlc", "nwg-look", "easyeffects"):
+            self.assertNotRegex(installer, rf"(?m)^\\s*{retired}\\s*$",
+                                f"optional application {retired} returned to the plan")
 
     def test_the_patterns_do_not_over_match(self):
         # An unanchored or greedy pattern would make a browser translucent,

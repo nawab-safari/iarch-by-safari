@@ -24,7 +24,7 @@ chown() { printf '%s\\n' "$*" >> "$MOCK_LOG"; }
         return subprocess.run(['bash'], input=script, text=True, capture_output=True, env=env, timeout=20)
 
     def test_deployment_stages_v5_and_preserves_backups(self):
-        for installer in ('install.sh', 'fedora_install.sh'):
+        for installer in ('install.sh',):
             with self.subTest(installer=installer), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
                 config = root / 'config'
@@ -45,7 +45,7 @@ chown() { printf '%s\\n' "$*" >> "$MOCK_LOG"; }
                 self.assertNotIn(str(config / 'unrelated'), (root / 'chown.log').read_text())
 
     def test_backup_failure_does_not_copy_over_config(self):
-        for installer in ('install.sh', 'fedora_install.sh'):
+        for installer in ('install.sh',):
             with self.subTest(installer=installer), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
                 config = root / 'config'

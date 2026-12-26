@@ -334,128 +334,37 @@ class TheDocDisagreementsAreRecorded(unittest.TestCase):
         self.assertIn("unrecognized key", RECORD["main_only_keys"]["note"])
 
 
-class TheInstallersWriteWhatUpstreamWrites(unittest.TestCase):
-    """The greetd block, the greeter account, and the one line that had drifted."""
+class FedoraGreetdInstallation(unittest.TestCase):
+    """The single Fedora adapter backs up and installs a minimal greetd session."""
 
     def setUp(self):
-        self.bodies = {name: function_body(installer(name)) for name in INSTALLERS}
+        self.text = (ROOT / "lib/installer-modes/fedora.sh").read_text(encoding="utf-8")
 
-    def test_both_installers_define_the_function(self):
-        for name in INSTALLERS:
-            with self.subTest(installer=name):
-                self.assertEqual(1, len(FUNCTION.findall(installer(name))))
+    def test_adapter_writes_toml_config_with_vt_one_and_tuigreet(self):
+        self.assertIn("GREETD=/etc/greetd/config.toml", self.text)
+        self.assertIn("[terminal]", self.text)
+        self.assertIn("vt = 1", self.text)
+        self.assertIn("[default_session]", self.text)
+        self.assertIn('command = \"tuigreet --cmd Hyprland\"', self.text)
 
-    def test_the_two_copies_are_byte_identical(self):
-        # Two installers carrying the same function is a drift risk, so the drift
-        # is asserted away rather than hoped away.
-        self.assertEqual(self.bodies["install.sh"], self.bodies["fedora_install.sh"])
+    def test_existing_greetd_config_is_backed_up_before_replacement(self):
+        backup = self.text.index('cp -a -- "$GREETD" "$GREETD.$BACKUP_SUFFIX"')
+        write = self.text.index("cat > \"$GREETD\" <<'EOF'")
+        self.assertLess(backup, write)
 
-    def test_the_recorded_line_range_is_the_function(self):
-        for name in INSTALLERS:
-            citation = RECORD["installer"]["functions"][name]
-            start, end = (int(value) for value in
-                          re.search(rf"{re.escape(name)}:(\d+)-(\d+)", citation).groups())
-            lines = installer(name).splitlines()
-            with self.subTest(installer=name):
-                self.assertEqual("setup_noctalia_greeter() {", lines[start - 1])
-                self.assertEqual("}", lines[end - 1])
+    def test_greeter_is_a_system_account_without_login_shell(self):
+        self.assertIn("useradd --system", self.text)
+        self.assertIn("--shell /usr/sbin/nologin greeter", self.text)
+        self.assertIn("systemctl enable greetd", self.text)
 
-    def test_the_greetd_block_has_the_recorded_tables_and_keys(self):
-        recorded = RECORD["greetd_config"]["tables"]
-        for name in INSTALLERS:
-            written = greetd_block(installer(name))
-            with self.subTest(installer=name):
-                self.assertEqual(set(recorded), set(written))
-                for table in recorded:
-                    self.assertEqual(set(recorded[table]["keys"]), set(written[table]))
+    def test_no_custom_pam_or_unverified_greeter_template_is_written(self):
+        self.assertNotIn("/etc/pam.d", self.text)
+        self.assertNotIn("noctalia-greeter-git", self.text)
 
-    def test_the_greetd_block_is_upstreams_own_template(self):
-        template = normalize_braces(RECORD["greetd_config"]["upstream_template"])
-        for name in INSTALLERS:
-            body = self.bodies[name]
-            start = body.index('cat > "$greetd_config_file" <<EOF')
-            written = body[start:].splitlines()[1:]
-            written = written[:written.index("EOF")]
-            with self.subTest(installer=name):
-                self.assertEqual(template, normalize_braces(written))
-
-    def test_the_terminal_is_vt_one(self):
-        self.assertEqual("1", greetd_block(installer("install.sh"))["terminal"]["vt"])
-
-    def test_the_session_binary_falls_back_to_the_recorded_default(self):
-        default = RECORD["greetd_config"]["tables"]["default_session"]["keys"]["command"]["default"]
-        for name in INSTALLERS:
-            with self.subTest(installer=name):
-                self.assertIn(f'session_bin="{default}"', self.bodies[name])
-                self.assertIn("command -v noctalia-greeter-session", self.bodies[name])
-
-    def test_the_greeter_account_falls_back_to_the_recorded_default(self):
-        default = RECORD["greetd_config"]["tables"]["default_session"]["keys"]["user"]["default"]
-        for name in INSTALLERS:
-            with self.subTest(installer=name):
-                self.assertIn(f'greeter_user="{default}"', self.bodies[name])
-
-    def test_the_account_is_created_as_a_system_account_with_no_shell(self):
-        for name in INSTALLERS:
-            with self.subTest(installer=name):
-                self.assertIn("useradd -r -s /usr/bin/nologin -d /var/lib/noctalia-greeter",
-                              self.bodies[name])
-
-    def test_the_state_directory_is_tightened_to_the_recorded_mode(self):
-        mode = RECORD["state_directory"]["mode"]
-        for name in INSTALLERS:
-            with self.subTest(installer=name):
-                self.assertIn(f"chmod {mode} /var/lib/noctalia-greeter", self.bodies[name])
-
-    def test_the_mode_is_set_before_the_directory_is_handed_over(self):
-        for name in INSTALLERS:
-            body = self.bodies[name]
-            with self.subTest(installer=name):
-                self.assertLess(body.index("chmod 0750 /var/lib/noctalia-greeter"),
-                                body.index('chown -R "$greeter_user:$greeter_user"'))
-
-    def test_the_two_upstream_paths_to_the_same_mode_agree(self):
-        # The code tightens the directory to 0750 and the packaged tmpfiles
-        # drop-in says the same thing in a different format. Recording one
-        # without the other would leave the fix looking like an invention.
-        state = RECORD["state_directory"]
-        line = state["tmpfiles_dropin"]["line"]
-        self.assertIn(state["mode"], line)
-        self.assertIn(state["path"], line)
-        self.assertIn("greeter", line)
-        self.assertIn("S_IRWXU", state["mode_constant"])
-        self.assertIn("0750", RECORD["installer"]["drift_found"]["fix"])
-
-    def test_the_drift_entry_describes_the_fix_that_is_in_the_tree(self):
-        drift = RECORD["installer"]["drift_found"]
-        self.assertIn("0755", drift["what"])
-        self.assertIn("chmod 0750", drift["fix"])
-        self.assertIn("tests/test_greeter.py", drift["fix"])
-
-    def test_pam_is_delegated_to_the_packaged_script(self):
-        path = RECORD["pam"]["setup_greetd_pam"]["path"]
-        for name in INSTALLERS:
-            body = self.bodies[name]
-            with self.subTest(installer=name):
-                self.assertIn(f"if [ -x {path} ]", body)
-                self.assertIn(f"bash {path}", body)
-                # Reimplementing the PAM patch here would mean writing
-                # /etc/pam.d/greetd from a shell script in this repository.
-                self.assertNotIn("/etc/pam.d", body)
-
-    def test_a_missing_pam_script_warns_instead_of_aborting(self):
-        for name in INSTALLERS:
-            body = self.bodies[name]
-            with self.subTest(installer=name):
-                self.assertIn("setup_greetd_pam.sh was not found", body)
-                self.assertIn("greetd PAM setup failed", body)
-                self.assertNotIn("exit 1", body)
-
-    def test_the_greetd_config_is_backed_up_before_it_is_replaced(self):
-        for name in INSTALLERS:
-            with self.subTest(installer=name):
-                self.assertIn('cp -a "$greetd_config_file" "$greetd_config_file.bak.',
-                              self.bodies[name])
+    def test_only_v5_payload_is_installed_with_a_backup_suffix(self):
+        self.assertIn("lib/stage-v5-config.sh", self.text)
+        self.assertIn("iarch-backup.", self.text)
+        self.assertIn("STAGED_CONFIG", self.text)
 
 
 class ThePaletteContractHolds(unittest.TestCase):

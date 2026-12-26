@@ -1076,7 +1076,7 @@ PACKAGES=(
     polkit-gnome gnome-keyring
     noto-fonts noto-fonts-cjk noto-fonts-extra noto-fonts-emoji ttf-dejavu
     grim slurp wl-clipboard brightnessctl
-    gtk4 libadwaita adwaita-icon-theme python-gobject python-pillow python-jinja
+    gtk4 libadwaita adwaita-icon-theme python-gobject python-pillow python-jinja ffmpeg
 )
 
 #: Icon and cursor themes, installed by their own step and through yay. Two

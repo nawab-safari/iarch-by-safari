@@ -28,7 +28,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-INSTALLERS = {"install.sh": ROOT / "install.sh", "fedora_install.sh": ROOT / "lib/installer-modes/fedora.sh"}
+INSTALLERS = {"install.sh": ROOT / "install.sh", "fedora mode": ROOT / "lib/installer-modes/fedora.sh"}
 COMMON = ROOT / "lib" / "iarch-common.sh"
 LIBRARY = COMMON.read_text(encoding="utf-8")
 
@@ -162,14 +162,12 @@ class APromptEndsTheSameWayInBothInstallers(unittest.TestCase):
                 end = INSTALLERS[name].read_text(encoding="utf-8").index("\n}\n", start) + 3
                 body = INSTALLERS[name].read_text(encoding="utf-8")[start:end]
             else:
-                start = INSTALLERS[name].read_text(encoding="utf-8").index("ask_yes_no() {")
-                end = INSTALLERS[name].read_text(encoding="utf-8").index("\n}\n", start) + 3
-                body = INSTALLERS[name].read_text(encoding="utf-8")[start:end]
+                body = ""
             script.write_text("#!/usr/bin/env bash\nset -uo pipefail\n"
                               "ALL_OFF=''; BOLD=''; RED=''; GREEN=''; YELLOW=''; BLUE=''; CYAN=''; MAGENTA=''\n"
                               "ASSUME_YES=0\n" + LIBRARY + body + "\n"
                               + ('read_answer "Go? (y/n): " n' if name == "install.sh"
-                                 else 'ask_yes_no "Go? (y/n): " n')
+                                 else 'iarch::ask_default "Go? (y/n): " n')
                               + "\n", encoding="utf-8")
             completed = subprocess.run(["bash", str(script)], capture_output=True, text=True,
                                        input="", timeout=20, env={**os.environ, **(env or {})})
@@ -179,11 +177,11 @@ class APromptEndsTheSameWayInBothInstallers(unittest.TestCase):
 
     def test_a_closed_pipe_takes_the_advertised_default_in_both(self):
         self.assertEqual("n", self.answer("install.sh"))
-        self.assertEqual("no", self.answer("fedora_install.sh"))
+        self.assertEqual("n", self.answer("fedora mode"))
 
     def test_the_flag_takes_the_default_in_both(self):
         self.assertEqual("n", self.answer("install.sh", {"ASSUME_YES": "1"}))
-        self.assertEqual("no", self.answer("fedora_install.sh",
+        self.assertEqual("n", self.answer("fedora mode",
                                            {"ASSUME_YES": "1", "IARCH_ASSUME_YES": "1"}))
 
     def test_the_arch_installer_log_says_which_switch(self):

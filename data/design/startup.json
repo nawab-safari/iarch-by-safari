@@ -1,6 +1,6 @@
 {
   "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
-  "_note": "The compositor startup surface: the three Lua bindings .config/hypr/startup.lua is allowed to use, the event names hl.on accepts, how a command is actually spawned, and every environment variable and command this session starts -- each with the reason it is there. Hyprland refuses an unknown event name with a config error that lists the known ones, so a typo there is loud; a command is the opposite, because every command runs with its output discarded, so one that fails is indistinguishable from one that was never needed. That is why this file records the reason beside the command rather than only the command: gen_startup_lua.py emits what is recorded here and nothing else, and a test asserts the two lines both installers rewrite still exist in the render.",
+  "_note": "The compositor startup surface: the three Lua bindings .config/hypr/startup.lua is allowed to use, the event names hl.on accepts, how a command is actually spawned, and every environment variable and command this session starts -- each with the reason it is there. Hyprland refuses an unknown event name with a config error that lists the known ones, so a typo there is loud; a command is the opposite, because every command runs with its output discarded, so one that fails is indistinguishable from one that was never needed. That is why this file records the reason beside the command rather than only the command: gen_startup_lua.py emits what is recorded here and nothing else, and the Arch installer’s NVIDIA startup flag remains anchored in the rendered output.",
   "verified_against": "v0.57.2",
   "source": "src/config/lua/bindings/LuaBindingsConfigRules.cpp (hl.env), src/config/lua/bindings/LuaBindingsToplevel.cpp (hl.exec_cmd, hl.on), src/config/lua/LuaEventHandler.cpp (the known event names and where hyprland.start is dispatched), src/config/supplementary/executor/Executor.cpp (how a command is spawned)",
   "fetched": "2026-11-09",
@@ -121,7 +121,7 @@
     {
       "name": "QT_QPA_PLATFORMTHEME",
       "value": "qt6ct",
-      "why": "Qt 6 reads its platform theme from here, and qt6ct is what points it at the Kvantum theme this repository renders (.config/Kvantum/). Installed by install.sh:1480."
+      "why": "Qt 6 reads its platform theme from here, and qt6ct is what points it at the Kvantum theme this repository renders (.config/Kvantum/). Installed by install.sh:1074."
     },
     {
       "name": "QT_AUTO_SCREEN_SCALE_FACTOR",
@@ -142,13 +142,12 @@
   "exec_once": [
     {
       "command": "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 || /usr/libexec/polkit-gnome-authentication-agent-1",
-      "why": "The polkit authentication agent. Without one, a privilege prompt has nowhere to appear: the greeter's Sync action (org.noctalia.greeter.sync-appearance) and every pkexec in the session would hang instead of asking. Two paths because Arch and Fedora install the binary in different places, and `||` is available since the executor runs a shell. The shell's own agent ([shell] polkit_agent) stays off so two agents do not compete for one request -- see data/design/noctalia.json sections.shell.withheld.polkit_agent.",
-      "installer_rewritten_by": "fedora_install.sh:918"
+      "why": "The polkit authentication agent. Without one, a privilege prompt has nowhere to appear: the greeter's Sync action (org.noctalia.greeter.sync-appearance) and every pkexec in the session would hang instead of asking. Two paths because Arch and Fedora install the binary in different places, and `||` is available since the executor runs a shell. The shell's own agent ([shell] polkit_agent) stays off so two agents do not compete for one request -- see data/design/noctalia.json sections.shell.withheld.polkit_agent."
     },
     {
       "command": "gnome-keyring-daemon --start --components=secrets",
       "why": "The Secret Service provider browsers and password managers ask for. Only the secrets component: the ssh and pkcs11 components are not used by this session, and starting them would hold an agent nobody asked for.",
-      "installer": "install.sh:1398"
+      "installer": "install.sh:1076"
     },
     {
       "command": "systemctl --user start --ignore-dependencies xdg-desktop-portal-hyprland.service xdg-desktop-portal.service",
@@ -163,12 +162,12 @@
     {
       "command": "wl-clip-persist --clipboard regular",
       "why": "Keeps a copied image or a selection alive after the application that owned it exits. Only the regular clipboard: the primary selection is deliberately left alone, because persisting it changes what a middle-click pastes long after the source window is gone.",
-      "installer": "install.sh:1530-1532 (only when the audio mode is easyeffects)"
+      "installer": "install.sh:128 (only when the audio mode is easyeffects)"
     },
     {
       "command": "sleep 3 && easyeffects --gapplication-service",
       "why": "EasyEffects as a background service, so the audio pipeline it owns survives its window being closed. The delay is upstream's own recommendation for a service that has to appear on the session bus after the shell has taken its name; the wrapper the v4 file used (`sh -c '…'`) is gone because the executor already runs /bin/sh -c.",
-      "installer": "install.sh:1530-1532 (only when the audio mode is easyeffects)"
+      "installer": "install.sh:128 (only when the audio mode is easyeffects)"
     },
     {
       "command": "systemctl --user import-environment WAYLAND_DISPLAY && hash dbus-update-activation-environment 2>/dev/null && dbus-update-activation-environment --systemd WAYLAND_DISPLAY",
@@ -183,8 +182,7 @@
       "enabled_by_default": false,
       "why": "NVIDIA needs these four vendor variables to get hardware cursors and VA-API decoding right, and they are wrong on every other GPU: WLR_NO_HARDWARE_CURSORS in particular costs a software cursor path. So they stay behind a flag rather than in the environment of every install.",
       "installer_flips_the_flag": [
-        "install.sh:2215-2217",
-        "fedora_install.sh:929-931"
+        "install.sh:1424"
       ],
       "env": [
         {
@@ -218,30 +216,12 @@
   "installer_anchors": [
     {
       "file": "install.sh",
-      "lines": "2215-2217",
+      "lines": "1424",
       "anchor": "local enable_nvidia_optional = false",
       "replacement": "local enable_nvidia_optional = true",
       "match": "a whole line, anchored with ^ and $ in the sed expression",
       "whole_line": true,
-      "why": "The Arch installer flips the NVIDIA group on when it was asked to install the vendor stack. The rendered file has to keep that line verbatim and alone, or the installer warns and silently installs a session without it."
-    },
-    {
-      "file": "fedora_install.sh",
-      "lines": "929-931",
-      "anchor": "local enable_nvidia_optional = false",
-      "replacement": "local enable_nvidia_optional = true",
-      "match": "a whole line, anchored with ^ and $ in the sed expression",
-      "whole_line": true,
-      "why": "The same flag on Fedora, rewritten by the same expression, so the rendered line has to satisfy two installers rather than one: verbatim, alone on its line, and spelled with the spaces the anchors show."
-    },
-    {
-      "file": "fedora_install.sh",
-      "lines": "918",
-      "anchor": "polkit-gnome-authentication-agent-1",
-      "replacement": "    \"sleep 1 && /usr/libexec/xfce-polkit\",",
-      "match": "any line containing the string, replaced whole by sed's c command",
-      "whole_line": false,
-      "why": "Fedora ships xfce-polkit instead of polkit-gnome. Two constraints follow, and both are asserted by tests/test_startup_lua.py: the replacement is a quoted table entry with a trailing comma, so the command has to stay an entry in a Lua table rather than a call; and the match is a substring of any line, so the string polkit-gnome-authentication-agent-1 may appear on exactly one line of the rendered file -- a comment naming it would be replaced too, and the result would not parse."
+      "why": "The Arch installer flips the NVIDIA group only when NVIDIA hardware was detected. Keep the exact whole-line default so the hardware-specific change remains explicit and safe."
     }
   ],
   "removed": [

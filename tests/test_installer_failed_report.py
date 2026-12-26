@@ -156,9 +156,11 @@ class TheSummaryUsesTheReport(unittest.TestCase):
         self.assertNotIn('<name>.bak.<timestamp>', summary)
         self.assertNotIn('bak.<epoch', summary)
 
-    def test_pacman_conf_is_recorded_in_the_variable_the_report_reads(self):
-        self.assertIn('PACMAN_CONF_BACKUP="/etc/pacman.conf.bak.', TEXT)
-        self.assertIn('cp "$pacman_conf" "$PACMAN_CONF_BACKUP"', TEXT)
+    def test_installer_does_not_claim_a_pacman_config_backup_it_never_creates(self):
+        # The current installer leaves repository configuration untouched; the
+        # failed-run report only displays a backup when another step supplied one.
+        self.assertNotIn('PACMAN_CONF_BACKUP="/etc/pacman.conf.bak.', TEXT)
+        self.assertIn('${PACMAN_CONF_BACKUP:-}', TEXT)
 
 
 if __name__ == '__main__':  # pragma: no cover
