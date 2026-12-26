@@ -200,6 +200,10 @@ def collect(network=True):
         or Path(ARCH_RELEASE).is_file()
         or all(repo in enabled_repos for repo in BASE_REPOS)))
     is_live, live_reasons = live_media()
+    try:
+        bluetooth_present = any(Path('/sys/class/bluetooth').iterdir())
+    except OSError:
+        bluetooth_present = False
     vendor, vendor_ambiguous = gpu_vendor(gpus)
     return {
         'os': info.get('PRETTY_NAME', 'Unknown'), 'os_id': info.get('ID', 'unknown'),
@@ -212,6 +216,7 @@ def collect(network=True):
         'pacman_repos': enabled_repos,
         'live_media': is_live,
         'live_reasons': live_reasons,
+        'bluetooth': bluetooth_present,
         'gpu_vendor': vendor,
         'gpu_vendor_ambiguous': vendor_ambiguous,
         # The Fedora installer is a second, narrower path: it does not touch the

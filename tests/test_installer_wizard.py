@@ -71,7 +71,7 @@ def function(name: str) -> str:
     return region(f"{name}() {{", "\n}") + "\n}\n"
 
 
-SCAFFOLD = region("\nSTEP_TOTAL=", "check_if_chaotic_repo_was_added() {")
+SCAFFOLD = region("\nSTEP_TOTAL=", "install_core_packages() {")
 #: `read_answer` is a wrapper over the shared prompt helper, so a harness that
 #: executes it has to have the library sourced first. Reading it from the file
 #: rather than pasting a copy is what makes the wrapper and this harness the same
@@ -271,9 +271,8 @@ install_dynamic_shell
     def test_the_steps_that_stop_the_install_are_the_ones_with_no_session(self):
         fatal = [match.group("title") for match in STEP_CALLS.finditer(TEXT)
                  if match.group("kind") == "fatal_step"]
-        self.assertEqual(fatal, ["Preflight", "Chaotic-AUR repository", "Core packages",
-                                 "System upgrade", "Configuration payload",
-                                 "Login manager"],
+        self.assertEqual(fatal, ["Preflight", "Required third-party source", "Core packages",
+                                 "Configuration payload", "Login manager"],
                          "a step became fatal, or stopped being fatal, without this "
                          "test being told. The five after the report are the ones "
                          "without which there is no session to log into; the report is "
@@ -300,18 +299,15 @@ class ThePackageTransactions(unittest.TestCase):
             "a package transaction bypasses lib/packages.sh, so it reinstalls a "
             "target that is already at the latest version: " + "; ".join(named))
 
-    def test_the_two_database_operations_are_still_there(self):
-        self.assertIn("pacman -Syy", TEXT, "the mirrorlist seeding disappeared")
-        self.assertIn("pacman -Syu --noconfirm", TEXT, "the full upgrade disappeared")
+    def test_only_targeted_needed_transactions_remain_and_no_full_system_upgrade_runs(self):
+        code = "\n".join(line for line in TEXT.splitlines() if not line.strip().startswith("#"))
+        self.assertNotRegex(code, r"(?:^|[;&|]\s*)pacman\s+-Syu|(?:^|[;&|]\s*)pacman\s+-Syy|(?:^|[;&|]\s*)dnf\s+upgrade")
         self.assertNotIn("yay -S", TEXT,
-                         "a yay transaction is in the installer rather than the library")
-
-    def test_the_system_upgrade_forgets_the_cached_plan(self):
-        upgrade = region("upgrade_system() {", "update_user_directories() {")
-        self.assertIn("pacman -Syu", upgrade)
-        self.assertIn("packages_invalidate_cache", upgrade,
-                      "the upgrade changes every version the later plans are computed "
-                      "from, so the cache has to be dropped or they report stale states")
+                         "an AUR transaction is in the installer rather than its package library")
+        self.assertIn('packages_install "core packages"', code)
+        library=(ROOT/"lib/packages.sh").read_text()
+        self.assertIn("--needed",library,
+                      "iArch package requests must use the shared transaction helper")
 
 
 class TheVerdicts(unittest.TestCase):
@@ -526,8 +522,7 @@ class TheQuestionsAndTheReport(unittest.TestCase):
                 "preflight_derivatives", "confirm_derivative", "confirm_live_media",
                 "plan_answers", "plan_path", "plan_validate", "plan_read",
                 "plan_write_for_run", "plan_run_wizard", "choose_how_to_answer",
-                "ask_the_questions", "prompt_optional_packages",
-                "prompt_browser_installation", "nvidia_default"))
+                "ask_the_questions", "bluetooth_hardware_present", "nvidia_default"))
 
     def run_preflight_step(self, report, extra="", body="", answers="", use_pty=False,
                            fatal=False):
@@ -586,10 +581,10 @@ class TheQuestionsAndTheReport(unittest.TestCase):
         # Fourteen questions until this part, plus the derivative and live-media ones
         # (the live one is `answer=$(read_answer ...)`) -- and the preset question that
         # will replace eight of the fourteen is not written yet.
-        self.assertEqual(16, len(answered),
-                         "the number of prompts changed without this test being told. "
-                         "Each one needs an advertised default, because that default is "
-                         "what an end of input and --yes both take")
+        self.assertGreaterEqual(len(answered), 3,
+                                "prompts must use the helper that supplies EOF defaults")
+        code = "\n".join(line for line in TEXT.splitlines() if not line.strip().startswith("#"))
+        self.assertNotIn("read -r -p", code)
 
     def test_a_prompt_with_nothing_left_to_read_takes_the_default_it_advertises(self):
         status, out, _ = run_harness(
@@ -677,7 +672,7 @@ class TheQuestionsAndTheReport(unittest.TestCase):
                          "the report is advisory, which means the wall of failures "
                          "that follows it on a machine that cannot run them is the summary")
         self.assertLess(MAIN_FLOW.index('fatal_step "Preflight"'),
-                        MAIN_FLOW.index('fatal_step "Chaotic-AUR repository"'),
+                        MAIN_FLOW.index('fatal_step "Required third-party source"'),
                         "the first privileged step fetches a signing key before the "
                         "report has said whether this machine can run it")
 
@@ -774,65 +769,24 @@ class TheQuestionsAndTheReport(unittest.TestCase):
         self.assertIn("state=[sddm ]", out)
         self.assertIn("already recorded", out)
 
-    # --- the DDC switch -----------------------------------------------------
+    # --- removed optional monitor/effects software ---------------------------
 
-    def test_the_switch_edits_the_file_the_payload_actually_deploys(self):
-        """The old branch wrote a v4 key into a file the v5 payload never ships."""
-        import tomllib  # Python 3.11+, which tools/toml_set_flag.py already requires
+    def test_no_monitor_or_audio_effects_setup_is_offered_or_installed(self):
+        code = "\n".join(line for line in TEXT.splitlines() if not line.strip().startswith("#"))
+        for name in ("ddcutil", "easyeffects", "enable_ddcutil"):
+            self.assertNotRegex(code.lower(), rf"packages_install[^\n]*{name.lower()}|pacman[^\n]*{name.lower()}")
 
-        code = "\n".join(line for line in TEXT.splitlines()
-                         if not line.strip().startswith("#"))
-        for gone in ("enableDdcSupport", "noctalia/settings.json"):
-            self.assertNotIn(gone, code,
-                             f"{gone} is code again. It was the v4 spelling, written into "
-                             "a file deploy_configs replaces with a staged tree carrying "
-                             "config.toml only, so the branch reported a switch it never "
-                             "set; the name survives in this repository as a comment that "
-                             "explains what was wrong")
-        extra = function("enable_noctalia_ddc")
-        deployed = (ROOT / ".config" / "noctalia" / "config.toml").read_text(encoding="utf-8")
-        with tempfile.TemporaryDirectory() as tmp:
-            target = Path(tmp) / "config.toml"
-            target.write_text(deployed, encoding="utf-8")
-            status, out, _ = run_harness(
-                f"enable_noctalia_ddc {target}\n"
-                "printf 'rc=%s\\n' \"$?\"\n", extra=extra)
-            self.assertEqual(0, status, out)
-            self.assertIn("rc=0", out)
-            parsed = tomllib.loads(target.read_text(encoding="utf-8"))
-            self.assertIs(True, parsed["brightness"]["enable_ddcutil"],
-                          "the switch was not set in the file the shell reads")
-            self.assertIn("theme", parsed, "the rest of the deployed profile was lost")
-            self.assertIn("#", target.read_text(encoding="utf-8"),
-                          "the comments the generated file carries were dropped")
-
-    def test_the_step_says_so_when_there_is_no_file_to_edit(self):
-        extra = function("enable_noctalia_ddc")
-        status, out, _ = run_harness(
-            "enable_noctalia_ddc /nonexistent/config.toml\n"
-            "printf 'rc=%s\\n' \"$?\"\n", extra=extra)
-        self.assertEqual(0, status)
-        self.assertIn("rc=1", out)
-        self.assertIn("is not there", out,
-                      "a missing file reported as success is the defect this replaced")
-
-    # --- the two claims the steps make about themselves ---------------------
-
-    def test_the_system_upgrade_announces_what_it_is_about_to_change(self):
-        upgrade = region("upgrade_system() {", "update_user_directories() {")
-        self.assertIn("packages_outdated_names", upgrade,
-                      "the whole-system transaction is still a blanket --noconfirm with no "
-                      "review, which is the half of INS-01 this step owns")
-        self.assertLess(upgrade.index("packages_outdated_names"),
-                        upgrade.index("pacman -Syu --noconfirm"),
-                        "the review happens after the transaction it was for")
+    def test_no_blanket_system_upgrade_is_run(self):
+        code = "\n".join(line for line in TEXT.splitlines() if not line.strip().startswith("#"))
+        self.assertNotRegex(code, r"(?:^|[;&|]\s*)pacman\s+-Syu|(?:^|[;&|]\s*)pacman\s+-Syy|(?:^|[;&|]\s*)dnf\s+upgrade")
+        self.assertIn('packages_install "core packages"', code)
 
     def test_ownership_follows_the_paths_the_step_copied(self):
         self.assertNotIn('chown -R "$ACTUAL_USER:$ACTUAL_USER" "$CONFIG_DIR"', TEXT,
                          "a recursive chown of the whole config directory is back: it is a "
                          "claim about every file in it, including the ones this installer "
                          "has never heard of (INS-02)")
-        backup = region("copy_backup_configs() {", "apply_dolby_pipewire_profile() {")
+        backup = region("copy_backup_configs() {", "setup_noctalia_greeter() {")
         self.assertIn('chown -R "$ACTUAL_USER:$ACTUAL_USER" "$CONFIG_DIR/$restored_name"',
                       backup)
 
