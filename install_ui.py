@@ -52,6 +52,8 @@ import textwrap
 ROOT = Path(__file__).resolve().parents[1]
 PLAN_VERSION = 1
 PLAN_NAME = "install-plan.json"
+DEFAULT_PANEL = ["Sessions  3 available", "Themes  12 available",
+                 "Time  20-45 min", "Disk  see preflight"]
 
 #: The six rows the first screen shows, in the order a person thinks about them, mapped
 #: to the finding each row is. `install.sh` prints the same words.
@@ -285,34 +287,26 @@ def status_lines(rows, unicode_ok=True):
     return lines
 
 
-def summary_lines(plan, report=None, unicode_ok=True):
-    """The Summary screen as text: what runs, what does not, and what is assumed."""
-    mark = glyphs(unicode_ok)
-    lines = [f"  Preset: {PRESETS[plan['preset']]['label']} -- {PRESETS[plan['preset']]['blurb']}",
-             ""]
-    lines.append(f"  Session: {plan.get('session', 'classic')}    Login engine: {plan.get('engine', 'classic')}")
-    selected_themes = ', '.join(plan.get('themes') or []) or 'none'
-    lines.extend(textwrap.wrap(f"  Themes: {selected_themes}", width=78,
-                               subsequent_indent="    "))
+def summary_lines(plan, report=None, unicode_ok=True, expanded=False):
+    """Compact two-column review; the potentially long theme catalogue is opt-in."""
+    sessions = plan.get("sessions") or [plan.get("session", "classic")]
+    themes = plan.get("themes") or []
     free = (report or {}).get("root_free_bytes")
-    if isinstance(free, int):
-        lines.append(f"  Space: {free / (1024 ** 3):.1f} GiB available on the system disk")
-    lines.append("  Estimate: about 20-45 minutes, depending on package mirrors and downloads.")
-    lines.append("  Backups: replaced configs are timestamped under ~/.config or state.")
-    lines.append(f"  Bluetooth: {'enabled' if plan.get('bluetooth') else 'unchanged'}")
-    lines.append(f"  NVIDIA: {'hardware-specific flags only' if plan.get('nvidia') else 'unchanged'}")
-    lines.append("  Existing third-party applications and repositories are not changed.")
-    warnings = plan_warnings(plan, report)
-    if warnings:
-        lines += ["", "  What this will not do:"]
-        for line in warnings:
-            lines += wrap(f"   {mark['bullet']} {line}")
-    lines += ["", "  What it always does, whatever you choose:"]
-    for promise in ("backs up every file it replaces, with a .bak.<timestamp> suffix",
-                    "installs nothing that is already current (pacman --needed)",
-                    "writes down every path it created, in the install manifest",
-                    "keeps the login manager it replaces as a command you can undo"):
-        lines += wrap(f"   {mark['bullet']} {promise}")
+    space = f"{free / (1024 ** 3):.1f} GiB free" if isinstance(free, int) else "see preflight report"
+    lines = [f"  {len(sessions)} sessions, {len(themes)} themes",
+             f"  {'Sessions':<14}{', '.join(sessions)}",
+             f"  {'Themes':<14}{len(themes)} selected" + (" (T expands)" if not expanded else ""),
+             f"  {'Estimate':<14}20-45 minutes",
+             f"  {'Disk space':<14}{space}",
+             f"  {'Bluetooth':<14}{'enabled' if plan.get('bluetooth') else 'unchanged'}",
+             f"  {'NVIDIA':<14}{'hardware flags only' if plan.get('nvidia') else 'unchanged'}"]
+    if expanded:
+        lines += ["", "  Selected themes:"]
+        lines.extend(f"    {theme}" for theme in themes)
+    lines += ["", "  Will change: selected iArch sessions/themes and managed files with backups",
+              "  Will not change: unrelated files, third-party apps/repos, or packages"]
+    for warning in plan_warnings(plan, report):
+        lines += wrap(f"    Note: {warning}")
     return lines
 
 
@@ -330,10 +324,11 @@ def done_lines(manifest_path, state_path, plan, backups=(), unicode_ok=True):
     else:
         lines.append("  Backups         none: nothing the installer replaced was new to it")
     lines += ["", "  Next steps:",
-              "   1. reboot: sudo systemctl reboot",
-              f"   2. at the login screen choose '{os.environ.get('IARCH_PRODUCT_NAME', 'iArch by Safari')}'",
-              "   3. in the session, run: iarch-theme list, then iarch-theme apply <id>",
-              "   4. check the machine any time with: scripts/iarch-check.sh",
+              "   1. At the login screen choose the iArch Hyprland session.",
+              "   2. Switch session from the login screen; change themes with iarch-theme apply <id>.",
+              "   3. Backups are timestamped beside the files this install replaced.",
+              "   4. Undo with ./uninstall.sh; it reads the manifest and restores backups.",
+              "   5. Check the machine any time with scripts/iarch-check.sh",
               "", "  If something is wrong:"]
     for line in (f"{manifest_path} lists every file this run created;",
                  "the .bak files beside them are what was there before, and",
@@ -345,50 +340,189 @@ def done_lines(manifest_path, state_path, plan, backups=(), unicode_ok=True):
 # --- the curses screens -----------------------------------------------------
 
 
-def _screen(stdscr, marks, title, lines, footer):
-    """Draw a responsive framed card. All emphasis is a curses attribute, never ANSI."""
-    import locale
-    stdscr.erase()
+import re
+
+
+class Cell:
+    """One terminal cell: printable character plus a semantic style name."""
+    __slots__ = ("char", "style")
+
+    def __init__(self, char=" ", style="body"):
+        self.char = char
+        self.style = style
+
+
+def _resize_window(stdscr):
+    """Synchronize curses dimensions with the PTY before the next full frame."""
+    try:
+        size = os.get_terminal_size(sys.stdin.fileno())
+        cols, rows = size.columns, size.lines
+        if stdscr.getmaxyx() != (rows, cols):
+            curses.resizeterm(rows, cols)
+            try: stdscr.resize(rows, cols)
+            except curses.error: pass
+        stdscr.clearok(True)
+    except (AttributeError, OSError, curses.error):
+        try: stdscr.clearok(True)
+        except (AttributeError, curses.error): pass
+
+
+def _page(title):
+    """Map a view label to its stable wizard step and display name."""
+    value = title.strip().lower()
+    if "welcome" in value or "check" in value:
+        return 1, "Welcome"
+    if "setup" in value or "experience" in value or "derivative" in value or "live" in value:
+        return 2, "Choose setup"
+    if "session" in value or "theme" in value:
+        return 3, "Sessions and themes"
+    if "summary" in value:
+        return 4, "Summary"
+    if "done" in value:
+        return 5, "Done"
+    if "ready" in value:
+        return 5, "Ready"
+    if "progress" in value or "install" in value:
+        return 5, "Progress"
+    return 1, "Welcome"
+
+
+def _wrap_lines(lines, width):
+    output = []
+    for raw in lines:
+        text = str(raw)
+        if not text:
+            output.append("")
+            continue
+        indent = re.match(r"^\s*", text).group(0)
+        output.extend(textwrap.wrap(text, width=max(1, width), initial_indent="",
+                                    subsequent_indent=indent,
+                                    break_long_words=False, break_on_hyphens=False) or [""])
+    return output
+
+
+def render(state, rows, cols):
+    """Pure layout function: return rows of styled cells, with no curses side effects."""
+    blank = [[Cell() for _ in range(max(0, cols))] for _ in range(max(0, rows))]
+    if rows <= 0 or cols <= 0:
+        return blank
+    if rows < 20 or cols < 60:
+        msg = "Please enlarge the window to at least 60 columns by 20 rows."
+        y = rows // 2
+        for x, char in enumerate(msg[:max(0, cols - 2)], 1):
+            blank[y][x] = Cell(char, "warning")
+        return blank
+
+    wide = bool(state.get("unicode", True))
+    frame = ("┌", "─", "┐", "│", "└", "┘") if wide else ("+", "-", "+", "|", "+", "+")
+    card_width = min(cols - 4, 100)
+    left = (cols - card_width) // 2
+    top = 1
+    bottom = rows - 2
+    inner = card_width - 2
+    panel = state.get("panel") if cols >= 100 else None
+    panel_width = min(28, max(0, inner // 3)) if panel else 0
+    content_width = inner - (panel_width + 3 if panel_width else 0)
+    content_x = left + 1
+    panel_x = content_x + content_width + 2
+
+    def put(y, x, text, style="body", limit=None):
+        if not (0 <= y < rows): return
+        for i, char in enumerate(text[:limit if limit is not None else cols]):
+            xx = x + i
+            if 0 <= xx < cols:
+                blank[y][xx] = Cell(char, style)
+
+    def border(y, left_char, middle, right_char):
+        put(y, left, left_char + middle * (card_width - 2) + right_char, "border", card_width)
+
+    border(top, frame[0], frame[1], frame[2])
+    border(bottom, frame[4], frame[1], frame[5])
+    step, page = state.get("step", _page(state.get("title", "")))
+    title_left = "iArch by Safari"
+    title_right = f"Step {step} of 5 - {page}"
+    available = inner - len(title_left) - 1
+    title_right = title_right[:max(0, available)]
+    header = title_left.ljust(max(len(title_left), inner - len(title_right))) + title_right
+    put(top + 1, content_x, header, "title", inner)
+    dots = " ".join("●" if n == step else ("○" if wide else "o") for n in range(1, 6))
+    if not wide: dots = " ".join("*" if n == step else "o" for n in range(1, 6))
+    put(top + 2, content_x, dots, "progress", content_width)
+    put(top + 3, left, frame[3] + frame[1] * inner + frame[3], "border", card_width)
+    footer_y = bottom - 2
+    divider_y = footer_y - 1
+    put(divider_y, left, frame[3] + frame[1] * inner + frame[3], "border", card_width)
+    put(footer_y, content_x, state.get("footer", ""), "hint", inner)
+
+    if panel_width:
+        for y in range(top + 3, bottom):
+            put(y, panel_x - 1, frame[3], "border", 1)
+        panel_lines = ["What you get", *state.get("panel", [])]
+        panel_y = top + 4
+        for i, text in enumerate(panel_lines):
+            wrapped_lines = _wrap_lines([text], panel_width - 2)
+            for wrapped in wrapped_lines:
+                if panel_y < divider_y:
+                    put(panel_y, panel_x, wrapped, "panel-title" if i == 0 else "panel", panel_width - 2)
+                panel_y += 1
+
+    available_rows = max(0, divider_y - (top + 4))
+    content = _wrap_lines(state.get("lines", []), content_width)
+    cursor = max(0, int(state.get("cursor", 0)))
+    window_rows = available_rows
+    has_more = len(content) > window_rows
+    top_marker = has_more and cursor >= window_rows - 1
+    bottom_marker = has_more
+    item_rows = max(1, window_rows - int(top_marker) - int(bottom_marker))
+    start = max(0, cursor - item_rows + 1)
+    end = min(len(content), start + item_rows)
+    top_marker = start > 0
+    bottom_marker = end < len(content)
+    visible = (["... more above ..."] if top_marker else []) + content[start:end]
+    if bottom_marker:
+        visible.append("... more below ...")
+    for i, line in enumerate(visible):
+        style = "selected" if line.lstrip().startswith((">", "▸", "*", "[x]")) else "body"
+        lower = line.lower()
+        if any(word in lower for word in ("error", "problem", "failed")):
+            style = "error"
+        elif any(word in lower for word in ("warning", "note:")):
+            style = "warning"
+        elif any(word in lower for word in (" ok ", "✓", "passed")):
+            style = "status"
+        put(top + 4 + i, content_x, line, style, content_width)
+    return blank
+
+
+def _screen(stdscr, marks, title, lines, footer, cursor=0, panel=None, resized=False):
+    """One curses drawing path for all pages; the pure renderer owns every cell."""
     height, width = stdscr.getmaxyx()
     try:
         unicode_ok = has_unicode()
-    except (locale.Error, TypeError):
+    except (UnicodeError, TypeError):
         unicode_ok = False
-    frame = ("┌", "─", "┐", "│", "└", "┘") if unicode_ok else ("+", "-", "+", "|", "+", "+")
-    if height < 20 or width < 60:
-        message = "Please enlarge the window to at least 60 columns by 20 rows."
-        stdscr.addnstr(max(0, height // 2), 1, message[:max(0, width - 2)], max(0, width - 2), curses.A_BOLD)
-        stdscr.refresh()
-        return
-    card_width = min(72, width - 4)
-    left = max(0, (width - card_width) // 2)
-    content_width = max(1, card_width - 4)
-    display_lines = []
-    for line in lines:
-        if not line:
-            display_lines.append("")
-        else:
-            display_lines.extend(textwrap.wrap(
-                str(line), width=content_width, subsequent_indent="  ",
-                break_long_words=True, break_on_hyphens=True) or [""])
-    y = max(0, (height - min(height - 2, len(display_lines) + 6)) // 2)
-    name = title.strip()
-    step, page = (1, "Welcome")
-    for n, label in ((2, "Choose your setup"), (3, "Sessions and themes"), (4, "Summary and confirm"), (5, "Progress")):
-        if label.lower() in name.lower(): step, page = n, label
-    if "setup" in name.lower() or "experience" in name.lower(): step, page = 2, "Choose your setup"
-    if "theme" in name.lower() or "session" in name.lower(): step, page = 3, "Sessions and themes"
-    if "summary" in name.lower(): step, page = 4, "Summary and confirm"
-    if "ready" in name.lower(): step, page = 5, "Ready to install"
-    elif "done" in name.lower(): step, page = 5, "Done"
-    elif "install" in name.lower(): step, page = 5, "Progress"
-    title_text = f"iArch by Safari | {step}/5 {page}"[:card_width - 2]
+    if panel is None and width >= 100:
+        panel = DEFAULT_PANEL
+    state = {"title": title, "lines": lines, "footer": footer, "cursor": cursor,
+             "unicode": unicode_ok, "panel": panel}
+    grid = render(state, height, width)
+    try:
+        stdscr.erase()
+        stdscr.touchwin()
+    except (AttributeError, curses.error):
+        pass
+    try:
+        stdscr.clearok(True)
+    except (AttributeError, curses.error):
+        pass
     try:
         color = not os.environ.get("NO_COLOR") and curses.has_colors()
     except curses.error:
         color = False
+    pairs = {}
     if color:
         try:
+            if not curses.has_colors(): raise curses.error
             curses.start_color()
             curses.use_default_colors()
             limit = 256 if getattr(curses, "COLORS", 0) >= 256 else 8
@@ -396,34 +530,40 @@ def _screen(stdscr, marks, title, lines, footer):
             curses.init_pair(2, curses.COLOR_GREEN, -1)
             curses.init_pair(3, curses.COLOR_YELLOW, -1)
             curses.init_pair(4, curses.COLOR_RED, -1)
+            pairs = {"title": curses.color_pair(1) | curses.A_BOLD,
+                     "progress": curses.color_pair(1), "status": curses.color_pair(2),
+                     "warning": curses.color_pair(3), "error": curses.color_pair(4)}
         except curses.error:
             color = False
-    accent = curses.color_pair(1) if color else curses.A_BOLD
-    dim = curses.A_DIM if hasattr(curses, "A_DIM") else 0
-    top = frame[0] + frame[1] * (card_width - 2) + frame[2]
-    bottom = frame[4] + frame[1] * (card_width - 2) + frame[5]
-    def put(row, text, attr=0):
-        text = text[:card_width - 2]
-        stdscr.addnstr(row, left, frame[3], 1, attr)
-        stdscr.addnstr(row, left + 1, text.ljust(card_width - 2), card_width - 2, attr)
-        stdscr.addnstr(row, left + card_width - 1, frame[3], 1, attr)
-    stdscr.addnstr(y, left, top[:card_width], card_width, accent)
-    put(y + 1, title_text, accent)
-    stdscr.addnstr(y + 2, left, frame[3] + frame[1] * (card_width - 2) + frame[3], card_width)
-    max_content = min(height - y - 5, len(display_lines))
-    for i, line in enumerate(display_lines[:max_content]):
-        attr = 0
-        if line.lstrip().startswith((">", "*", "[x]")): attr = curses.A_REVERSE
-        elif "[ok]" in line or "✓" in line: attr = curses.color_pair(2) if color else curses.A_BOLD
-        elif "warning" in line.lower() or "note" in line.lower(): attr = curses.color_pair(3) if color else curses.A_BOLD
-        elif "problem" in line.lower() or "error" in line.lower(): attr = curses.color_pair(4) if color else curses.A_BOLD
-        put(y + 3 + i, line, attr)
-    divider_y = y + 3 + max_content
-    if divider_y < height - 1:
-        stdscr.addnstr(divider_y, left, frame[3] + frame[1] * (card_width - 2) + frame[3], card_width)
-        put(divider_y + 1, footer, dim)
-    if divider_y + 2 < height:
-        stdscr.addnstr(divider_y + 2, left, bottom, card_width)
+    dim = getattr(curses, "A_DIM", 0)
+    style_attrs = {"border": curses.A_NORMAL, "title": pairs.get("title", curses.A_BOLD),
+                   "progress": pairs.get("progress", curses.A_BOLD),
+                   "panel-title": curses.A_BOLD, "panel": curses.A_DIM if hasattr(curses, "A_DIM") else 0,
+                   "hint": dim, "body": curses.A_NORMAL,
+                   "selected": curses.A_REVERSE | curses.A_BOLD,
+                   "status": pairs.get("status", curses.A_BOLD),
+                   "warning": pairs.get("warning", curses.A_BOLD),
+                   "error": pairs.get("error", curses.A_BOLD)}
+    for y, row in enumerate(grid):
+        if hasattr(stdscr, "addch"):
+            for x, cell in enumerate(row):
+                try:
+                    stdscr.addch(y, x, cell.char, style_attrs.get(cell.style, 0))
+                except curses.error:
+                    pass
+        else:
+            x = 0
+            while x < len(row):
+                style = row[x].style
+                end = x + 1
+                while end < len(row) and row[end].style == style:
+                    end += 1
+                text = "".join(cell.char for cell in row[x:end])
+                try:
+                    stdscr.addnstr(y, x, text, len(text), style_attrs.get(style, 0))
+                except curses.error:
+                    pass
+                x = end
     stdscr.refresh()
 
 
@@ -449,7 +589,7 @@ def _confirm_quit(stdscr):
     return result == 0
 
 
-def _choose(stdscr, title, options, blurb=None, footer=None, confirm_quit=True):
+def _choose(stdscr, title, options, blurb=None, footer=None, confirm_quit=True, expandable=False, panel=None):
     """A single-choice list: arrows or j/k, Enter to take it, q to go back a screen.
 
     Returns the chosen index, or None when the person pressed q. `curses.KEY_ENTER` and
@@ -457,17 +597,24 @@ def _choose(stdscr, title, options, blurb=None, footer=None, confirm_quit=True):
     other is the same terminal that makes people think a prompt is broken.
     """
     index = 0
+    expanded = False
     while True:
-        lines = list(blurb or []) + [""]
+        current_blurb = blurb(expanded) if callable(blurb) else (blurb or [])
+        lines = list(current_blurb) + [""]
         for position, (label, detail) in enumerate(options):
-            pointer = ">" if position == index else " "
+            pointer = ("▸" if has_unicode() else ">") if position == index else " "
             line = f" {pointer} {label}"
             if detail:
                 line += f"    {detail}"
             lines.append(line)
         _screen(stdscr, None, title, lines,
-                footer or "up/down choose   Enter take it   q back")
+                footer or "up/down choose   Enter take it   q back",
+                cursor=len(current_blurb) + 1 + index,
+                panel=panel(expanded) if callable(panel) else panel)
         key = stdscr.getch()
+        if key == getattr(curses, "KEY_RESIZE", -999):
+            _resize_window(stdscr)
+            continue
         if key in (curses.KEY_UP, ord("k")):
             index = (index - 1) % len(options)
         elif key in (curses.KEY_DOWN, ord("j")):
@@ -476,6 +623,8 @@ def _choose(stdscr, title, options, blurb=None, footer=None, confirm_quit=True):
             return index
         elif key == ord("?"):
             _help_screen(stdscr)
+        elif expandable and key in (ord("t"), ord("T")):
+            expanded = not expanded
         elif key in (ord("q"), 27):
             if not confirm_quit:
                 return None
@@ -499,20 +648,25 @@ def _checkboxes(stdscr, title, groups, chosen, footer=None):
     selectable = [position for position, row in enumerate(rows) if row[0] == "item"]
     cursor = 0
     while True:
-        offset = max(0, selectable[cursor] - 18)
         lines = []
-        for position, (kind, label, key, value) in enumerate(rows[offset:offset + 20]):
-            absolute = position + offset
+        selected_line = 0
+        for position, (kind, label, key, value) in enumerate(rows):
+            absolute = position
             if kind == "heading":
                 lines.append("")
                 lines.append(f"  {label}")
                 continue
-            pointer = ">" if absolute == selectable[cursor] else " "
+            pointer = ("▸" if has_unicode() else ">") if absolute == selectable[cursor] else " "
             box = "[x]" if value in chosen.get(key, ()) else "[ ]"
+            if absolute == selectable[cursor]: selected_line = len(lines)
             lines.append(f" {pointer} {box} {label}")
         _screen(stdscr, None, title, lines,
-                footer or "space toggle   up/down move   Enter finish   q back")
+                footer or "space toggle   up/down move   Enter finish   q back",
+                cursor=selected_line)
         key_code = stdscr.getch()
+        if key_code == getattr(curses, "KEY_RESIZE", -999):
+            _resize_window(stdscr)
+            continue
         if key_code in (curses.KEY_UP, ord("k")):
             cursor = (cursor - 1) % len(selectable)
         elif key_code in (curses.KEY_DOWN, ord("j")):
@@ -532,6 +686,22 @@ def _checkboxes(stdscr, title, groups, chosen, footer=None):
         elif key_code in (ord("q"), 27):
             if _confirm_quit(stdscr):
                 return None
+
+
+def _done_screen(stdscr, manifest_path, state_path, plan, backups=()):
+    """Paged Done view; the recovery and undo instructions remain reachable on 24 rows."""
+    lines = done_lines(manifest_path, state_path, plan, backups, has_unicode())
+    offset = 0
+    while True:
+        _screen(stdscr, None, " Done ", lines,
+                "Up/Down scroll   Enter finish", cursor=offset)
+        key = stdscr.getch()
+        if key in (curses.KEY_DOWN, ord("j")):
+            offset = min(len(lines) - 1, offset + 1)
+        elif key in (curses.KEY_UP, ord("k")):
+            offset = max(0, offset - 1)
+        elif key in (10, 13, curses.KEY_ENTER, ord("q")):
+            return
 
 
 def _progress(stdscr, step, total, label, log, collapsed=True):
@@ -568,6 +738,7 @@ def run_curses(rows, report, plan_path):
             _screen(stdscr, None, " Welcome and checks ", lines, "Enter continue   q stop")
             key = stdscr.getch()
             if key == getattr(curses, "KEY_RESIZE", -999):
+                _resize_window(stdscr)
                 continue
             if key == ord("?"):
                 _help_screen(stdscr)
@@ -639,7 +810,8 @@ def run_curses(rows, report, plan_path):
         if _choose(stdscr, " Summary and confirm ",
                    [("Review plan", "continue to the final start screen"),
                     ("Cancel", "nothing will be changed")],
-                   blurb=summary_lines(plan, report, has_unicode())) != 0:
+                   blurb=lambda expanded: summary_lines(plan, report, has_unicode(), expanded),
+                   footer="Enter review   T themes   q back", expandable=True) != 0:
             return None
 
         if _choose(stdscr, " Ready to install ",

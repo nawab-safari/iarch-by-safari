@@ -128,7 +128,7 @@ class EveryScreenIsCursesSafe(unittest.TestCase):
                     left_edges = [line.index("┌" if unicode_ok else "+") for line in grid
                                   if ("┌" if unicode_ok else "+") in line]
                     self.assertTrue(left_edges)
-                    self.assertLess(abs(left_edges[0] - (width - min(72, width - 4)) // 2), 2)
+                    self.assertEqual(left_edges[0], (width - min(100, width - 4)) // 2)
                     self.assertNotIn("\\x1b", "\\n".join(grid))
 
     def test_long_content_wraps_without_losing_its_last_words(self):
@@ -193,7 +193,7 @@ class TheSingleChoiceScreen(unittest.TestCase):
     def test_the_first_option_is_selected_and_enter_takes_it(self):
         window = FakeWindow(keys=[10])
         self.assertEqual(0, ui._choose(window, " Choose a preset ", self.OPTIONS))
-        self.assertIn("> Recommended", window.text())
+        self.assertTrue(any(marker in window.text() for marker in ("▸ Recommended", "> Recommended")))
 
     def test_arrows_and_j_and_k_move_the_selection_and_wrap(self):
         for keys, expected in (([curses.KEY_DOWN, 10], 1), ([ord("j"), ord("j"), 10], 2),
@@ -207,7 +207,7 @@ class TheSingleChoiceScreen(unittest.TestCase):
             with self.subTest(key=key):
                 window = FakeWindow(keys=[key, 10])
                 self.assertIsNone(ui._choose(window, " t ", self.OPTIONS))
-                self.assertIn("> Leave", window.text())
+                self.assertTrue(any(marker in window.text() for marker in ("▸ Leave", "> Leave")))
                 self.assertIn("Keep going", window.text())
 
     def test_quit_confirmation_can_return_to_the_current_screen(self):
@@ -255,7 +255,7 @@ class TheCheckboxScreen(unittest.TestCase):
         window = FakeWindow(keys=[curses.KEY_DOWN, ord(" "), 10])
         ui._checkboxes(window, " Custom ", self.GROUPS, {})
         lines = window.text().splitlines()
-        chosen = [line for line in lines if line.strip().startswith(">")]
+        chosen = [line for line in lines if line.strip().startswith(("▸", ">"))]
         self.assertTrue(chosen, lines)
         self.assertIn("[", chosen[0],
                       f"the cursor landed on a heading: {chosen[0]}")
@@ -395,9 +395,10 @@ class TheWholeFlowThroughTheScreens(unittest.TestCase):
     def test_the_summary_shows_the_same_plan_that_is_written(self):
         plan, window, plan_path = self.run_flow([10, 10, 10, 10, 10])
         text = window.text()
-        self.assertIn("Preset: Recommended", text)
-        for word in "Existing third-party applications and repositories are not changed.".split():
-            self.assertIn(word, text)
+        self.assertIn("3 sessions, 12 themes", text)
+        self.assertIn("Will change:", text)
+        self.assertIn("Will not change:", text)
+        self.assertIn("third-party apps/repos", text)
         self.assertEqual("recommended", plan["preset"])
 
 

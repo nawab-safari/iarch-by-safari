@@ -1,0 +1,40 @@
+                                                                                                                        
+          ┌──────────────────────────────────────────────────────────────────────────────────────────────────┐          
+           iArch by Safari                                                                 Step 5 of 5 - Done           
+           ○ ○ ○ ○ ●                                                                                                    
+          │────────────────────────────────────────────────────────────────────│─────────────────────────────│          
+             ✓ the install finished.                                           │What you get                            
+                                                                               │Sessions  3 available                   
+             Preset: Recommended                                               │Themes  12 available                    
+             Files created   state/install-manifest.txt                        │Time  20-45 min                         
+             State           state/session.json                                │Disk  see preflight                     
+             Backups         (the files this install replaced)                 │                                        
+                             .config/hypr/hyprland.lua.bak.timestamp           │                                        
+                                                                               │                                        
+             Next steps:                                                       │                                        
+              1. At the login screen choose the iArch Hyprland session.        │                                        
+              2. Switch session from the login screen; change themes with      │                                        
+              iarch-theme apply <id>.                                          │                                        
+              3. Backups are timestamped beside the files this install         │                                        
+              replaced.                                                        │                                        
+              4. Undo with ./uninstall.sh; it reads the manifest and restores  │                                        
+              backups.                                                         │                                        
+              5. Check the machine any time with scripts/iarch-check.sh        │                                        
+                                                                               │                                        
+             If something is wrong:                                            │                                        
+              state/install-manifest.txt lists every file this run created;    │                                        
+              the .bak files beside them are what was there before, and        │                                        
+              ./uninstall.sh reads the manifest back to remove only those      │                                        
+              files.                                                           │                                        
+                                                                               │                                        
+                                                                               │                                        
+                                                                               │                                        
+                                                                               │                                        
+                                                                               │                                        
+                                                                               │                                        
+                                                                               │                                        
+          │────────────────────────────────────────────────────────────────────│─────────────────────────────│          
+           Up/Down scroll   Enter finish                                       │                                        
+                                                                               │                                        
+          └──────────────────────────────────────────────────────────────────────────────────────────────────┘          
+                                                                                                                        

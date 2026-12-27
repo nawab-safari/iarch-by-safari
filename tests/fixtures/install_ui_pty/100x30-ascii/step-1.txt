@@ -1,0 +1,29 @@
+
+  +----------------------------------------------------------------------------------------------+
+   iArch by Safari                                                          Step 1 of 5 - Welcome
+   * o o o o
+  |----------------------------------------------------------------|-----------------------------|
+     Read-only checks of this machine. Nothing has been changed.   |What you get
+                                                                   |Sessions  3 available
+     OK System           ok       Arch Linux                       |Themes  12 available
+     OK Package manager  ok       Available                        |Time  20-45 min
+     OK Live session     ok       installed system                 |Disk  see preflight
+     OK Graphics         ok       Detected (intel)                 |
+     OK Network          ok       GitHub reachable                 |
+     OK Free space       ok       40.0 GiB free on /               |
+                                                                   |
+     Press Enter to choose what to install, q to stop here.        |
+                                                                   |
+                                                                   |
+                                                                   |
+                                                                   |
+                                                                   |
+                                                                   |
+                                                                   |
+                                                                   |
+                                                                   |
+                                                                   |
+  |----------------------------------------------------------------|-----------------------------|
+   Enter continue   q stop                                         |
+                                                                   |
+  +----------------------------------------------------------------------------------------------+

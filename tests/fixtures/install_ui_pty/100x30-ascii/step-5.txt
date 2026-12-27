@@ -1,0 +1,29 @@
+
+  +----------------------------------------------------------------------------------------------+
+   iArch by Safari                                                            Step 5 of 5 - Ready
+   o o o o *
+  |----------------------------------------------------------------|-----------------------------|
+     Your choices are ready. No system changes have happened yet.  |What you get
+     After this screen, install.sh runs its numbered steps and     |Sessions  3 available
+     logs.                                                         |Themes  12 available
+     If a step stops, use the displayed recovery guidance or       |Time  20-45 min
+     --resume.                                                     |Disk  see preflight
+                                                                   |
+    > Start installation    return this plan to install.sh         |
+      Cancel    discard the unsaved plan                           |
+                                                                   |
+                                                                   |
+                                                                   |
+                                                                   |
+                                                                   |
+                                                                   |
+                                                                   |
+                                                                   |
+                                                                   |
+                                                                   |
+                                                                   |
+                                                                   |
+  |----------------------------------------------------------------|-----------------------------|
+   up/down choose   Enter take it   q back                         |
+                                                                   |
+  +----------------------------------------------------------------------------------------------+

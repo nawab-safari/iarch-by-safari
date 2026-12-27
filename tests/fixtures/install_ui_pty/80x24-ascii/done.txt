@@ -1,0 +1,24 @@
+                                                                                
+  +--------------------------------------------------------------------------+  
+   iArch by Safari                                         Step 5 of 5 - Done   
+   o o o o *                                                                    
+  |--------------------------------------------------------------------------|  
+     OK the install finished.                                                   
+                                                                                
+     Preset: Recommended                                                        
+     Files created   state/install-manifest.txt                                 
+     State           state/session.json                                         
+     Backups         (the files this install replaced)                          
+                     .config/hypr/hyprland.lua.bak.timestamp                    
+                                                                                
+     Next steps:                                                                
+      1. At the login screen choose the iArch Hyprland session.                 
+      2. Switch session from the login screen; change themes with iarch-theme   
+      apply <id>.                                                               
+      3. Backups are timestamped beside the files this install replaced.        
+   ... more below ...                                                           
+  |--------------------------------------------------------------------------|  
+   Up/Down scroll   Enter finish                                                
+                                                                                
+  +--------------------------------------------------------------------------+  
+                                                                                

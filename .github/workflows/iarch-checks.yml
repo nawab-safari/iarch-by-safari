@@ -32,7 +32,7 @@ jobs:
           # iarch/lib/templates/; dbus-next speaks the D-Bus wire protocol so
           # ENG-05's two bus lookups are tested in-process without a daemon.
           python -m pip install --quiet --upgrade pip
-          python -m pip install --quiet shellcheck-py jsonschema Pillow luaparser Jinja2 dbus-next
+          python -m pip install --quiet shellcheck-py jsonschema Pillow luaparser Jinja2 dbus-next pyte
           shellcheck --version | head -n 2
           python -c 'import jsonschema; print("jsonschema", jsonschema.__version__)'
           python -c 'import PIL; print("Pillow", PIL.__version__)'

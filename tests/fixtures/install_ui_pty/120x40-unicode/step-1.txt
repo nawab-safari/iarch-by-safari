@@ -1,0 +1,39 @@
+
+          ┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
+           iArch by Safari                                                              Step 1 of 5 - Welcome
+           ● ○ ○ ○ ○
+          │────────────────────────────────────────────────────────────────────│─────────────────────────────│
+             Read-only checks of this machine. Nothing has been changed.       │What you get
+                                                                               │Sessions  3 available
+             ✓ System           ok       Arch Linux                            │Themes  12 available
+             ✓ Package manager  ok       Available                             │Time  20-45 min
+             ✓ Live session     ok       installed system                      │Disk  see preflight
+             ✓ Graphics         ok       Detected (intel)                      │
+             ✓ Network          ok       GitHub reachable                      │
+             ✓ Free space       ok       40.0 GiB free on /                    │
+                                                                               │
+             Press Enter to choose what to install, q to stop here.            │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+          │────────────────────────────────────────────────────────────────────│─────────────────────────────│
+           Enter continue   q stop                                             │
+                                                                               │
+          └──────────────────────────────────────────────────────────────────────────────────────────────────┘
