@@ -24,7 +24,7 @@
   },
   "greetd_config": {
     "path": "/etc/greetd/config.toml",
-    "note": "greetd is a separate project and has a configuration surface of its own; only the two tables the greeter's own helper writes are recorded here, because those are the only two this repository's installers write. Upstream generates exactly this block in scripts/greetd_setup_lib.sh:100-108, and install.sh:1534 and lib/installer-modes/fedora.sh:218 write the same three keys.",
+    "note": "greetd is a separate project and has a configuration surface of its own; only the two tables the greeter's own helper writes are recorded here, because those are the only two this repository's installers write. Upstream generates exactly this block in scripts/greetd_setup_lib.sh:100-108, and install.sh:1534 and lib/installer-modes/fedora.sh:221 write the same three keys.",
     "source": "scripts/greetd_setup_lib.sh:93-120 (print_greetd_config_commands)",
     "upstream_template": [
       "[terminal]",
@@ -555,7 +555,7 @@
       "matches_only": "noctalia-greeter-apply-appearance --sync <staging-directory>",
       "note": "Administrator authentication is the default and is a supported long-term mode, not a migration step. Passwordless sync is opt-in per account: 'sudo noctalia-greeter passwordless-sync enable <user>' writes a narrow rule limited to the exact packaged helper, the root target account, and that user in an active local session. It never covers the legacy positional helper mode, never creates a general passwordless sudo rule, and does not turn on Auto-Sync Greeter.",
       "legacy_action_warning": "Releases through 1.3.1 used org.noctalia.greeter.apply-appearance, scoped only by executable path. A passwordless rule must never be pointed at that action, because it would also authorize the legacy helper mode.",
-      "agent_requirement": "The authenticated flow needs a polkit authentication agent running in the desktop session. This repository starts one in .config/hypr/startup.lua:22 — the exec_once entry recorded in data/design/startup.json, polkit-gnome-authentication-agent-1 on Arch, replaced with xfce-polkit on Fedora by lib/installer-modes/fedora.sh:78 — so the prompt has somewhere to appear. The shell's own agent stays off; see not_shipped.shell_polkit_agent.",
+      "agent_requirement": "The authenticated flow needs a polkit authentication agent running in the desktop session. This repository starts one in .config/hypr/startup.lua:22 — the exec_once entry recorded in data/design/startup.json, polkit-gnome-authentication-agent-1 on Arch, replaced with xfce-polkit on Fedora by lib/installer-modes/fedora.sh:81 — so the prompt has somewhere to appear. The shell's own agent stays off; see not_shipped.shell_polkit_agent.",
       "trusted_install_requirement": "The helper is only elevated when it is a root-owned regular executable reached through a root-owned, non-user-writable directory chain. A helper in a user checkout or build directory is rejected on purpose, and the passwordless-sync commands refuse to write a rule for such an installation.",
       "version_requirement": "Passwordless sync needs Noctalia Greeter 1.5.0 or newer together with the Noctalia release after 5.0.1. When either component is older, Sync uses the retained administrator-authenticated legacy path, and it never grants that path passwordless access."
     },
@@ -665,7 +665,7 @@
       "what": "[shell] polkit_agent",
       "default": false,
       "source": "src/config/config_types.h:1364 in Noctalia v5.4.1, schema at src/config/schema/config_schema.cpp:1824",
-      "why": "Enabling it would run the shell's own authentication agent beside the one .config/hypr/startup.lua:22 already starts — the exec_once entry recorded in data/design/startup.json, polkit-gnome-authentication-agent-1 on Arch, xfce-polkit on Fedora after lib/installer-modes/fedora.sh:78 rewrites that line. Two agents on one seat compete for the same request. The key is also at its upstream default, so emitting it would restate a default and buy nothing. The consequence worth knowing is a positive one: because an agent is already running, Sync's administrator prompt has somewhere to appear, and 'ok: staged (run legacy privilege install manually)' is not the outcome a Hyprland session gets.",
+      "why": "Enabling it would run the shell's own authentication agent beside the one .config/hypr/startup.lua:22 already starts — the exec_once entry recorded in data/design/startup.json, polkit-gnome-authentication-agent-1 on Arch, xfce-polkit on Fedora after lib/installer-modes/fedora.sh:81 rewrites that line. Two agents on one seat compete for the same request. The key is also at its upstream default, so emitting it would restate a default and buy nothing. The consequence worth knowing is a positive one: because an agent is already running, Sync's administrator prompt has somewhere to appear, and 'ok: staged (run legacy privilege install manually)' is not the outcome a Hyprland session gets.",
       "inert_payload_note": "The glass payload does carry a window rule for the shell's own polkit panel, namespace ^noctalia-polkit$ (data/design/tokens.json:441-446, rendered into .config/hypr/generated/glass.lua:159-161), and [shell.panel] ships polkit_placement and polkit_position. With the agent off that panel never exists, so those three values are inert unless a user turns the agent on in the shell's own settings — in which case they are already correct."
     }
   },
@@ -713,34 +713,33 @@
     }
   ],
   "installer": {
-    "note": "What this repository's installers do to the login screen, recorded next to what upstream's own helper does, because the two were written independently and one line had drifted.",
+    "note": "This record compares the Arch setup_noctalia_greeter function with the upstream helper. Fedora intentionally has a smaller adapter: it writes a direct tuigreet/Hyprland greetd block and does not install or configure Noctalia Greeter.",
     "functions": {
-      "install.sh": "install.sh:1498, called at :2107 after the AUR package is installed at :2103",
-      "fedora_install.sh": "install.sh:1498, a byte-identical copy of the Arch one, called at :1118"
+      "install.sh": "install.sh:1498, called by install_greeter at line 1938",
+      "lib/installer-modes/fedora.sh": "lib/installer-modes/fedora.sh:221, direct [default_session] entry in tuigreet template"
     },
     "steps": [
-      "resolve the session wrapper with command -v, falling back to /usr/bin/noctalia-greeter-session",
-      "create the greeter account with useradd -r -s /usr/bin/nologin -d /var/lib/noctalia-greeter when it does not exist",
-      "create the state directory and hand it to the greeter account",
-      "back up an existing /etc/greetd/config.toml to config.toml.bak.<epoch seconds>",
-      "write the two-table greetd configuration",
-      "run /usr/share/noctalia-greeter/setup_greetd_pam.sh when it is present and executable, warning instead of failing when it is not"
+      "Arch only: resolve the Noctalia Greeter session wrapper with command -v, falling back to /usr/bin/noctalia-greeter-session",
+      "Arch only: create the greeter account with useradd -r -s /usr/bin/nologin -d /var/lib/noctalia-greeter when it does not exist",
+      "Arch only: create the state directory, set its mode, and hand it to the greeter account",
+      "Arch only: back up an existing /etc/greetd/config.toml before writing the Noctalia Greeter config",
+      "Fedora instead writes a minimal [terminal] and [default_session] block for tuigreet --cmd Hyprland and enables greetd",
+      "Arch only: run /usr/share/noctalia-greeter/setup_greetd_pam.sh when present; warn rather than abort if it fails"
     ],
     "agreements_with_upstream": [
-      "the greetd configuration is the same two tables with the same three keys and the same values",
-      "the greeter account is created the same way, with the same shell and home directory",
-      "the state directory is the same path with the same owner",
-      "the PAM setup is delegated to the packaged script rather than reimplemented"
+      "The Arch greetd configuration follows upstream’s terminal/default-session table shape and greeter identity.",
+      "The Arch state directory uses the private mode upstream applies to synchronized greeter data.",
+      "Arch delegates PAM setup to the packaged script instead of reimplementing its changes."
     ],
     "drift_found": {
       "what": "The state directory was created with mkdir -p and left at the umask default of 0755, world-readable, while upstream tightens it to 0750 in two places (kSyncedDirMode at src/greeter/greeter_preferences.cpp:29 and src/greeter/appearance_sync.cpp:30, applied at :481, and ensure_greeter_paths at scripts/greetd_setup_lib.sh:67-79, whose chmod 0750 is line 72).",
       "why_it_matters": "The directory holds sync.toml, greeter.toml and the synced wallpaper images. Nothing in it is a secret — there is no password, no hash and no key material — but the greeter's own installer treats it as private to the greeter account, and a directory any local user can list is a directory any local user can read a machine's wallpaper and layout from.",
-      "fix": "Both installers now chmod 0750 the directory between creating it and handing it to the greeter account (install.sh:1521, install.sh:1521), and tests/test_greeter.py asserts the line is present in both and that the two setup_noctalia_greeter functions remain byte-identical, so the next drift between them is a test failure rather than a surprise."
+      "fix": "The Arch setup chmods 0750 before handing the state directory to the greeter account (install.sh:1521); tests/test_greeter.py checks that Arch behavior. Fedora uses tuigreet and does not create the Noctalia Greeter state directory."
     },
     "not_changed": [
       "The greeter account name stays hardcoded as 'greeter' rather than resolved through the apply helper's --print-greeter-user. Upstream's own resolution falls back to the same name, the installers create the account when it is missing, and calling a root-owned helper to ask for a name during install is a larger change than the drift it would remove.",
       "No session is pinned with --session, so the greeter keeps its picker and remembers the last choice in sync.toml.",
-      "The display manager switch stays unconditional: install.sh:1072 disables sddm and enables greetd whether or not sddm was what this machine booted. What changed is that the switch is now written down first — install.sh:1904 records every display manager unit that was enabled into ~/.local/state/iarch/display-manager-before.txt before install_greeter reaches :2071, so uninstall.sh can print the commands that put the machine back. The riskiest operation in the installer is still the riskiest operation in the installer; it is no longer unrecoverable (INS-03)."
+      "The display manager switch stays unconditional: install.sh:1945 disables sddm and install.sh:1945 enables greetd whether or not sddm was what this machine booted. What changed is that the switch is now written down first — install.sh:1904 records every display manager unit that was enabled into ~/.local/state/iarch/display-manager-before.txt before install_greeter reaches :2071, so uninstall.sh can print the commands that put the machine back. The riskiest operation in the installer is still the riskiest operation in the installer; it is no longer unrecoverable (INS-03)."
     ]
   }
 }

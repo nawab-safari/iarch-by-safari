@@ -13,15 +13,16 @@ one place.
 It is standard library only (`curses`, `json`, `shlex`), because it runs before anything
 has been installed on the machine, including the machine's own extra packages.
 
-Five screens:
+Five stages:
 
 1. **Welcome and checks** -- the six-row table `tools/preflight.py --status` prints, plus
    the derivative warning and the live-medium warning as their own lines.
-2. **Choose preset** -- Recommended (default), Minimal, or Custom. Only Custom shows the
-   package menus, which are checkboxes.
-3. **Summary and confirm** -- everything that will happen, and what will not.
-4. **Progress** -- the step `install.sh` reports, a bar, and a log that can be collapsed.
-5. **Done** -- what was installed, where the backups are, what to do next, how to log in.
+2. **Choose setup** -- Recommended (default), or choose sessions and themes yourself.
+3. **Sessions and themes** -- select iArch session payloads and themes; Bluetooth appears
+   only when the preflight report detects an adapter.
+4. **Summary and confirm** -- review what the plan will do and what it will not do.
+5. **Ready to install** -- explicit final handoff to `install.sh`; its numbered step output
+   provides live progress and recovery guidance.
 
 Three ways to run it, and the last two are why it is safe to call from a pipeline:
 
@@ -361,7 +362,16 @@ def _screen(stdscr, marks, title, lines, footer):
         return
     card_width = min(72, width - 4)
     left = max(0, (width - card_width) // 2)
-    y = max(0, (height - min(height - 2, len(lines) + 6)) // 2)
+    content_width = max(1, card_width - 4)
+    display_lines = []
+    for line in lines:
+        if not line:
+            display_lines.append("")
+        else:
+            display_lines.extend(textwrap.wrap(
+                str(line), width=content_width, subsequent_indent="  ",
+                break_long_words=True, break_on_hyphens=True) or [""])
+    y = max(0, (height - min(height - 2, len(display_lines) + 6)) // 2)
     name = title.strip()
     step, page = (1, "Welcome")
     for n, label in ((2, "Choose your setup"), (3, "Sessions and themes"), (4, "Summary and confirm"), (5, "Progress")):
@@ -369,8 +379,10 @@ def _screen(stdscr, marks, title, lines, footer):
     if "setup" in name.lower() or "experience" in name.lower(): step, page = 2, "Choose your setup"
     if "theme" in name.lower() or "session" in name.lower(): step, page = 3, "Sessions and themes"
     if "summary" in name.lower(): step, page = 4, "Summary and confirm"
-    if "install" in name.lower() or "done" in name.lower(): step, page = 5, "Progress"
-    title_text = f"iArch by Safari{' ' * max(1, card_width - len(name) - 25)}Step {step} of 5 - {page}"
+    if "ready" in name.lower(): step, page = 5, "Ready to install"
+    elif "done" in name.lower(): step, page = 5, "Done"
+    elif "install" in name.lower(): step, page = 5, "Progress"
+    title_text = f"iArch by Safari | {step}/5 {page}"[:card_width - 2]
     try:
         color = not os.environ.get("NO_COLOR") and curses.has_colors()
     except curses.error:
@@ -398,8 +410,8 @@ def _screen(stdscr, marks, title, lines, footer):
     stdscr.addnstr(y, left, top[:card_width], card_width, accent)
     put(y + 1, title_text, accent)
     stdscr.addnstr(y + 2, left, frame[3] + frame[1] * (card_width - 2) + frame[3], card_width)
-    max_content = min(height - y - 5, len(lines))
-    for i, line in enumerate(lines[:max_content]):
+    max_content = min(height - y - 5, len(display_lines))
+    for i, line in enumerate(display_lines[:max_content]):
         attr = 0
         if line.lstrip().startswith((">", "*", "[x]")): attr = curses.A_REVERSE
         elif "[ok]" in line or "✓" in line: attr = curses.color_pair(2) if color else curses.A_BOLD
@@ -415,7 +427,29 @@ def _screen(stdscr, marks, title, lines, footer):
     stdscr.refresh()
 
 
-def _choose(stdscr, title, options, blurb=None, footer=None):
+def _help_screen(stdscr, title=" Wizard help "):
+    """Explain controls and recovery without writing terminal escape sequences."""
+    _screen(stdscr, None, title, [
+        "  Move with Up/Down or j/k; Enter selects the highlighted row.",
+        "  Press ? for this help, q or Esc to ask before leaving.",
+        "  Resize the terminal to redraw; enlarge it if the minimum-size notice appears.",
+        "  No changes are made until the installer starts after plan confirmation.",
+        "  If installation stops, keep the displayed log and run ./install.sh --resume.",
+    ], "Any key returns")
+    stdscr.getch()
+
+
+def _confirm_quit(stdscr):
+    """Require an explicit second action before abandoning the wizard."""
+    result = _choose(stdscr, " Leave the wizard? ",
+                     [("Leave", "discard the unsaved plan"),
+                      ("Keep going", "return to this screen")],
+                     footer="up/down choose   Enter confirm   q return",
+                     confirm_quit=False)
+    return result == 0
+
+
+def _choose(stdscr, title, options, blurb=None, footer=None, confirm_quit=True):
     """A single-choice list: arrows or j/k, Enter to take it, q to go back a screen.
 
     Returns the chosen index, or None when the person pressed q. `curses.KEY_ENTER` and
@@ -440,8 +474,13 @@ def _choose(stdscr, title, options, blurb=None, footer=None):
             index = (index + 1) % len(options)
         elif key in (10, 13, curses.KEY_ENTER, ord(" ")):
             return index
+        elif key == ord("?"):
+            _help_screen(stdscr)
         elif key in (ord("q"), 27):
-            return None
+            if not confirm_quit:
+                return None
+            if _confirm_quit(stdscr):
+                return None
 
 
 def _checkboxes(stdscr, title, groups, chosen, footer=None):
@@ -481,18 +520,18 @@ def _checkboxes(stdscr, title, groups, chosen, footer=None):
         elif key_code == ord(" "):
             position = selectable[cursor]
             _, _, group_key, value = rows[position]
-            if group_key == "audio" or group_key == "browser":
-                chosen[group_key] = {value}          # one of these, always
+            current = chosen.setdefault(group_key, set())
+            if value in current:
+                current.discard(value)
             else:
-                current = chosen.setdefault(group_key, set())
-                if value in current:
-                    current.discard(value)
-                else:
-                    current.add(value)
+                current.add(value)
         elif key_code in (10, 13, curses.KEY_ENTER):
             return chosen
+        elif key_code == ord("?"):
+            _help_screen(stdscr)
         elif key_code in (ord("q"), 27):
-            return None
+            if _confirm_quit(stdscr):
+                return None
 
 
 def _progress(stdscr, step, total, label, log, collapsed=True):
@@ -530,8 +569,13 @@ def run_curses(rows, report, plan_path):
             key = stdscr.getch()
             if key == getattr(curses, "KEY_RESIZE", -999):
                 continue
+            if key == ord("?"):
+                _help_screen(stdscr)
+                continue
             if key in (ord("q"), 27):
-                return None
+                if _confirm_quit(stdscr):
+                    return None
+                continue
             if key in (10, 13, curses.KEY_ENTER):
                 break
 
@@ -560,14 +604,12 @@ def run_curses(rows, report, plan_path):
                 return {"preset": "preflight"}
 
         # 2c. the preset
-        options = [("Recommended (default)", "Classic session, recommended extras, all themes"),
-                   ("Pick sessions and themes", "Choose one or more sessions and theme packs"),
-                   ("Custom", "Choose package groups, sessions, and themes")]
-        chosen = _choose(stdscr, " Choose your experience ", options)
+        options = [("Recommended (default)", "Classic session, required packages, all themes"),
+                   ("Choose sessions and themes", "Select session payloads and theme packs")]
+        chosen = _choose(stdscr, " Choose your setup ", options)
         if chosen is None:
             return None
-        experience = ("recommended", "pick", "custom")[chosen]
-        preset = "custom" if experience == "custom" else "recommended"
+        preset = "recommended" if chosen == 0 else "custom"
         plan = default_plan()
         plan["preset"] = preset
         plan["made_by"] = "curses"
@@ -595,10 +637,18 @@ def run_curses(rows, report, plan_path):
 
         # 5. summary and confirm
         if _choose(stdscr, " Summary and confirm ",
-                   [("Install", "run the steps below"),
-                    ("Back", "change the preset"),
+                   [("Review plan", "continue to the final start screen"),
                     ("Cancel", "nothing will be changed")],
                    blurb=summary_lines(plan, report, has_unicode())) != 0:
+            return None
+
+        if _choose(stdscr, " Ready to install ",
+                   [("Start installation", "return this plan to install.sh"),
+                    ("Cancel", "discard the unsaved plan")],
+                   blurb=["  Your choices are ready. No system changes have happened yet.",
+                          "  After this screen, install.sh runs its numbered steps and logs.",
+                          "  If a step stops, use the displayed recovery guidance or --resume."]
+                   ) != 0:
             return None
         write_plan(plan_path, plan)
         return plan
@@ -606,6 +656,10 @@ def run_curses(rows, report, plan_path):
     try:
         return curses.wrapper(draw)
     except KeyboardInterrupt:
+        return None
+    except curses.error as exc:
+        print(f"install_ui: terminal drawing failed ({exc}); rerun with --plain or --answers. "
+              "Nothing was changed.", file=sys.stderr)
         return None
 
 

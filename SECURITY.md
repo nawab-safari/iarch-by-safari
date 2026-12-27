@@ -35,9 +35,9 @@ operations are:
 | :--- | :--- | :--- |
 | Installs required packages with the distribution package manager | `install.sh`, `lib/packages.sh`; Fedora uses `dnf install` in `lib/installer-modes/fedora.sh` | Installs packages system-wide. On Fedora, only repositories already enabled are used; the adapter does not add COPR, RPM Fusion, or other repositories. |
 | Uses the Arch User Repository helper only for the required login greeter when it is not available from configured core repositories | `install.sh`, `confirm_required_third_party_source`, `lib/packages.sh` | The installer explains the source and asks for explicit approval before building the required greeter; the request is not silent by construction. `--yes` does not grant this consent. Declining or running without an interactive terminal stops before package or configuration changes. |
-| Enables greetd as the login manager | `install.sh:1945`, `install.sh:1946`, `lib/installer-modes/fedora.sh:223`; records prior enabled units at `install.sh:1904` | Changes the login path. The Arch setup records enabled display-manager state before switching; review that state before uninstall/recovery. |
+| Enables greetd as the login manager | `install.sh:1945`, `install.sh:1946`, `lib/installer-modes/fedora.sh:226`; records prior enabled units at `install.sh:1904` | Changes the login path. The Arch setup records enabled display-manager state before switching; review that state before uninstall/recovery. |
 | Writes the managed user configuration and backs up replaced paths | `install.sh`, `lib/installer-modes/fedora.sh`, `lib/stage-v5-config.sh` | Configuration deployment changes files under the target user's home. Existing paths are copied aside before replacement; the Fedora adapter stages the explicit v5 payload rather than copying every checkout file. |
-| Changes ownership on files it deployed | `install.sh:468`, `lib/installer-modes/fedora.sh:201` | Ownership changes are restricted to specific managed paths, not the entire home or `.config` tree. |
+| Changes ownership on files it deployed | `install.sh:468`, `lib/installer-modes/fedora.sh:204` | Ownership changes are restricted to specific managed paths, not the entire home or `.config` tree. |
 
 ## What they deliberately do not do
 
@@ -48,7 +48,7 @@ operations are:
 - **No optional third-party application menus.** Deprecated installer flags and
   answer keys are ignored with a note rather than used to install unrelated apps;
   the retained plan booleans are limited to Bluetooth, NVIDIA, and derivative
-  confirmation (`install.sh:732`).
+  confirmation (`install.sh:733`).
 - **No answers read out of a pipe.** The installer refuses to start an interactive
   flow without a terminal; `--answers` and `--yes` remain explicit noninteractive
   interfaces. Prompt helpers use their advertised defaults at end-of-input rather

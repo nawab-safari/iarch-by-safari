@@ -30,8 +30,6 @@ local exec_once = {
     -- started the shell through quickshell's own binary and a -c flag rather than
     -- the packaged command.
     "noctalia",
-    "wl-clip-persist --clipboard regular",
-    "sleep 3 && easyeffects --gapplication-service",
     -- Moved out of a list it did not belong in: the v5 file kept this pair inside a
     -- list gated by an NVIDIA flag, next to the vendor variables, so a default
     -- install never ran it. It has nothing to do with a GPU: it is what makes a
@@ -40,7 +38,7 @@ local exec_once = {
 }
 
 -- Optional nvidia environment, off unless an installer was asked for it:
--- install.sh:1424 flip the next line, and nothing else may.
+-- install.sh:1425 flip the next line, and nothing else may.
 local enable_nvidia_optional = false
 
 if enable_nvidia_optional then

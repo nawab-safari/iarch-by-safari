@@ -20,8 +20,11 @@ while (($#)); do
             printf '  --preflight-only  Print the read-only Fedora report and exit.\\n'
             exit 0
             ;;
-        --yay|--browser|--gaming|--printer|--audio|--players|--optional|--easyeffects|--dolby|--browser=*|--gaming=*|--printer=*|--audio=*|--players=*|--optional=*)
-            echo "Note: $1 is deprecated and ignored; the Fedora path installs only iArch requirements." >&2 ;;
+        --yay|--browser|--gaming|--printer|--audio|--players|--optional|--easyeffects|--dolby|--vlc_plugins|--flatpak_optional|--ddcutil|--browser=*|--gaming=*|--printer=*|--audio=*|--players=*|--optional=*|--vlc_plugins=*|--flatpak_optional=*|--easyeffects=*|--dolby=*|--ddcutil=*)
+            echo "Note: $1 is deprecated and ignored; the Fedora path installs only iArch requirements." >&2
+            case "$1" in --browser|--gaming|--printer|--audio|--players|--optional|--vlc_plugins|--flatpak_optional|--easyeffects|--dolby|--ddcutil)
+                if (($# > 1)) && [[ $2 != --* ]]; then shift; fi ;;
+            esac ;;
         *) echo "ERROR: unknown argument '$1'." >&2; exit 2 ;;
     esac
     shift

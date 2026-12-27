@@ -18,10 +18,11 @@ Install the iArch by Safari isolated Wayland session for the current user.
   --skip-packages      Only deploy the session; dependencies must already exist.
   --no-network-check   Skip the preflight connectivity probe (source download still needs network).
   --theme THEME        Initial theme: tokyo, catppuccin, nord, dracula, or light.
-  --apps LIST          Optional packages: firefox,audio,images,editor (comma-separated).
   --no-welcome         Do not automatically open the welcome screen on login.
   --glass              Opt in to the experimental Noctalia v4 glass preset.
+  --approve-source     Confirm the required Noctalia GitHub source (and AUR package when selected).
   -y, --yes            Accept the installer review and use defaults for unset options.
+                       This does not approve third-party source use.
                        sudo, pacman and the AUR helper may still prompt separately.
   -h, --help           Show this help.
 
@@ -43,7 +44,7 @@ die() {
     exit 1
 }
 verbose=false skip_packages=false skip_explicit=false yes=false welcome=true glass=false
-chosen_theme=tokyo theme_explicit=false apps_explicit=false apps_value='' network_check=true
+chosen_theme=tokyo theme_explicit=false network_check=true source_approved=false
 while (($#)); do
     case "$1" in
         -h|--help) usage; exit 0 ;;
@@ -51,15 +52,18 @@ while (($#)); do
         --skip-packages) skip_packages=true; skip_explicit=true ;;
         --no-welcome) welcome=false ;;
         --glass) glass=true ;;
+        --approve-source) source_approved=true ;;
         --no-network-check) network_check=false ;;
         -y|--yes) yes=true ;;
-        --theme|--apps)
-            option=$1
-            (($# >= 2)) || die "Missing value for $option."
-            [[ -n $2 && $2 != --* ]] || die "Missing value for $option."
-            if [[ $option == --theme ]]; then chosen_theme=$2; theme_explicit=true
-            else apps_value=$2; apps_explicit=true; fi
-            shift ;;
+        --theme)
+            (($# >= 2)) || die "Missing value for $1."
+            [[ -n $2 && $2 != --* ]] || die "Missing value for $1."
+            chosen_theme=$2; theme_explicit=true; shift ;;
+        --apps|--browser|--gaming|--printer|--audio|--players|--optional|--easyeffects|--dolby|--apps=*|--browser=*|--gaming=*|--printer=*|--audio=*|--players=*|--optional=*)
+            echo "Note: ${1%%=*} is deprecated and ignored; the legacy v4 path installs only session requirements." >&2
+            case "$1" in --apps|--browser|--gaming|--printer|--audio|--players|--optional|--vlc_plugins|--flatpak_optional|--easyeffects|--dolby|--ddcutil)
+                if (($# > 1)) && [[ $2 != --* ]]; then shift; fi ;;
+            esac ;;
         *) printf 'Unknown option: %s\n\n' "$1" >&2; usage >&2; exit 2 ;;
     esac
     shift
@@ -161,25 +165,6 @@ if [[ -t 0 ]] && ! $yes; then
     else
         info "Theme selected with --theme: $chosen_theme"
     fi
-    if ! $skip_packages && ! $apps_explicit; then
-        printf '\n  Optional apps (space- or comma-separated; Enter skips):\n'
-        printf '  1) Firefox browser   2) Audio controls\n  3) Image viewer      4) Text editor\n'
-        while :; do
-            read_choice '  Select [1-4]: '
-            selection=${REPLY//,/ }
-            apps_value=''; invalid=false
-            read -r -a selections <<< "$selection"
-            for item in "${selections[@]}"; do
-                case "$item" in
-                    1) apps_value+=firefox, ;; 2) apps_value+=audio, ;;
-                    3) apps_value+=images, ;; 4) apps_value+=editor, ;;
-                    *) invalid=true ;;
-                esac
-            done
-            if ! $invalid; then apps_value=${apps_value%,}; break; fi
-            info 'Use only 1, 2, 3, and 4.'
-        done
-    fi
     if $welcome; then
         while :; do
             read_choice '  Show welcome screen on first login? [Y/n]: '
@@ -190,19 +175,6 @@ if [[ -t 0 ]] && ! $yes; then
     fi
 fi
 
-# Convert user selections to a fixed allowlist, without evaluating input.
-optional_packages=()
-if [[ -n $apps_value ]]; then
-    [[ $apps_value != ,* && $apps_value != *, && $apps_value != *,,* ]] || die 'Invalid --apps list; see --help.'
-    IFS=',' read -r -a app_names <<< "$apps_value"
-    for name in "${app_names[@]}"; do
-        case "$name" in firefox) pkg=firefox ;; audio) pkg=pavucontrol ;; images) pkg=loupe ;; editor) pkg=mousepad ;; *) die "Unknown optional app '$name'; see --help." ;; esac
-        found=false
-        for existing in "${optional_packages[@]}"; do [[ $existing == "$pkg" ]] && found=true; done
-        if ! $found; then optional_packages+=("$pkg"); fi
-    done
-fi
-if $skip_packages && ((${#optional_packages[@]})); then die 'Optional apps cannot be installed with --skip-packages.'; fi
 case "$chosen_theme" in tokyo) theme_name='Tokyo Night' ;; catppuccin) theme_name=Catppuccin ;; nord) theme_name=Nord ;; dracula) theme_name=Dracula ;; light) theme_name=Light ;; esac
 
 heading '03  /  Hardware report'
@@ -217,11 +189,25 @@ if $skip_packages; then info 'Mode: session only (packages are not checked or in
 else info 'Mode: complete (Arch packages + noctalia-qs from your AUR helper)'; fi
 info "Theme: $theme_name"
 if $glass; then info 'Experimental glass preset: enabled (notification sound stays off)'; else info 'Experimental glass preset: disabled'; fi
-if ((${#optional_packages[@]})); then info "Optional packages: ${optional_packages[*]}"; else info 'Optional packages: none'; fi
 if $welcome; then info 'First-login welcome screen: enabled'; else info 'First-login welcome screen: disabled'; fi
 info "Session configuration: $config"
 info 'Existing iArch by Safari session configuration will be backed up on reinstall.'
-info 'The system-wide session entries need sudo; Noctalia v4 is downloaded from GitHub.'
+info 'The system-wide session entries need sudo; Noctalia v4.4.0 is downloaded from GitHub.'
+if $skip_packages; then
+    info 'Source approval covers the required Noctalia v4.4.0 GitHub download.'
+else
+    info 'Source approval covers Noctalia v4.4.0 from GitHub and noctalia-qs from the AUR via your existing helper.'
+fi
+if ! $source_approved; then
+    if [[ ! -t 0 ]]; then
+        die 'Third-party source approval requires a terminal or explicit --approve-source after reviewing --help.'
+    fi
+    read_choice '  Allow the required third-party source? [y/N]: '
+    case "$REPLY" in
+        y|Y|yes|YES) source_approved=true ;;
+        *) echo 'Cancelled; no package or configuration changes were made.'; exit 0 ;;
+    esac
+fi
 if ! $yes; then
     read_choice '  Continue with this setup? [y/N]: '
     case "$REPLY" in y|Y|yes|YES) ;; *) echo 'Cancelled.'; exit 0 ;; esac
@@ -294,7 +280,7 @@ if ! $skip_packages; then
     package_audit_begin "$log_path" || die 'Could not capture the pre-install package inventory.'
     log_line "Package baseline: $PACKAGE_AUDIT_BEFORE"
     info 'Installing Arch packages. Review pacman prompts before confirming.'
-    run sudo pacman -S --needed "${core_packages[@]}" "${optional_packages[@]}"
+    run sudo pacman -S --needed "${core_packages[@]}"
     info 'Installing the Noctalia Quickshell runtime with your AUR helper.'
     run "$helper" -S --needed noctalia-qs
     if package_audit_finish; then log_line "Package additions: $PACKAGE_AUDIT_ADDED"; else log_line 'WARNING package additions unavailable'; info 'Warning: package additions could not be recorded.'; fi

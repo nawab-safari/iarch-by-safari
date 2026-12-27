@@ -46,7 +46,6 @@ SHELL_SURFACE = json.loads(noctalia.SURFACE_PATH.read_text(encoding="utf-8"))
 TOKENS = noctalia.load_tokens()
 CONFIG = tomllib.loads((ROOT / ".config" / "noctalia" / "config.toml").read_text(encoding="utf-8"))
 PALETTES = sorted((ROOT / ".config" / "noctalia" / "palettes").glob("*.json"))
-INSTALLERS = ("install.sh", "fedora_install.sh")
 
 # isKnownTopLevelKey, src/greeter/greeter_config_io.cpp:45-55 at v1.7.0. Spelled
 # out here rather than read from the record: the point of the test is that the
@@ -68,7 +67,7 @@ EASINGS = ["Linear", "EaseInCubic", "EaseOutCubic", "EaseInOutCubic", "EaseOutBa
 
 FUNCTION = re.compile(r"^setup_noctalia_greeter\(\) \{$", re.MULTILINE)
 CITATION = re.compile(r"(?<![\w./-])((?:[\w.-]+/)*[\w.-]+\.(?:sh|lua|toml|json|py|mdx|md|desktop))")
-LOCAL_PREFIXES = ("install.sh", "fedora_install.sh", "lib/", "tools/", "tests/", "data/",
+LOCAL_PREFIXES = ("install.sh", "lib/", "tools/", "tests/", "data/",
                   ".config/", "iarch/", "legacy/", "profiles/")
 HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 

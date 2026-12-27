@@ -514,6 +514,12 @@ class TheShippedFile(Sandbox):
 
 
 class WhatItDoesNotStart(Sandbox):
+    def test_retired_optional_audio_and_clipboard_helpers_are_not_started(self):
+        joined = "\\n".join(exec_block(gen.render(record())))
+        self.assertNotIn("easyeffects", joined)
+        self.assertNotIn("wl-clip-persist", joined)
+        self.assertNotIn("Dolby", joined)
+
     def test_no_recorded_absent_daemon_is_spawned(self):
         commands = exec_block(gen.render(record()))
         joined = '\n'.join(commands)

@@ -149,6 +149,25 @@ class BothInstallersSourceTheLibrary(unittest.TestCase):
                                  "a prompt reads stdin directly instead of asking the helper")
 
 
+class RetiredClassicEntrypoint(unittest.TestCase):
+    def test_pre_v4_entrypoint_delegates_to_the_supported_installer(self):
+        result = subprocess.run(["bash", str(ROOT / "lib/installer-modes/legacy-classic.sh"), "--help"],
+                                capture_output=True, text=True, timeout=30)
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        self.assertIn("forwarding to ./install.sh", result.stderr)
+        self.assertIn("Usage: ./install.sh", result.stdout)
+        self.assertNotIn("Gaming packages", result.stdout)
+        self.assertNotIn("Printer support", result.stdout)
+
+    def test_deprecated_app_flags_are_ignored_by_the_delegated_entrypoint(self):
+        result = subprocess.run(["bash", str(ROOT / "lib/installer-modes/legacy-classic.sh"),
+                                 "--browser", "firefox", "--preflight-only"],
+                                capture_output=True, text=True, timeout=30)
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        self.assertIn("deprecated and ignored", result.stderr)
+        self.assertIn("Hardware & compatibility (read-only)", result.stdout)
+
+
 class APromptEndsTheSameWayInBothInstallers(unittest.TestCase):
     """Run each installer's prompt path against a closed pipe and compare answers."""
 

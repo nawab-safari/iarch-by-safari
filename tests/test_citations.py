@@ -86,11 +86,9 @@ SCANNED_SUFFIXES = (".json", ".md", ".py", ".sh")
 #: record's other shorthand points into `fedora_install.sh`, whose lines this
 #: pass did not move, and it named an error path rather than the call.
 EXPECTATIONS: Dict[Tuple[str, str], str] = {
-    ('install.sh', '1072'): 'hyprland greetd quickshell noctalia xdg-desktop-portal-hyprland',
-    ('install.sh', '1074'): 'qt6-multimedia qt6-imageformats qt6-base qt6ct',
-    ('install.sh', '1076'): 'polkit-gnome gnome-keyring',
-    ('install.sh', '128'): '--yay|--browser|--gaming|--printer|--audio|--players|--optional|--easyeffects|--dolby)',
-    ('install.sh', '1424'): 'sed -i \'s|^local enable_nvidia_optional = false$|local enable_nvidia_optional = true|\' "$startup_file"',
+    ('install.sh', '1075'): 'qt6-multimedia qt6-imageformats qt6-base qt6ct',
+    ('install.sh', '1077'): 'polkit-gnome gnome-keyring',
+    ('install.sh', '1425'): 'sed -i \'s|^local enable_nvidia_optional = false$|local enable_nvidia_optional = true|\' "$startup_file"',
     ('install.sh', '1498'): 'setup_noctalia_greeter() {',
     ('install.sh', '1511'): 'useradd -r -s /usr/bin/nologin -d /var/lib/noctalia-greeter "$greeter_user"',
     ('install.sh', '1521'): 'chmod 0750 /var/lib/noctalia-greeter',
@@ -103,13 +101,13 @@ EXPECTATIONS: Dict[Tuple[str, str], str] = {
     ('install.sh', '1946'): 'if ! systemctl enable greetd; then',
     ('install.sh', '323'): '# shellcheck disable=SC2034',
     ('install.sh', '468'): 'chown "$ACTUAL_USER:$ACTUAL_USER" -- "$path" 2>/dev/null || true',
-    ('install.sh', '732'): 'for key in ("bluetooth", "nvidia", "allow_derivative"):',
-    ('lib/installer-modes/fedora.sh', '43'): '# shellcheck disable=SC2034',
-    ('lib/installer-modes/fedora.sh', '218'): '[default_session]',
-    ('lib/installer-modes/fedora.sh', '223'): 'systemctl enable greetd',
-    ('lib/installer-modes/fedora.sh', '78'): 'dejavu-sans-fonts pipewire wireplumber polkit-gnome gnome-keyring grim slurp ffmpeg',
-    ('lib/installer-modes/fedora.sh', '201'): 'chown -R "$TARGET_USER:$TARGET_USER" "$CONFIG_DIR/$name"',
-    ('lib/installer-modes/fedora.sh', '206'): 'xdg-mime default thunar.desktop inode/directory',
+    ('install.sh', '733'): 'for key in ("bluetooth", "nvidia", "allow_derivative"):',
+    ('lib/installer-modes/fedora.sh', '46'): '# shellcheck disable=SC2034',
+    ('lib/installer-modes/fedora.sh', '221'): '[default_session]',
+    ('lib/installer-modes/fedora.sh', '226'): 'systemctl enable greetd',
+    ('lib/installer-modes/fedora.sh', '81'): 'dejavu-sans-fonts pipewire wireplumber polkit-gnome gnome-keyring grim slurp ffmpeg',
+    ('lib/installer-modes/fedora.sh', '204'): 'chown -R "$TARGET_USER:$TARGET_USER" "$CONFIG_DIR/$name"',
+    ('lib/installer-modes/fedora.sh', '209'): 'xdg-mime default thunar.desktop inode/directory',
 }
 
 CITATION = re.compile(r"(?<![\w/-])(lib/installer-modes/fedora|fedora_install|install)\.sh:(\d+)(?:-(\d+))?")
