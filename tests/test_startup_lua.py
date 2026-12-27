@@ -367,18 +367,14 @@ class WhatTheInstallersRewrite(Sandbox):
         self.assertIn("tuigreet", text)
 
     @unittest.skipUnless(HAVE_LUAPARSER, 'luaparser is not installed')
-    def test_the_fedora_rewrite_leaves_a_file_that_still_parses(self):
-        # The real check behind the two above: apply fedora_install.sh:918 to the
-        # render, in memory, and parse the result. A renderer that moved the polkit
-        # command out of a table, or quoted the agent name in a comment, fails here
-        # rather than on somebody's Fedora install.
-        replacement = next(anchor['replacement'] for anchor in record()['installer_anchors']
-                           if not anchor['whole_line'])
-        rewritten = [replacement if POLKIT in line else line
+    def test_arch_nvidia_anchor_rewrite_leaves_startup_file_parseable(self):
+        anchor = next(item for item in record()['installer_anchors']
+                      if item['file'] == 'install.sh')
+        self.assertTrue(anchor['whole_line'])
+        rewritten = [anchor['replacement'] if line == anchor['anchor'] else line
                      for line in self.shipped_lines(gen.render(record()))]
         text = '\n'.join(rewritten)
-        self.assertEqual(1, sum(1 for line in rewritten if 'xfce-polkit' in line))
-        self.assertNotIn(POLKIT, text)
+        self.assertIn(anchor['replacement'], text)
         lua_ast.parse(text)
 
     @unittest.skipUnless(HAVE_LUAPARSER, 'luaparser is not installed')

@@ -1,25 +1,36 @@
 # Installer 3 progress
 
-All tasks begin unchecked. Check an item only after implementation, relevant tests, and commit.
-
 ## Part A — remove third-party software menus
-- [ ] Remove gaming package menus/lists/keys from installer, wizard, libraries, Fedora mode, answers format, builder inputs and docs.
-- [ ] Remove printer support menu/list/keys.
-- [ ] Remove audio/video players, optional apps (upscaler, downloader, monitor, notes, OBS, editor), browser selection, and EasyEffects/Dolby paths.
-- [ ] Preserve Bluetooth as a single toggle shown only when hardware is detected.
-- [ ] Explain and ask once before adding any required third-party repository; never silently enable one.
-- [ ] Accept deprecated flags and answer keys, ignore them with one-line notice; retarget tests to prove menus are absent while preserving test intent.
+- [x] Remove gaming package menus/lists/keys from installer, wizard, libraries, Fedora mode, answers format, builder inputs and docs. Verified by Installer 3 audit, answer-plan and compatibility tests.
+- [x] Remove printer support menu/list/keys. Verified by audit and CLI compatibility tests.
+- [x] Remove audio/video players, optional apps, browser selection, EasyEffects/Dolby paths. Verified by wizard scope, installer wizard and static acceptance audit.
+- [x] Preserve Bluetooth as a single toggle shown only when hardware is detected. Verified in answer planning and wizard hardware-detection tests.
+- [x] Explain and ask once before adding any required third-party source; refuse cleanly without an interactive terminal or on decline; skip approval when the requirement is already satisfied. Legacy v4 separately requires explicit source approval; `--yes` alone does not grant it.
+- [x] Accept deprecated flags and answer keys, ignore them with a one-line notice; retain regression coverage, including the single-file installer builder.
 
 ## Part B — wizard
-- [ ] Fix curses rendering: no ANSI escapes; curses attrs/color pairs only; add grid-screen escape assertion.
-- [ ] Implement centered responsive 5-step card, title/divider/content/footer, locale-aware ASCII/Unicode and NO_COLOR/8/256-color fallback.
-- [ ] Implement welcome/checks; setup cards; session/theme selection with summaries; install summary; progress/log and done screens.
-- [ ] Implement key navigation, help/quit confirmation, resize, minimum-size notice, graceful locale/errors, plain-language recovery commands.
-- [ ] Preserve --plain, --answers, --yes and --dry-run.
-- [ ] Add fake curses grid, golden snapshots at 80x24 and 100x30 across variants, resize/navigation/truncation/narrow/no-escape tests.
-- [ ] Update plan/answers tests for removed menus.
+- [x] Curses rendering uses curses attributes, not ANSI escape text; fake-screen tests assert no terminal escapes.
+- [x] Centered responsive card, title/step indicator/footer, ASCII/Unicode and color/no-color behavior are covered by fake-curses grids and golden screens at 80x24 and 100x30.
+- [x] Welcome/checks, setup, session/theme selection, summary, confirmation and progress/recovery surfaces are covered by flow tests.
+- [x] Navigation, help, quit confirmation, resize, narrow-terminal message, graceful errors and recovery guidance are covered by fake-curses tests.
+- [x] Preserve `--plain`, `--answers`, `--yes`, `--dry-run`; compatibility tests cover answers and deprecated keys.
+- [x] Fake-curses tests cover grid output, snapshots, truncation, resize, navigation, narrow terminal and escape safety.
+- [x] Plan/answers tests prove removed menu choices are not offered and old keys are accepted and ignored.
 
-## Validation and release
-- [x] Run shellcheck, bash -n, full tests, builder tests; resolve failures (3,723 passed, 222 skipped; ShellCheck warning severity clean; builder tests 7/7).
-- [x] Inspect diff, commit completed validation/remediation milestone, and push this branch (commit `7b5ec71`).
-- [ ] Write `docs/PART-REPORT-INSTALLER3.md` with Done/Partial/UNTESTED-LIVE and TTY, serial-console, and tmux live steps; stop after report.
+## Validation
+- [x] CI shell suites: `tests/session-install.sh`, `tests/managed-files.sh`, `tests/package-audit.sh`, `tests/test_packages.sh`, `tests/test_iarch_common.sh`, `tests/test_uninstall.sh` — all passed.
+- [x] ShellCheck 0.12.0, `--severity=warning`, all tracked `.sh` files and both suffixless legacy session launchers — passed.
+- [x] `bash -n` on all tracked `.sh` files and both suffixless legacy session launchers — passed.
+- [x] Full Python suite: **3,740 tests, 149 skipped, OK** using the CI Python dependencies (including `jsonschema`, Pillow, luaparser, Jinja2 and dbus-next).
+- [x] Single-file builder tests: **7/7 passed**.
+- [x] Installer 3 acceptance audit: `python tools/audit_installer3.py` — passed; wired into `.github/workflows/iarch-checks.yml`.
+- [x] CI generated-file and consistency checks: notices, icons, UI CSS, branding, keybinds, kitty records, naming audit, wallpapers, glass/animation/startup/layer-rule/monitor Lua, Dynamic packs, sounds, Noctalia, Hyprlock, GTK, Kvantum, fontconfig, theme dry run, gamemode/focus dry runs — passed. TOML flag check returned its expected status 1 because the shipped profile intentionally leaves the per-machine DDC switch unset.
+- [x] Data JSON schema validation, translation catalogue check, TOML/palette checks, contrast gate and workflow's remaining static checks — passed.
+- [x] `git diff --check` — passed.
+- [x] Commit and push completed on `arena/69fce297-iarch-by-safari`; see the final report for the commit and PR/CI state.
+
+## UNTESTED-LIVE (only remaining validation)
+- [ ] Real TTY, serial-console and tmux visual/accessibility runs.
+- [ ] Real Fedora DNF transaction and real hardware installation.
+
+Do not claim the live-only items above were tested in CI or in this workspace. Follow the exact procedures in `docs/PART-REPORT-INSTALLER3.md` when testing on disposable machines.

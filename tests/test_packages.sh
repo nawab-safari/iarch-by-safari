@@ -140,8 +140,8 @@ reset_mocks
 out=$(packages_aur_install 'greeter' 'safari' noctalia-greeter-git ddcutil-service 2>&1)
 assert_eq "$out" '  greeter: 2 to install, 0 already installed
   install: noctalia-greeter-git ddcutil-service' 'the AUR plan must name what it will fetch'
-assert_eq "$(grep '^sudo' "$MOCK_LOG")" 'sudo -u safari yay -S --noconfirm --needed --answerclean None --answerdiff None noctalia-greeter-git ddcutil-service' \
-    'yay must run as the unprivileged user with no prompt it cannot answer'
+assert_eq "$(grep '^sudo' "$MOCK_LOG")" 'sudo -u safari yay -S --needed noctalia-greeter-git ddcutil-service' \
+    'yay must run as the unprivileged user and preserve PKGBUILD review prompts'
 
 # 9. The yay path: the same plan, the same --needed, executed by yay as the
 #    unprivileged user. This is the whole difference between the two modes, so it

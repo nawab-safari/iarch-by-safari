@@ -197,7 +197,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
     fi
 fi
 if [ "$UNINSTALL_MODE" -eq 1 ]; then
-    export IARCH_ASSUME_YES=$ASSUME_YES
+    if [ "$ASSUME_YES" -eq 1 ]; then export IARCH_ASSUME_YES=1; fi
     exec bash "$SCRIPT_DIR/lib/installer-modes/uninstall.sh"
 fi
 if [ "$(installer_target)" = fedora ]; then
@@ -700,9 +700,9 @@ plan_validate() {
 #
 # The JSON is turned into assignments by python3 and then evaluated, rather than parsed
 # with grep, because every value is quoted with shlex: nothing in the file can execute. The
-# variables are read by the same branches the questionnaire writes, so a plan that says
-# "custom, wine and mpv, no printer" installs exactly what a person who answered that way
-# would get -- and if the two ever disagree, plan_answers() means the questions never run.
+# variables are read by the same branches the questionnaire writes, so an answers file and
+# the guided choices produce the same iArch session/theme plan; retired third-party app keys
+# are ignored with a notice and cannot select packages.
 plan_read() {
     local path=$1 body
     [ -f "$path" ] || return 1
@@ -1441,7 +1441,7 @@ set_permissions() {
     fi
 }
 
-# Browser selection prompt
+# Optional restoration of this installer's own backup configs.
 copy_backup_configs() {
     echo -e "\n--- Optional: Copy Backup Configs ---"
     
@@ -2168,6 +2168,7 @@ confirm_required_third_party_source() {
             y|Y|yes|YES) LEGACY_SOURCE_APPROVED=1; step_note "explicit legacy source approval recorded" ;;
             *) step_fail "legacy third-party source declined; no package/configuration changes were started"; return 1 ;;
         esac
+        if [ "$LEGACY_SOURCE_APPROVED" -ne 1 ]; then return 1; fi
         if [ "$SESSION_MODE" = legacy ]; then return 0; fi
     fi
     if command -v noctalia-greeter-session >/dev/null 2>&1 || pacman -Q noctalia-greeter-git >/dev/null 2>&1; then

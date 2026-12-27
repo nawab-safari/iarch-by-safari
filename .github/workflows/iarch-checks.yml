@@ -185,6 +185,7 @@ jobs:
           python scripts/check-kitty-keybinds.py     # kitty-local maps do not collide with compositor shortcuts
           python tools/render_shortcuts.py --check  # docs/SHORTCUTS.md vs the keybind data (also run by the line above; kept explicit so the tool is named)
           python tools/naming_audit.py --check      # old names only where allowlisted, with a reason
+          python tools/audit_installer3.py          # retired menus, compatibility, consent, Bluetooth and fake-curses acceptance audit
           python iarch/cli/contrast_check.py --quiet  # every preset clears the WCAG gate
           python iarch/cli/gen_wallpapers.py --check  # shipped 4K WebP art matches its presets
           python iarch/cli/gen_glass_lua.py --check    # shipped glass.lua matches the tokens
