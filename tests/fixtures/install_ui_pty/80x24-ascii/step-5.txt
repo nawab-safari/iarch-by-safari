@@ -1,0 +1,23 @@
+
+  +--------------------------------------------------------------------------+
+   iArch by Safari                                        Step 5 of 5 - Ready
+   o o o o *
+  |--------------------------------------------------------------------------|
+     Your choices are ready. No system changes have happened yet.
+     After this screen, install.sh runs its numbered steps and logs.
+     If a step stops, use the displayed recovery guidance or --resume.
+
+    > Start installation    return this plan to install.sh
+      Cancel    discard the unsaved plan
+
+
+
+
+
+
+
+
+  |--------------------------------------------------------------------------|
+   up/down choose   Enter take it   q back
+
+  +--------------------------------------------------------------------------+

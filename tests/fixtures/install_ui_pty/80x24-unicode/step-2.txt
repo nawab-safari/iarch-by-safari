@@ -1,0 +1,23 @@
+
+  ┌──────────────────────────────────────────────────────────────────────────┐
+   iArch by Safari                                 Step 2 of 5 - Choose setup
+   ○ ● ○ ○ ○
+  │──────────────────────────────────────────────────────────────────────────│
+
+    ▸ Recommended (default)    Classic session, required packages, all themes
+      Choose sessions and themes    Select session payloads and theme packs
+
+
+
+
+
+
+
+
+
+
+
+  │──────────────────────────────────────────────────────────────────────────│
+   up/down choose   Enter take it   q back
+
+  └──────────────────────────────────────────────────────────────────────────┘

@@ -218,8 +218,8 @@ aur_report() {
 }
 
 # _packages_pacman_install CONFIRM runs the transaction the plan asked for.
-# CONFIRM=1 adds --noconfirm; the one list that stays interactive is the gaming
-# list, which the installer has always left to pacman's own review prompt.
+# CONFIRM=1 adds --noconfirm to repository package transactions that have already
+# passed the installer's explicit review.
 #
 # When the run asked for the yay path this is the same transaction performed by
 # yay as an unprivileged user. yay is a pacman-compatible front end: it resolves a

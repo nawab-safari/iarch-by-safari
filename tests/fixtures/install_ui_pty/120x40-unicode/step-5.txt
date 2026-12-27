@@ -1,0 +1,39 @@
+
+          ┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
+           iArch by Safari                                                                Step 5 of 5 - Ready
+           ○ ○ ○ ○ ●
+          │────────────────────────────────────────────────────────────────────│─────────────────────────────│
+             Your choices are ready. No system changes have happened yet.      │What you get
+             After this screen, install.sh runs its numbered steps and logs.   │Sessions  3 available
+             If a step stops, use the displayed recovery guidance or --resume. │Themes  12 available
+                                                                               │Time  20-45 min
+            ▸ Start installation    return this plan to install.sh             │Disk  see preflight
+              Cancel    discard the unsaved plan                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+                                                                               │
+          │────────────────────────────────────────────────────────────────────│─────────────────────────────│
+           up/down choose   Enter take it   q back                             │
+                                                                               │
+          └──────────────────────────────────────────────────────────────────────────────────────────────────┘

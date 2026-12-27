@@ -113,8 +113,9 @@ serial console or with `LANG=C TERM=dumb` if you have a way to. What to look for
   progress screen and closes it again;
 * nothing wraps or is cut off at 80 columns, and in the plain terminal the marks
   are `OK`/`!`/`X` rather than `✓`/`✗`;
-* the Summary screen names the preset, the browser, the players, the extras and
-  what will **not** happen;
+* the Summary screen names the chosen iArch sessions and themes and clearly states
+  that third-party applications and optional package bundles are not selected;
+* Bluetooth is shown only when preflight detects a Bluetooth adapter;
 * `/tmp/check-plan.json` exists afterwards and `python3 -m json.tool` reads it.
 
 Then the same wizard through the installer's own entry point, which is what

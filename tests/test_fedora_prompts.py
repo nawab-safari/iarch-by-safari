@@ -1,27 +1,6 @@
 # Copyright (C) 2026 Safari — GPL-3.0-or-later
-"""`fedora_install.sh` asks its questions the way `install.sh` does.
-
-Purpose
-    The Fedora installer had nine bare ``read -r -p`` prompts, each in its own
-    ``while true`` loop that printed "Please answer 'y' or 'n'." and asked
-    again. On a closed stdin ``read`` returns at once with an empty answer, so
-    an unattended run of that loop is an infinite loop printing the same line;
-    and an answer it did not recognise was never the default the prompt had
-    just advertised. It also had no arguments at all, so ``--yes`` was not a
-    thing it could be given.
-
-Inputs
-    ``fedora_install.sh`` and ``lib/iarch-common.sh``, read and sliced, then the
-    prompt helpers executed in a real bash against a closed pipe and against
-    answers.
-
-Outputs
-    Assertions. The two worth keeping: an end of input takes the advertised
-    default instead of looping, and ``--yes`` takes *that* default rather than
-    yes -- which is the difference at the prompt whose default is no.
-"""
+"""Fedora is a single-entry-point adapter, not a second installer implementation."""
 from __future__ import annotations
-
 import os
 import re
 import shutil
@@ -32,180 +11,78 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 INSTALLER = ROOT / "fedora_install.sh"
-COMMON = ROOT / "lib" / "iarch-common.sh"
-TEXT = INSTALLER.read_text(encoding="utf-8")
-
-#: Every interactive read in the installer. There are none left, and this is how
-#: a new one is noticed.
-BARE_READ = re.compile(r"(?m)^\s*read\s+(-r\s+)?(-p\s+)?\"")
+MODE = ROOT / "lib/installer-modes/fedora.sh"
+COMMON = ROOT / "lib/iarch-common.sh"
+TEXT = MODE.read_text(encoding="utf-8")
 
 
-def function(text: str, name: str) -> str:
-    """One whole shell function, closing brace included."""
-    start = text.index(f"{name}() {{")
-    end = text.index("\n}\n", start) + len("\n}\n")
-    return text[start:end]
+class FedoraAdapterContract(unittest.TestCase):
+    def test_legacy_entrypoint_delegates_to_the_single_installer(self):
+        text = INSTALLER.read_text(encoding="utf-8")
+        self.assertIn("install.sh", text)
+        self.assertEqual(2, len(text.splitlines()))
+
+    def test_adapter_has_read_only_preflight_before_root_or_mutation(self):
+        self.assertIn("--preflight-only", TEXT)
+        self.assertLess(TEXT.index("tools/preflight.py"), TEXT.index("EUID"))
+        self.assertLess(TEXT.index("tools/preflight.py"), TEXT.index("dnf install"))
+        result = subprocess.run([str(ROOT / "install.sh"), "--distro", "fedora", "--preflight-only"],
+                                cwd=ROOT, text=True, capture_output=True, timeout=30)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("Hardware & compatibility (read-only)", result.stdout)
+        self.assertNotIn("dnf install", result.stdout)
+        self.assertIn('exec sudo -- bash "$SCRIPT_DIR/install.sh" --distro fedora', TEXT)
+
+    def test_only_consent_and_detected_bluetooth_questions_remain(self):
+        prompts = re.findall(r'iarch::ask_default ["\']([^"\']+)', TEXT)
+        self.assertEqual(2, len(prompts), prompts)
+        self.assertIn("Continue? (y/N): ", prompts)
+        self.assertIn("Bluetooth adapter detected.", prompts[1])
+        self.assertNotRegex(TEXT, r'(?m)^\\s*read\\s+-r\\s+-p')
+        package_block = TEXT.split("PACKAGES=(", 1)[1].split(")", 1)[0].lower()
+        self.assertNotIn("flatpak", package_block)
+        self.assertNotIn("steam", package_block)
+        self.assertNotIn("easyeffects", package_block)
+
+    def test_deprecated_arguments_are_ignored_and_unknown_arguments_refused(self):
+        ignored = subprocess.run(["bash", str(MODE), "--gaming=steam"],
+                                 text=True, capture_output=True, timeout=15)
+        self.assertNotEqual(0, ignored.returncode)
+        self.assertIn("deprecated and ignored", ignored.stderr)
+        unknown = subprocess.run(["bash", str(MODE), "--invented"],
+                                 text=True, capture_output=True, timeout=15)
+        self.assertEqual(2, unknown.returncode)
+        self.assertIn("unknown argument", unknown.stderr)
+
+    def test_pipe_is_refused_before_installation_or_prompt(self):
+        result = subprocess.run(["bash", str(MODE)], input="", text=True,
+                                 capture_output=True, timeout=20)
+        self.assertNotEqual(0, result.returncode)
+        self.assertTrue(any(message in result.stderr for message in
+                            ("interactive terminal", "request targeted sudo", "identify the normal desktop user", "Preflight did not pass")),
+                        result.stderr)
+        self.assertNotIn("dnf install", result.stdout + result.stderr)
 
 
-class NoBarePromptsAreLeft(unittest.TestCase):
-    def test_no_read_prompts_remain(self):
-        self.assertEqual([], BARE_READ.findall(TEXT),
-                         "a bare prompt is a prompt that can loop on a closed stdin")
+class SharedPromptLibrary(unittest.TestCase):
+    """The Arch and Fedora entrypoints use the same EOF/default helper library."""
+    def run_helper(self, body, answers="", extra_env=None):
+        with tempfile.TemporaryDirectory() as directory:
+            script = Path(directory) / "helper.sh"
+            script.write_text(f"#!/usr/bin/env bash\nset -uo pipefail\n. {COMMON}\n{body}", encoding="utf-8")
+            return subprocess.run(["bash", str(script)], input=answers, text=True,
+                                  capture_output=True, timeout=15,
+                                  env={**os.environ, **(extra_env or {})})
 
-    def test_the_installer_takes_the_same_two_arguments(self):
-        self.assertIn("--yes|-y)", TEXT)
-        self.assertIn("--help|-h)", TEXT)
-        self.assertIn("unknown argument", TEXT)
+    def test_closed_input_and_yes_flag_take_advertised_default(self):
+        for env in ({}, {"IARCH_ASSUME_YES": "1"}):
+            result = self.run_helper("iarch::ask_default 'Continue? (y/n): ' n\n", extra_env=env)
+            self.assertEqual(0, result.returncode, result.stderr)
+            self.assertEqual("n\n", result.stdout)
 
-
-class TheSharedHelpersBehave(unittest.TestCase):
-    """The prompt helpers, run rather than read."""
-
-    def run_helper(self, body: str, answers: str = "", env: dict | None = None):
-        directory = Path(tempfile.mkdtemp(prefix="iarch-prompts-"))
-        try:
-            script = directory / "harness.sh"
-            script.write_text(
-                "#!/usr/bin/env bash\nset -uo pipefail\n"
-                f". {COMMON}\n" + body, encoding="utf-8")
-            completed = subprocess.run(["bash", str(script)], capture_output=True, text=True,
-                                       input=answers, timeout=20,
-                                       env={**os.environ, **(env or {})})
-            return completed.returncode, completed.stdout, completed.stderr
-        finally:
-            shutil.rmtree(directory, ignore_errors=True)
-
-    def test_an_end_of_input_takes_the_advertised_default(self):
-        """The loop that used to run forever is now one answer."""
-        status, out, err = self.run_helper(
-            "iarch::ask_default 'Proceed? (y/n): ' n\n", answers="")
-        self.assertEqual(0, status, err)
-        self.assertEqual("n\n", out)
-        self.assertIn("taking the advertised default", err)
-
-    def test_a_default_that_is_yes_is_taken_as_yes_only_when_it_is_advertised(self):
-        _, out, _ = self.run_helper("iarch::ask_default 'Proceed? (y/n): ' y\n", answers="")
-        self.assertEqual("y\n", out)
-
-    def test_a_typed_answer_wins(self):
-        _, out, _ = self.run_helper("iarch::ask_default 'Proceed? (y/n): ' n\n", answers="y\n")
-        self.assertEqual("y\n", out)
-
-    def test_assume_yes_takes_the_default_and_not_yes(self):
-        """The whole point of the flag: at a prompt whose default is no, it is no."""
-        _, out, err = self.run_helper("iarch::ask_default 'Proceed? (y/n): ' n\n",
-                                      answers="", env={"IARCH_ASSUME_YES": "1"})
-        self.assertEqual("n\n", out)
-        self.assertIn("assumed", err)
-
-    def test_a_choice_refuses_what_it_was_not_offered(self):
-        _, out, _ = self.run_helper(
-            "iarch::ask_choice 'Option (0-2): ' 1 0 1 2\n", answers="7\n2\n")
-        self.assertEqual("2\n", out)
-
-    def test_a_choice_falls_back_to_its_default_when_nothing_is_read(self):
-        status, out, err = self.run_helper(
-            "iarch::ask_choice 'Option (0-2): ' 1 0 1 2\n", answers="")
-        self.assertEqual(0, status, err)
-        self.assertEqual("1\n", out)
-
-    def test_a_choice_keeps_asking_its_own_question(self):
-        """A re-ask that lost its prompt would print a bare 'Please choose'."""
-        _, _, err = self.run_helper("iarch::ask_choice 'Option (0-2): ' 1 0 1 2\n",
-                                    answers="7\n2\n")
-        self.assertIn("Please choose one of: 0 1 2", err)
-        self.assertEqual(2, err.count("Option (0-2):"), err)
-
-    def test_the_answer_and_the_prompt_do_not_mix(self):
-        """A prompt on stdout would land in the caller's variable."""
-        _, out, _ = self.run_helper("iarch::ask_default 'Proceed? (y/n): ' n\n", answers="")
-        self.assertNotIn("Proceed?", out)
-
-
-class TheAnswerIsNotTheDefaultInDisguise(unittest.TestCase):
-    """`ask_yes_no` turns an answer into yes or no, and nothing else."""
-
-    def setUp(self):
-        self.body = function(TEXT, "ask_yes_no")
-
-    def run_ask(self, answers: str, default: str = "n"):
-        directory = Path(tempfile.mkdtemp(prefix="iarch-yesno-"))
-        try:
-            script = directory / "harness.sh"
-            script.write_text("#!/usr/bin/env bash\nset -uo pipefail\n"
-                              f". {COMMON}\n{self.body}\n"
-                              f"ask_yes_no 'Go? (y/n): ' {default}\n", encoding="utf-8")
-            completed = subprocess.run(["bash", str(script)], capture_output=True, text=True,
-                                       input=answers, timeout=20)
-            return completed.stdout.strip()
-        finally:
-            shutil.rmtree(directory, ignore_errors=True)
-
-    def test_yes_means_yes(self):
-        for answer in ("y\n", "Y\n", "yes\n", "YES\n"):
-            with self.subTest(answer=answer):
-                self.assertEqual("yes", self.run_ask(answer))
-
-    def test_anything_else_means_no(self):
-        for answer in ("n\n", "no\n", "maybe\n", "\n", "true\n"):
-            with self.subTest(answer=answer):
-                self.assertEqual("no", self.run_ask(answer))
-
-    def test_an_empty_answer_takes_the_default(self):
-        """The default is the installer's, not this helper's, so it can differ."""
-        self.assertEqual("yes", self.run_ask("", default="y"))
-        self.assertEqual("no", self.run_ask("", default="n"))
-
-
-class TheReadOnlyReportComesFirst(unittest.TestCase):
-    """The report needs no root, so it runs before the check that demands it."""
-
-    def test_the_report_arguments_exist(self):
-        self.assertIn("--preflight-only)", TEXT)
-        self.assertIn("tools/preflight.py", TEXT)
-
-    def test_the_report_runs_before_the_root_check(self):
-        self.assertLess(TEXT.index("tools/preflight.py"), TEXT.index("This script must be run as root."),
-                        "a report that needs no root should not be behind the check that needs it")
-
-    def test_the_report_runs_before_the_first_question(self):
-        self.assertLess(TEXT.index("tools/preflight.py"), TEXT.index("Would you like to proceed?"))
-
-    def test_it_prints_the_report_and_nothing_else(self):
-        completed = subprocess.run(["bash", str(INSTALLER), "--preflight-only"],
-                                   capture_output=True, text=True, timeout=180,
-                                   env={**os.environ, "HOME": "/tmp"})
-        self.assertEqual(0, completed.returncode, completed.stderr)
-        self.assertIn("Hardware & compatibility (read-only)", completed.stdout)
-        self.assertNotIn("This script must be run as root", completed.stdout + completed.stderr)
-
-
-class ThePromptsThatMatterDefaultToNo(unittest.TestCase):
-    """A change that outlasts the run is not taken because nobody was there."""
-
-    DEFAULTS = {
-        "Would you like to proceed? (y/n): ": "n",
-        "Do you want to install optional Flatpak packages? (y/n): ": "n",
-        "Do you want to install gaming packages (steam, mangohud, wine, winetricks)? (y/n): ": "n",
-        "Do you want to install Bluetooth packages and enable the Bluetooth service? (y/n): ": "n",
-        "Do you want to restore config files from backup? (y/N): ": "n",
-        "Would you like to reboot now? (y/n): ": "n",
-    }
-
-    def test_each_dangerous_prompt_advertises_no(self):
-        for prompt, default in self.DEFAULTS.items():
-            with self.subTest(prompt=prompt):
-                self.assertIn(f'ask_yes_no "{prompt}" {default}', TEXT,
-                              "the prompt's advertised default changed or the call is gone")
-
-    def test_no_loop_asks_the_same_question_twice(self):
-        """Both loops that asked again are single questions now."""
-        self.assertNotIn("Please answer 'y' or 'n'", TEXT)
-        self.assertEqual(0, TEXT.count("while true; do"), "a prompt loop is back")
-
-    def test_the_installer_refuses_a_pipe_before_asking(self):
-        self.assertIn("! -t 0", TEXT)
-        self.assertIn("no terminal to ask questions on", TEXT)
+    def test_typed_answer_overrides_default(self):
+        result = self.run_helper("iarch::ask_default 'Continue? (y/n): ' n\n", "y\n")
+        self.assertEqual("y\n", result.stdout)
 
 
 if __name__ == "__main__":

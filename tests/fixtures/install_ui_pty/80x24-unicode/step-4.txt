@@ -1,0 +1,23 @@
+
+  ┌──────────────────────────────────────────────────────────────────────────┐
+   iArch by Safari                                      Step 4 of 5 - Summary
+   ○ ○ ○ ● ○
+  │──────────────────────────────────────────────────────────────────────────│
+     3 sessions, 12 themes
+     Sessions      classic, dynamic, legacy
+     Themes        12 selected (T expands)
+     Estimate      20-45 minutes
+     Disk space    40.0 GiB free
+     Bluetooth     unchanged
+     NVIDIA        unchanged
+
+     Will change: selected iArch sessions/themes and managed files with
+     backups
+     Will not change: unrelated files, third-party apps/repos, or packages
+
+    ▸ Review plan    continue to the final start screen
+      Cancel    nothing will be changed
+  │──────────────────────────────────────────────────────────────────────────│
+   Enter review   T themes   q back
+
+  └──────────────────────────────────────────────────────────────────────────┘

@@ -46,6 +46,8 @@ target=${@: -1}; mkdir -p "$target/.git"; touch "$target/shell.qml"
         path.chmod(0o755)
 
     def run_installer(self, *args, input=''):
+        if '--approve-source' not in args:
+            args = (*args, '--approve-source')  # test fixture explicitly approves its fake GitHub/AUR source
         return subprocess.run([str(REPO / 'lib/installer-modes/legacy-v4.sh'), *args], input=input, text=True,
                               capture_output=True, env=self.env, timeout=20)
 
@@ -65,6 +67,20 @@ target=${@: -1}; mkdir -p "$target/.git"; touch "$target/shell.qml"
         self.assertIn('background #1e1e2e', (config / 'kitty/minima-colors.conf').read_text())
         self.assertNotIn('\nexec-once = python3 "$HOME/.config/minimalinux/minimalinux/center.py" --welcome-once', (config / 'hypr/startup.conf').read_text())
         self.assertTrue((self.system / 'usr/share/wayland-sessions/minimalinux.desktop').exists())
+
+    def test_yes_alone_does_not_approve_a_third_party_source(self):
+        result = subprocess.run([str(REPO / 'lib/installer-modes/legacy-v4.sh'),
+                                 '--skip-packages', '--yes'], input='', text=True,
+                                capture_output=True, env=self.env, timeout=20)
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn('explicit --approve-source', result.stderr)
+        self.assertFalse((self.home / '.config/minimalinux').exists())
+
+    def test_retired_apps_argument_is_accepted_but_ignored(self):
+        result = self.run_installer('--skip-packages', '--yes', '--apps', 'firefox,audio')
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertEqual(1, result.stderr.count('deprecated and ignored'))
+        self.assertNotIn('Optional packages:', result.stdout)
 
     def test_nord_theme_can_be_installed_without_packages(self):
         result = self.run_installer('--skip-packages', '--yes', '--theme', 'nord')
@@ -99,8 +115,7 @@ target=${@: -1}; mkdir -p "$target/.git"; touch "$target/shell.qml"
         self.assertIn('match:namespace ^noctalia-', (config / 'hypr/windowrules.conf').read_text())
 
     def test_invalid_options_and_cancel_do_not_write(self):
-        for args in [('--skip-packages', '--apps', 'firefox', '--yes'),
-                     ('--theme', 'invalid'), ('--theme',), ('--apps', 'bad')]:
+        for args in [('--theme', 'invalid'), ('--theme',) ]:
             result = self.run_installer(*args)
             self.assertNotEqual(result.returncode, 0, (args, result.stdout))
             self.assertFalse((self.home / '.config/minimalinux').exists())
@@ -135,7 +150,7 @@ target=${@: -1}; mkdir -p "$target/.git"; touch "$target/shell.qml"
                                        stdin=slave, stdout=slave, stderr=slave, env=env, close_fds=True)
             os.close(slave)
             slave = -1
-            os.write(master, b'n\n')
+            os.write(master, b'y\nn\n')
             chunks = []
             deadline = time.monotonic() + 10
             while time.monotonic() < deadline:
@@ -173,7 +188,7 @@ target=${@: -1}; mkdir -p "$target/.git"; touch "$target/shell.qml"
                                        stderr=slave, env=self.env, close_fds=True)
             os.close(slave)
             slave = -1
-            os.write(master, b'2\n9\n4\nn\ny\n')
+            os.write(master, b'2\n9\n4\nn\ny\ny\n')
             chunks = []
             deadline = time.monotonic() + 20
             while time.monotonic() < deadline:

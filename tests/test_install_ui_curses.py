@@ -18,6 +18,9 @@ from __future__ import annotations
 import curses
 import importlib.util
 import json
+import os
+from contextlib import redirect_stderr
+from io import StringIO
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -63,6 +66,19 @@ class FakeWindow:
     def text(self):
         return "\n".join(item[2] for item in self.written if isinstance(item, tuple))
 
+    def grid(self):
+        cells = [[" " for _ in range(self.width)] for _ in range(self.height)]
+        for item in self.written:
+            if not isinstance(item, tuple):
+                continue
+            row, column, text, count = item
+            if not (0 <= row < self.height):
+                continue
+            for offset, char in enumerate(text[:count]):
+                if 0 <= column + offset < self.width:
+                    cells[row][column + offset] = char
+        return ["".join(row).rstrip() for row in cells]
+
 
 def report(name):
     raw = json.loads((FIXTURES / f"{name}.json").read_text(encoding="utf-8"))
@@ -79,6 +95,76 @@ def report(name):
 
 
 class EveryScreenIsCursesSafe(unittest.TestCase):
+    def test_ascii_unicode_and_no_color_golden_grids(self):
+        fixture_dir = REPO / "tests" / "fixtures" / "install_ui"
+        for height, width in ((24, 80), (30, 100)):
+            for unicode_ok in (False, True):
+                variant = "unicode" if unicode_ok else "ascii"
+                name = f"{width}x{height}-{variant}-nocolor.txt"
+                window = FakeWindow(height=height, width=width)
+                with patch.object(ui, "has_unicode", return_value=unicode_ok), \
+                     patch.object(ui.curses, "has_colors", return_value=False), \
+                     patch.dict(os.environ, {"NO_COLOR": "1"}):
+                    ui._screen(window, None, " Summary and confirm ",
+                               ["  Preflight passed", "  Bluetooth support: unchanged"],
+                               "Enter continue   q cancel")
+                actual = "\n".join(window.grid()) + "\n"
+                expected = (fixture_dir / name).read_text(encoding="utf-8")
+                self.assertEqual(expected, actual, f"terminal snapshot drift: {name}")
+
+    def test_centered_card_fits_80x24_and_100x30_with_ascii_and_unicode(self):
+        for height, width in ((24, 80), (30, 100)):
+            for unicode_ok in (False, True):
+                with self.subTest(size=(width, height), unicode=unicode_ok):
+                    window = FakeWindow(height=height, width=width)
+                    with patch.object(ui, "has_unicode", return_value=unicode_ok):
+                        ui._screen(window, None, " Sessions and themes ",
+                                   ["  " + "A useful detail " * 8, "  Choose a session"],
+                                   "Enter select   q leave")
+                    grid = window.grid()
+                    visible = [line for line in grid if line.strip()]
+                    self.assertTrue(visible)
+                    self.assertTrue(all(len(line) <= width for line in grid))
+                    left_edges = [line.index("┌" if unicode_ok else "+") for line in grid
+                                  if ("┌" if unicode_ok else "+") in line]
+                    self.assertTrue(left_edges)
+                    self.assertEqual(left_edges[0], (width - min(100, width - 4)) // 2)
+                    self.assertNotIn("\\x1b", "\\n".join(grid))
+
+    def test_long_content_wraps_without_losing_its_last_words(self):
+        window = FakeWindow(height=24, width=80)
+        sentence = "Review this long recovery instruction carefully and preserve the final detail."
+        ui._screen(window, None, " Summary ", [sentence], "Enter")
+        rendered = " ".join(window.grid())
+        for word in sentence.split():
+            self.assertIn(word, rendered)
+
+    def test_narrow_terminal_shows_minimum_size_notice_without_out_of_bounds_writes(self):
+        window = FakeWindow(height=18, width=50)
+        ui._screen(window, None, " Welcome ", [], "Enter")
+        self.assertIn("enlarge the window", window.text())
+        draws = [item for item in window.written if isinstance(item, tuple)]
+        self.assertTrue(all(0 <= row < 18 and column + count <= 50
+                            for row, column, _, count in draws))
+
+    def test_resize_event_redraws_without_selecting_an_option(self):
+        window = FakeWindow(keys=[getattr(curses, "KEY_RESIZE", -999), 10])
+        self.assertEqual(0, ui._choose(window, " Choose ", [("Install", "go")]))
+        self.assertGreaterEqual(window.text().count("Install"), 2)
+
+    def test_color_emphasis_is_curses_attributes_not_escape_text(self):
+        window = FakeWindow(height=24, width=80)
+        os.environ.pop("NO_COLOR", None)
+        with (patch.object(ui.curses, "has_colors", return_value=True),
+              patch.object(ui.curses, "start_color"),
+              patch.object(ui.curses, "use_default_colors"),
+              patch.object(ui.curses, "init_pair"),
+              patch.object(ui.curses, "color_pair", side_effect=lambda pair: pair << 8)):
+            ui._screen(window, None, " Welcome ", ["warning: read only", "error: blocked"], "Enter")
+        self.assertIn(3 << 8, window.attributes)
+        self.assertIn(4 << 8, window.attributes)
+        self.assertNotIn("\x1b", window.text())
+
     def test_rendered_screen_strings_never_contain_terminal_escape_sequences(self):
         rows = [("System", "OK", "BlackArch Linux (Arch-based)"),
                 ("Package manager", "OK", "ready")]
@@ -107,7 +193,7 @@ class TheSingleChoiceScreen(unittest.TestCase):
     def test_the_first_option_is_selected_and_enter_takes_it(self):
         window = FakeWindow(keys=[10])
         self.assertEqual(0, ui._choose(window, " Choose a preset ", self.OPTIONS))
-        self.assertIn("> Recommended", window.text())
+        self.assertTrue(any(marker in window.text() for marker in ("▸ Recommended", "> Recommended")))
 
     def test_arrows_and_j_and_k_move_the_selection_and_wrap(self):
         for keys, expected in (([curses.KEY_DOWN, 10], 1), ([ord("j"), ord("j"), 10], 2),
@@ -116,10 +202,26 @@ class TheSingleChoiceScreen(unittest.TestCase):
                 window = FakeWindow(keys=keys)
                 self.assertEqual(expected, ui._choose(window, " t ", self.OPTIONS))
 
-    def test_q_and_escape_go_back_rather_than_choosing(self):
+    def test_q_and_escape_require_confirmation_before_leaving(self):
         for key in (ord("q"), 27):
             with self.subTest(key=key):
-                self.assertIsNone(ui._choose(FakeWindow(keys=[key]), " t ", self.OPTIONS))
+                window = FakeWindow(keys=[key, 10])
+                self.assertIsNone(ui._choose(window, " t ", self.OPTIONS))
+                self.assertTrue(any(marker in window.text() for marker in ("▸ Leave", "> Leave")))
+                self.assertIn("Keep going", window.text())
+
+    def test_quit_confirmation_can_return_to_the_current_screen(self):
+        window = FakeWindow(keys=[ord("q"), curses.KEY_DOWN, 10, 10])
+        self.assertEqual(0, ui._choose(window, " t ", self.OPTIONS))
+
+    def test_quit_confirmation_q_returns_to_the_current_choice(self):
+        window = FakeWindow(keys=[ord("q"), ord("q"), 10])
+        self.assertEqual(0, ui._choose(window, " t ", self.OPTIONS))
+
+    def test_question_mark_opens_help_then_returns_to_the_choice(self):
+        window = FakeWindow(keys=[ord("?"), 10, curses.KEY_DOWN, 10])
+        self.assertEqual(1, ui._choose(window, " t ", self.OPTIONS))
+        self.assertIn("Move with Up/Down", window.text())
 
     def test_the_footer_says_which_keys_work(self):
         window = FakeWindow(keys=[10])
@@ -153,7 +255,7 @@ class TheCheckboxScreen(unittest.TestCase):
         window = FakeWindow(keys=[curses.KEY_DOWN, ord(" "), 10])
         ui._checkboxes(window, " Custom ", self.GROUPS, {})
         lines = window.text().splitlines()
-        chosen = [line for line in lines if line.strip().startswith(">")]
+        chosen = [line for line in lines if line.strip().startswith(("▸", ">"))]
         self.assertTrue(chosen, lines)
         self.assertIn("[", chosen[0],
                       f"the cursor landed on a heading: {chosen[0]}")
@@ -168,7 +270,7 @@ class TheCheckboxScreen(unittest.TestCase):
         self.assertIn("[x] Legacy", window.text())
 
     def test_q_leaves_with_nothing(self):
-        self.assertIsNone(ui._checkboxes(FakeWindow(keys=[ord("q")]), " Custom ",
+        self.assertIsNone(ui._checkboxes(FakeWindow(keys=[ord("q"), 10]), " Custom ",
                                          self.GROUPS, {}))
 
 
@@ -209,6 +311,15 @@ class TheProgressBar(unittest.TestCase):
 class TheWholeFlowThroughTheScreens(unittest.TestCase):
     """One key script per path, asserting the plan that comes out of the end."""
 
+    def test_curses_initialization_error_fails_closed_with_recovery_hint(self):
+        error = curses.error("terminal unavailable")
+        output = StringIO()
+        with patch.object(ui.curses, "wrapper", side_effect=error), redirect_stderr(output):
+            plan = ui.run_curses([], {}, Path("unused-plan.json"))
+        self.assertIsNone(plan)
+        self.assertIn("--plain or --answers", output.getvalue())
+        self.assertIn("Nothing was changed", output.getvalue())
+
     def run_flow(self, keys, report_name="arch-vanilla"):
         import tempfile
         directory = tempfile.mkdtemp(prefix="iarch-ui-")
@@ -229,9 +340,9 @@ class TheWholeFlowThroughTheScreens(unittest.TestCase):
             plan = ui.run_curses(rows, report(report_name), plan_path)
         return plan, window, plan_path
 
-    def test_recommended_is_one_enter_away(self):
-        """Welcome -> derivative/live skipped -> preset -> Install: the shortest path."""
-        plan, window, plan_path = self.run_flow([10, 10, 10, 10])
+    def test_recommended_path_reaches_the_final_start_confirmation(self):
+        """Welcome -> setup -> sessions/themes -> summary -> final start confirmation."""
+        plan, window, plan_path = self.run_flow([10, 10, 10, 10, 10])
         self.assertIsNotNone(plan, window.text())
         self.assertEqual("recommended", plan["preset"])
         saved = json.loads(plan_path.read_text(encoding="utf-8"))
@@ -240,7 +351,7 @@ class TheWholeFlowThroughTheScreens(unittest.TestCase):
         self.assertIn("Read-only checks of this machine", window.text())
 
     def test_the_first_screen_carries_the_six_rows(self):
-        plan, window, _ = self.run_flow([ord("q")])
+        plan, window, _ = self.run_flow([ord("q"), 10])
         self.assertIsNone(plan)
         text = window.text()
         for label in ("System", "Package manager", "Live session", "Graphics", "Network",
@@ -248,7 +359,7 @@ class TheWholeFlowThroughTheScreens(unittest.TestCase):
             self.assertIn(label, text)
 
     def test_a_derivative_is_a_question_and_a_yes_is_recorded_in_the_plan(self):
-        plan, window, _ = self.run_flow([10, 10, 10, 10, 10], "endeavouros")
+        plan, window, _ = self.run_flow([10, 10, 10, 10, 10, 10], "endeavouros")
         self.assertIsNotNone(plan, window.text())
         self.assertTrue(plan["allow_derivative"])
         self.assertIn("Arch-based derivative", window.text())
@@ -265,27 +376,29 @@ class TheWholeFlowThroughTheScreens(unittest.TestCase):
                          "would change something")
 
     def test_live_media_can_continue_anyway(self):
-        plan, window, _ = self.run_flow([10, curses.KEY_DOWN, 10, 10, 10, 10], "arch-live")
+        plan, window, _ = self.run_flow([10, curses.KEY_DOWN, 10, 10, 10, 10, 10], "arch-live")
         self.assertIsNotNone(plan, window.text())
         self.assertEqual("recommended", plan["preset"])
 
     def test_sessions_and_themes_are_recorded_in_plan(self):
-        plan, window, _ = self.run_flow([10, 10, 10, 10])
+        plan, window, _ = self.run_flow([10, 10, 10, 10, 10])
         self.assertIsNotNone(plan, window.text())
         self.assertEqual(["classic", "dynamic", "legacy"], plan["sessions"])
         self.assertEqual(set(ui.THEME_IDS), set(plan["themes"]))
 
     def test_q_at_the_summary_changes_nothing(self):
-        plan, window, plan_path = self.run_flow([10, 10, 10, ord("q")])
+        plan, window, plan_path = self.run_flow([10, 10, 10, ord("q"), curses.KEY_DOWN, 10, ord("q"), 10])
         self.assertIsNone(plan)
         self.assertFalse(plan_path.exists(),
                          "a plan was written even though the summary was declined")
 
     def test_the_summary_shows_the_same_plan_that_is_written(self):
-        plan, window, plan_path = self.run_flow([10, 10, 10, 10])
+        plan, window, plan_path = self.run_flow([10, 10, 10, 10, 10])
         text = window.text()
-        self.assertIn("Preset: Recommended", text)
-        self.assertIn("Existing third-party applications and repositories are not changed.", text)
+        self.assertIn("3 sessions, 12 themes", text)
+        self.assertIn("Will change:", text)
+        self.assertIn("Will not change:", text)
+        self.assertIn("third-party apps/repos", text)
         self.assertEqual("recommended", plan["preset"])
 
 

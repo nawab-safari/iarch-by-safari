@@ -113,7 +113,7 @@ while [ $# -gt 0 ]; do
             esac
             shift 2
             ;;
-        --browser=*|--gaming=*|--printer=*|--audio=*|--players=*|--optional=*)
+        --browser=*|--gaming=*|--printer=*|--audio=*|--players=*|--optional=*|--vlc_plugins=*|--flatpak_optional=*|--easyeffects=*|--dolby=*|--ddcutil=*)
             echo "Note: ${1%%=*} is deprecated and ignored; install.sh now installs only iArch requirements." >&2; shift ;;
         --dry-run) DRY_RUN=1; shift ;;
         --resume) RESUME_MODE=1; shift ;;
@@ -125,9 +125,9 @@ while [ $# -gt 0 ]; do
             ASSUME_YES=1
             shift
             ;;
-        --yay|--browser|--gaming|--printer|--audio|--players|--optional|--easyeffects|--dolby)
+        --yay|--browser|--gaming|--printer|--audio|--players|--optional|--vlc_plugins|--flatpak_optional|--easyeffects|--dolby|--ddcutil)
             echo "Note: $1 is deprecated and ignored; install.sh now installs only iArch requirements." >&2
-            case "$1" in --browser|--gaming|--printer|--audio|--players|--optional) if [ $# -gt 1 ] && [[ "$2" != --* ]]; then shift; fi ;; esac
+            case "$1" in --browser|--gaming|--printer|--audio|--players|--optional|--vlc_plugins|--flatpak_optional|--easyeffects|--dolby|--ddcutil) if [ $# -gt 1 ] && [[ "$2" != --* ]]; then shift; fi ;; esac
             shift
             ;;
         --plain)
@@ -197,7 +197,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
     fi
 fi
 if [ "$UNINSTALL_MODE" -eq 1 ]; then
-    export IARCH_ASSUME_YES=$ASSUME_YES
+    if [ "$ASSUME_YES" -eq 1 ]; then export IARCH_ASSUME_YES=1; fi
     exec bash "$SCRIPT_DIR/lib/installer-modes/uninstall.sh"
 fi
 if [ "$(installer_target)" = fedora ]; then
@@ -700,9 +700,9 @@ plan_validate() {
 #
 # The JSON is turned into assignments by python3 and then evaluated, rather than parsed
 # with grep, because every value is quoted with shlex: nothing in the file can execute. The
-# variables are read by the same branches the questionnaire writes, so a plan that says
-# "custom, wine and mpv, no printer" installs exactly what a person who answered that way
-# would get -- and if the two ever disagree, plan_answers() means the questions never run.
+# variables are read by the same branches the questionnaire writes, so an answers file and
+# the guided choices produce the same iArch session/theme plan; retired third-party app keys
+# are ignored with a notice and cannot select packages.
 plan_read() {
     local path=$1 body
     [ -f "$path" ] || return 1
@@ -723,7 +723,8 @@ def name(key, as_key=None):
 name("preset")
 print(f"PLAN_SESSION={shlex.quote(str(plan.get('session', 'classic')))}")
 print(f"PLAN_ENGINE={shlex.quote(str(plan.get('engine', 'classic')))}")
-deprecated = {"browser", "gaming", "players", "optional_all", "printer", "audio", "vlc_plugins"}
+deprecated = {"browser", "gaming", "players", "optional_all", "printer", "audio",
+              "vlc_plugins", "flatpak_optional", "easyeffects", "dolby", "ddcutil"}
 if deprecated.intersection(plan):
     print("Note: deprecated third-party software plan choices were ignored.", file=sys.stderr)
 values = plan.get("themes") or []
@@ -1076,7 +1077,7 @@ PACKAGES=(
     polkit-gnome gnome-keyring
     noto-fonts noto-fonts-cjk noto-fonts-extra noto-fonts-emoji ttf-dejavu
     grim slurp wl-clipboard brightnessctl
-    gtk4 libadwaita adwaita-icon-theme python-gobject python-pillow python-jinja
+    gtk4 libadwaita adwaita-icon-theme python-gobject python-pillow python-jinja ffmpeg
 )
 
 #: Icon and cursor themes, installed by their own step and through yay. Two
@@ -1440,7 +1441,7 @@ set_permissions() {
     fi
 }
 
-# Browser selection prompt
+# Optional restoration of this installer's own backup configs.
 copy_backup_configs() {
     echo -e "\n--- Optional: Copy Backup Configs ---"
     
@@ -1494,7 +1495,6 @@ copy_backup_configs() {
     fi
 }
 
-# Apply optional Dolby PipeWire profile
 setup_noctalia_greeter() {
     echo -e "\n--- Noctalia Greeter Setup ---"
 
@@ -2148,11 +2148,29 @@ skip_dynamic_themes() {
 
 install_legacy_session_payload() {
     sudo -u "$ACTUAL_USER" env HOME="$ACTUAL_USER_HOME" \\
-        bash "$SCRIPT_DIR/lib/installer-modes/legacy-v4.sh" --yes
+        bash "$SCRIPT_DIR/lib/installer-modes/legacy-v4.sh" --yes --approve-source
 }
 
 confirm_required_third_party_source() {
     THIRD_PARTY_APPROVED=0
+    LEGACY_SOURCE_APPROVED=0
+    if [ "$SESSION_MODE" = legacy ] || [ "$SESSION_MODE" = all ]; then
+        echo "The legacy v4 session downloads Noctalia v4.4.0 source from GitHub."
+        echo "A complete legacy setup also installs noctalia-qs through an existing AUR helper."
+        echo "This source is required for the selected session; --yes does not approve it."
+        if [ ! -t 0 ]; then
+            step_fail "Legacy source approval needs an interactive terminal; rerun and review the GitHub/AUR source"
+            return 1
+        fi
+        local legacy_answer
+        legacy_answer=$(read_answer "Allow the required legacy GitHub/AUR source? (y/N): " n)
+        case "$legacy_answer" in
+            y|Y|yes|YES) LEGACY_SOURCE_APPROVED=1; step_note "explicit legacy source approval recorded" ;;
+            *) step_fail "legacy third-party source declined; no package/configuration changes were started"; return 1 ;;
+        esac
+        if [ "$LEGACY_SOURCE_APPROVED" -ne 1 ]; then return 1; fi
+        if [ "$SESSION_MODE" = legacy ]; then return 0; fi
+    fi
     if command -v noctalia-greeter-session >/dev/null 2>&1 || pacman -Q noctalia-greeter-git >/dev/null 2>&1; then
         step_note "the required iArch greeter is already installed; no third-party source is needed"
         return 0
@@ -2192,12 +2210,12 @@ if [ "$UPDATE_MODE" -eq 1 ]; then echo "Update requested: applying this checkout
 # after it reads the plan those wrote, so it can report a complete plan rather than
 # discovering halfway through that it has nothing to install.
 fatal_step "Preflight"                   preflight_report
+fatal_step "Required third-party source" confirm_required_third_party_source
 if [ "$SESSION_MODE" = legacy ]; then
     fatal_step "Legacy v4 session" install_legacy_session_payload
     wizard_summary
     exit $?
 fi
-fatal_step "Required third-party source" confirm_required_third_party_source
 fatal_step "Core packages"               install_core_packages
 run_step   "Bluetooth"                   install_bluetooth_packages
 fatal_step "Configuration payload"       deploy_configs

@@ -59,6 +59,15 @@ class InstallerModes(unittest.TestCase):
             self.assertEqual(0, result.returncode, (args, result.stderr))
             self.assertIn("deprecated and ignored", result.stderr)
 
+    def test_retired_flags_are_one_line_notices_in_plain_yes_legacy_and_all_modes(self):
+        for mode in (("--plain",), ("--yes",), ("--session", "legacy"),
+                     ("--session", "all")):
+            result = self.run_cmd(*mode, "--browser", "firefox", "--help")
+            self.assertEqual(0, result.returncode, (mode, result.stderr))
+            notices = [line for line in result.stderr.splitlines()
+                       if "deprecated and ignored" in line]
+            self.assertEqual(1, len(notices), (mode, result.stderr))
+
     def test_old_entrypoints_are_two_line_migration_shims(self):
         for relative in ("fedora_install.sh","legacy/legacy-install.sh",
                          "legacy/install-v4-session.sh","uninstall.sh"):
@@ -86,5 +95,11 @@ class InstallerModes(unittest.TestCase):
                                       text=True,capture_output=True,timeout=20)
             self.assertEqual(0,generated.returncode,generated.stderr)
             self.assertEqual(repository.stdout,generated.stdout)
+            legacy_option=subprocess.run([str(target),"--browser","firefox","--help"],
+                                          text=True,capture_output=True,timeout=60)
+            self.assertEqual(0,legacy_option.returncode,legacy_option.stderr)
+            self.assertIn("deprecated and ignored",legacy_option.stderr)
+            self.assertEqual(1,len([line for line in legacy_option.stderr.splitlines()
+                                    if "deprecated and ignored" in line]))
 
 if __name__=="__main__": unittest.main()

@@ -1,0 +1,39 @@
+
+          +--------------------------------------------------------------------------------------------------+
+           iArch by Safari                                                              Step 4 of 5 - Summary
+           o o o * o
+          |--------------------------------------------------------------------|-----------------------------|
+             3 sessions, 12 themes                                             |What you get
+             Sessions      classic, dynamic, legacy                            |Sessions  3 available
+             Themes        12 selected (T expands)                             |Themes  12 available
+             Estimate      20-45 minutes                                       |Time  20-45 min
+             Disk space    40.0 GiB free                                       |Disk  see preflight
+             Bluetooth     unchanged                                           |
+             NVIDIA        unchanged                                           |
+                                                                               |
+             Will change: selected iArch sessions/themes and managed files     |
+             with backups                                                      |
+             Will not change: unrelated files, third-party apps/repos, or      |
+             packages                                                          |
+                                                                               |
+            > Review plan    continue to the final start screen                |
+              Cancel    nothing will be changed                                |
+                                                                               |
+                                                                               |
+                                                                               |
+                                                                               |
+                                                                               |
+                                                                               |
+                                                                               |
+                                                                               |
+                                                                               |
+                                                                               |
+                                                                               |
+                                                                               |
+                                                                               |
+                                                                               |
+                                                                               |
+          |--------------------------------------------------------------------|-----------------------------|
+           Enter review   T themes   q back                                    |
+                                                                               |
+          +--------------------------------------------------------------------------------------------------+

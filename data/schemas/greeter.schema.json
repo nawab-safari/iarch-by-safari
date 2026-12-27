@@ -1019,13 +1019,13 @@
           "additionalProperties": false,
           "required": [
             "install.sh",
-            "fedora_install.sh"
+            "lib/installer-modes/fedora.sh"
           ],
           "properties": {
             "install.sh": {
               "$ref": "#/definitions/citation"
             },
-            "fedora_install.sh": {
+            "lib/installer-modes/fedora.sh": {
               "$ref": "#/definitions/citation"
             }
           }

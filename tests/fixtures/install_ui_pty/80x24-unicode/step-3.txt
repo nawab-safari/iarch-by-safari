@@ -1,0 +1,23 @@
+
+  ┌──────────────────────────────────────────────────────────────────────────┐
+   iArch by Safari                          Step 3 of 5 - Sessions and themes
+   ○ ○ ● ○ ○
+  │──────────────────────────────────────────────────────────────────────────│
+
+     SESSIONS
+    ▸ [x] Classic - dependable Hyprland session
+      [x] Dynamic - fluid shell and live surfaces
+      [x] Legacy - compatibility session
+
+     THEMES - choose the mood
+      [x] Ember - warm copper and ember glow
+      [x] Gold Noir - dark surfaces with antique gold
+      [x] Violet Dusk - quiet twilight violet
+      [x] Forest Mist - cool green and soft fog
+      [x] Mauve Eclipse - muted mauve and charcoal
+      [x] Crimson Flow - deep red with flowing highlights
+   ... more below ...
+  │──────────────────────────────────────────────────────────────────────────│
+   space toggle   up/down move   Enter finish   q back
+
+  └──────────────────────────────────────────────────────────────────────────┘

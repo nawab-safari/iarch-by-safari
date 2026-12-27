@@ -132,7 +132,7 @@
     "installer_anchors": {
       "type": "array",
       "minItems": 1,
-      "description": "Lines both installers rewrite in the rendered file with sed. Each one is a constraint on the renderer, not a note: the render has to keep the anchor line present, alone and spelled exactly, or the installer warns and ships a session missing that piece. tests/test_startup_lua.py asserts every anchor survives a render.",
+      "description": "Rendered lines the installer rewrites with sed. Each is a renderer constraint: the anchor must remain present, alone, and spelled exactly. tests/test_startup_lua.py asserts every anchor survives rendering.",
       "items": {
         "type": "object",
         "required": ["file", "lines", "anchor", "replacement", "match", "whole_line", "why"],
