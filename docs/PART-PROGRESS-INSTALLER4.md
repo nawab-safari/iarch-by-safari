@@ -27,10 +27,10 @@ This tracker records verified evidence, not a blanket security certification. A 
 - [x] Retarget the fake-curses assertions pinned to the old layout; PTY snapshots remain the real-screen acceptance tests.
 
 ## Task 5 — validation and delivery
-- [ ] Full Python suite green. Latest full run: 3,744 tests, 149 skipped, **2 failures** in `test_iarch_doctor` (`test_no_shell_means_no_delay_either`, `test_probes_are_separated_so_the_stack_is_visible`); the UI-focused suite passed.
-- [ ] ShellCheck (not available in the local environment); Bash syntax, Installer 3 audit, builder test, and diff check have passed in the prior validation run.
+- [x] Full Python suite green: `python -m unittest discover -s tests` — 3,744 tests, 148 skipped, no failures (local venv with CI Python dependencies installed).
+- [x] ShellCheck at CI's warning threshold, Bash syntax, Installer 3 audit, single-file builder test, and `git diff --check` passed.
 - [x] Implementation and focused test changes committed and pushed; PR #20 was merged.
-- [ ] CI status after merge has not been confirmed from this branch.
+- [ ] CI status for the documentation PR is pending / must be confirmed on PR #21.
 - [ ] Real TTY, serial-console, tmux, Fedora DNF, and physical hardware remain **UNTESTED-LIVE**.
 
 ## Verified test evidence (2026-12-05)
@@ -38,10 +38,11 @@ This tracker records verified evidence, not a blanket security certification. A 
 | Result | Command / coverage | Status |
 |---|---|---|
 | PTY and renderer focused suite | `.venv/bin/python -m unittest tests.test_install_ui tests.test_install_ui_curses tests.test_install_ui_pty` — 51 tests; pyte 0.8.2 installed in local venv | **PASS: 51/51** |
-| Full Python discovery | `python -m unittest discover -s tests` — 3,744 tests, 149 skipped | **NOT GREEN: 2 unrelated `test_iarch_doctor` failures** listed above |
+| Full Python discovery | `python -m unittest discover -s tests` — 3,744 tests, 148 skipped | **PASS: no failures** |
 | Installer 3 static audit | `python tools/audit_installer3.py` | **PASS** |
 | Single-file builder | `tests.test_installer_modes.InstallerModes.test_single_file_builder_embeds_repo_and_matches_help_and_hash` | **PASS** |
-| ShellCheck | `shellcheck install.sh uninstall.sh scripts/*.sh` | **NOT RUN: executable unavailable** |
+| ShellCheck | CI-equivalent warning threshold on tracked shell scripts and legacy scripts | **PASS** |
+| Bash syntax and patch hygiene | `bash -n` on installer/scripts; `git diff --check` | **PASS** |
 | Live hardware / terminal matrix | Real TTY, serial, tmux, Fedora DNF and physical hardware | **UNTESTED-LIVE** |
 
 The UI tests passing means these exercised behaviors are tested; it is not a claim that the installer is secure, vulnerability-free, or certified. No security audit or live hardware validation was performed.
