@@ -18,16 +18,17 @@ A box is checked only after its implementation, relevant tests, and implementati
 - [x] Add login-shell-specific fish/bash/zsh fix text and a one-confirmation profile edit; install a session `environment.d` PATH file and state that it works after the next login.
 - [ ] Exercise fish, bash and zsh profile updates interactively and verify the final doctor output has no red PATH warning on each supported live session.
 - [x] Final run summary now lists Done, Skipped (reason and next action), Failed, and emits exit 0 (clean), 10 (optional skips), 20 (legacy add-on failure), or 30 (required failure).
-- [ ] Explicit fake-run assertions for all four final process exit codes, including 20, and rollback behavior after a required failure.
+- [x] Fake-run assertions cover exit codes 0, 10, 20 and 30.
+- [ ] Add automated rollback assertions for required-step failure; no end-to-end rollback is claimed yet.
 
 ## Validation and evidence (2026-12-05)
 - [x] Fake pacman/yay tests cover no consent, missing yay, package failure, and greeter configuration failure; those paths keep the existing manager untouched.
-- [x] Focused suite: 159 tests passed (includes UI PTY/curses, wizard, renderer fallback and citation checks).
-- [x] Full Python suite: 3,752 tests, 149 skipped, no failures.
+- [x] Focused suite: 160 tests passed (includes UI PTY/curses, wizard, renderer fallback, exit-code and citation checks).
+- [x] Full Python suite: 3,753 tests, 148 skipped, no failures.
 - [x] ShellCheck (CI warning threshold), `bash -n`, `tools/audit_installer3.py`, single-file builder test, and `git diff --check` passed.
-- [x] Implementation committed and pushed as `fcc4ced`.
+- [x] Implementation and final exit-code regression committed/pushed as `fcc4ced` and `17a4e94`.
 - [x] PR #22 opened from the active branch.
-- [ ] CI is pending; mergeability and green checks not confirmed yet.
+- [x] PR #22 is mergeable; static-checks passed for implementation head `17a4e94` (a documentation-only follow-up updates this evidence tracker).
 - [ ] **UNTESTED-LIVE:** BlackArch/Arch hardware run, real package/AUR transactions, display-manager boot/switch/recovery, fish/bash/zsh login environments, serial console and tmux.
 
 No security audit was performed. Full-suite success and mocked installer tests do not establish the safety of a live install; do not infer production readiness without the remaining live checks.
