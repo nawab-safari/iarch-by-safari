@@ -1,16 +1,33 @@
 # Installer 5 — live-run reliability
 
-Checklist boxes stay unchecked until the implementation, regression tests, and commit are all complete.
+A box is checked only after its implementation, relevant tests, and implementation commit are complete. **A checked box is not live-machine validation or a security certification.**
 
-## Work items
-- [ ] Classify every installer step required/optional; optional failures are skipped, continue install, preserve existing display manager, register Hyprland session where possible, show TTY start instructions; return 10 when completed with skips and reserve rollback/stop for required failures.
-- [ ] Ask and record AUR greeter consent before changes in wizard, plain, and answers plans; missing noninteractive consent skips the greeter clearly.
-- [ ] Make saved-theme rendering resilient: ensure Python dependencies first, capture stderr, show final 15 lines and actionable cause/command, write valid default `~/.config/iarch/theme.json` fallback; test missing modules and missing config.
-- [ ] Derive step total from the actual run-step list and test computed count.
-- [ ] Add per-login-shell PATH guidance/application with one confirmation; detect session environment file and avoid false red doctor warnings.
-- [ ] Final summary groups Done, Skipped (reason + exact command), Failed and uses exit codes 0/10/20/30.
-- [ ] Fake pacman/yay/python coverage for all requested paths; full suite and shell/static/build checks pass.
-- [ ] Commit/push to active branch, open PR, report PR, test counts, UNTESTED-LIVE in three lines.
+## Optional steps, greeter and consent
+- [x] Define `fatal_step` as required/stop (exit 30) and `run_step` as optional/continue (optional failure becomes a recorded skip); remove the greeter from required steps.
+- [x] Greeter denial, missing yay, AUR build failure, greetd configuration failure and service-enable failure skip without disabling the existing manager; attempt a system/per-user Hyprland session entry and print the TTY launch command.
+- [x] Ask before changes in the TUI and plain flow; show `noctalia-greeter-git` and AUR source; persist `allow_aur_greeter` in plans and accept it through answers. Noninteractive absence/decline skips.
+- [ ] End-to-end interactive `--plain` and `--answers` consent verification on a live Arch/BlackArch machine.
 
-## Validation state
-- No Installer 5 items are checked yet. Real BlackArch machine is not available here; all physical-machine behavior remains UNTESTED-LIVE until exercised.
+## Saved session theme and step count
+- [x] Keep Python/Pillow/Jinja dependencies in the required core package transaction before the render step.
+- [x] Capture renderer stderr; print last 15 lines, likely cause and retry command; write valid default `~/.config/iarch/theme.json` fallback and report a skip instead of aborting.
+- [x] Test missing Python-module and missing-config-directory failures with fake Python; verify fallback JSON parses and chooses `forest-night`.
+- [x] Compute `STEP_TOTAL` from numbered flow calls; make alternate theme branches share one counted call; replace the pinned number test with a computed-count assertion.
+
+## PATH behavior and final reporting
+- [x] Add login-shell-specific fish/bash/zsh fix text and a one-confirmation profile edit; install a session `environment.d` PATH file and state that it works after the next login.
+- [ ] Exercise fish, bash and zsh profile updates interactively and verify the final doctor output has no red PATH warning on each supported live session.
+- [x] Final run summary now lists Done, Skipped (reason and next action), Failed, and emits exit 0 (clean), 10 (optional skips), 20 (legacy add-on failure), or 30 (required failure).
+- [ ] Explicit fake-run assertions for all four final process exit codes, including 20, and rollback behavior after a required failure.
+
+## Validation and evidence (2026-12-05)
+- [x] Fake pacman/yay tests cover no consent, missing yay, package failure, and greeter configuration failure; those paths keep the existing manager untouched.
+- [x] Focused suite: 159 tests passed (includes UI PTY/curses, wizard, renderer fallback and citation checks).
+- [x] Full Python suite: 3,752 tests, 149 skipped, no failures.
+- [x] ShellCheck (CI warning threshold), `bash -n`, `tools/audit_installer3.py`, single-file builder test, and `git diff --check` passed.
+- [x] Implementation committed and pushed as `fcc4ced`.
+- [x] PR #22 opened from the active branch.
+- [ ] CI is pending; mergeability and green checks not confirmed yet.
+- [ ] **UNTESTED-LIVE:** BlackArch/Arch hardware run, real package/AUR transactions, display-manager boot/switch/recovery, fish/bash/zsh login environments, serial console and tmux.
+
+No security audit was performed. Full-suite success and mocked installer tests do not establish the safety of a live install; do not infer production readiness without the remaining live checks.
