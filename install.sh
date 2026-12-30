@@ -2065,6 +2065,13 @@ run_step() {
 # machine that is not Arch, or one whose package database is locked by a
 # transaction still running, every step after it fails and the summary lists
 # twenty-four failures instead of one cause.
+legacy_addon_failure_summary() {
+    printf '\nFailed: Legacy v4 session — requested add-on failed; other session components remain usable.\n' >&2
+    printf 'Next: review the legacy install log, then run ./install.sh --resume.\n' >&2
+    printf 'Exit code: 20 (requested legacy add-on failed; core session remains installed)\n' >&2
+    return 20
+}
+
 fatal_step() {
     local title=$1
     shift
@@ -2352,9 +2359,7 @@ if [ "$THEME_SELECTION" = none ]; then THEME_STEP=skip_dynamic_themes; else THEM
 run_step "Dynamic theme packs" "$THEME_STEP"
 run_step   "Optional login manager"      install_greeter
 if [ "$SESSION_MODE" = all ] && ! install_legacy_session_payload; then
-    printf '\nFailed: Legacy v4 session — requested add-on failed; other session components remain usable.\n' >&2
-    printf 'Next: review the legacy install log, then run ./install.sh --resume.\n' >&2
-    printf 'Exit code: 20 (requested legacy add-on failed; core session remains installed)\n' >&2
+    legacy_addon_failure_summary
     exit 20
 fi
 

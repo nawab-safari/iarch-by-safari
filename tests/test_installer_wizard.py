@@ -852,6 +852,15 @@ wizard_summary
         self.assertNotIn("SYSTEMCTL_CHANGED", out)
 
 
+class FinalExitCodes(unittest.TestCase):
+    def test_legacy_addon_failure_uses_code_twenty_and_keeps_main_session(self):
+        status, out, _ = run_harness("legacy_addon_failure_summary", extra=function("legacy_addon_failure_summary"))
+        self.assertEqual(20, status, out)
+        self.assertIn("Failed: Legacy v4 session", out)
+        self.assertIn("other session components remain usable", out)
+        self.assertIn("Exit code: 20", out)
+
+
 class PerShellPathGuidance(unittest.TestCase):
     def test_shell_specific_fixes_and_next_login_notice_are_present(self):
         body = function("install_session_path")
