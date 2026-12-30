@@ -730,7 +730,7 @@ if deprecated.intersection(plan):
 values = plan.get("themes") or []
 if isinstance(values, str): values = values.split()
 print(f"PLAN_THEMES_SELECTED=({' '.join(shlex.quote(str(v)) for v in values)})")
-for key in ("bluetooth", "nvidia", "allow_derivative"):
+for key in ("bluetooth", "nvidia", "allow_derivative", "allow_aur_greeter"):
     print(f"PLAN_{key.upper()}={1 if plan.get(key) else 0}")
 name("theme")
 print(f"PLAN_PROVENANCE={shlex.quote(str(plan.get('made_by', 'plan')))}")
@@ -869,6 +869,7 @@ choose_how_to_answer() {
     fi
     if [ "$PLAIN_UI" -eq 1 ]; then
         step_note "asking the questions, as --plain asks"
+        plan_write_for_run
         ask_the_questions
         return 0
     fi
@@ -1153,15 +1154,18 @@ fi
 # measuring a string of box-drawing characters. The lines it pads are ASCII for
 # the same reason.
 #
-# STEP_TOTAL is a literal, and tests/test_installer_wizard.py counts the
-# step_begin calls in this file and refuses to let the two disagree.
-STEP_TOTAL=17
+# Count numbered calls in the actual flow at startup; keep mutually exclusive theme
+# variants on one call so the denominator is the real number of announced steps.
+STEP_TOTAL=$(awk '/^(run_step|fatal_step)[[:space:]]/ { n++ } END { print n }' "$REPO_DIR/install.sh")
 STEP_NUMBER=0
 STEP_TITLE=''
 STEP_VERDICT='ok'
 STEP_REASON=''
 STEP_OK_COUNT=0
+STEP_DONE_STEPS=()
 STEP_SKIP_COUNT=0
+STEP_SKIPPED_STEPS=()
+STEP_SKIPPED_REASONS=()
 STEP_FAILED_STEPS=()
 
 step_begin() {
@@ -1216,10 +1220,13 @@ finish_step() {
     case "$STEP_VERDICT" in
         ok)
             STEP_OK_COUNT=$((STEP_OK_COUNT + 1))
+            STEP_DONE_STEPS+=("$STEP_TITLE")
             printf '%s   %s%s done\n' "$GREEN" "${MARK_OK:-✓}" "$ALL_OFF" >&2
             ;;
         skip)
             STEP_SKIP_COUNT=$((STEP_SKIP_COUNT + 1))
+            STEP_SKIPPED_STEPS+=("$STEP_TITLE")
+            STEP_SKIPPED_REASONS+=("$STEP_REASON")
             printf '%s   %s%s skipped: %s\n' "$YELLOW" "${MARK_SKIP:-–}" "$ALL_OFF" "$STEP_REASON" >&2
             ;;
         *)
@@ -1286,9 +1293,20 @@ wizard_summary() {
         "$GREEN" "${MARK_OK:-✓}" "$ALL_OFF" "$STEP_OK_COUNT" \
         "$YELLOW" "${MARK_SKIP:-–}" "$ALL_OFF" "$STEP_SKIP_COUNT" \
         "$RED" "${MARK_FAIL:-✗}" "$ALL_OFF" "${#STEP_FAILED_STEPS[@]}" >&2
+    local index name
+    if ((${#STEP_DONE_STEPS[@]})); then
+        printf '\n  Done:\n' >&2
+        for name in "${STEP_DONE_STEPS[@]}"; do printf '    - %s\n' "$name" >&2; done
+    fi
+    if ((${#STEP_SKIPPED_STEPS[@]})); then
+        printf '\n  Skipped (optional; reason and next action):\n' >&2
+        for index in "${!STEP_SKIPPED_STEPS[@]}"; do
+            printf '    - %s: %s\n' "${STEP_SKIPPED_STEPS[$index]}" "${STEP_SKIPPED_REASONS[$index]}" >&2
+            printf '      next: follow the exact recovery command above (or rerun ./install.sh --resume)\n' >&2
+        done
+    fi
     if ((${#STEP_FAILED_STEPS[@]})); then
-        local name
-        printf '\n  %sThese steps did not finish:%s\n' "$RED" "$ALL_OFF" >&2
+        printf '\n  %sFailed:%s\n' "$RED" "$ALL_OFF" >&2
         # Each failure gets four lines and no more: what failed, why (the step's own
         # reason, verbatim, because it was written by the thing that knows), what is
         # still safe, and the command that retries it. A list of names is not a summary.
@@ -1307,8 +1325,14 @@ wizard_summary() {
         # the only place a stopped run can print it: the manifest path at the end
         # of the main flow is never reached when a fatal step exits first.
         failed_run_report
-        return 1
+        printf '\n  Exit code: 30 (required step failed)\n' >&2
+        return 30
     fi
+    if [ "$STEP_SKIP_COUNT" -gt 0 ]; then
+        printf '\n  Exit code: 10 (finished with optional skips)\n' >&2
+        return 10
+    fi
+    printf '\n  Exit code: 0 (all required work completed)\n' >&2
     return 0
 }
 
@@ -1712,36 +1736,38 @@ install_core_packages() {
 }
 
 render_session_theme() {
-    local renderer="$REPO_DIR/tools/render_theme.py"
+    # Required interpreter/runtime packages (python, python-pillow and python-jinja)
+    # are part of the preceding required Core packages transaction.
+    local renderer="$REPO_DIR/tools/render_theme.py" log="$ACTUAL_USER_HOME/.local/state/iarch/theme-render.stderr" status
     if [ ! -f "$renderer" ]; then
         step_fail "tools/render_theme.py is missing from this checkout"
         return 1
     fi
-    if ! sudo -u "$ACTUAL_USER" env \
-            HOME="$ACTUAL_USER_HOME" \
+    sudo -u "$ACTUAL_USER" mkdir -p "$(dirname "$log")" || return 1
+    if sudo -u "$ACTUAL_USER" env HOME="$ACTUAL_USER_HOME" \
             XDG_CONFIG_HOME="$ACTUAL_USER_HOME/.config" \
             IARCH_CONFIG_DIR="$ACTUAL_USER_HOME/.config/iarch" \
-            python3 "$renderer"; then
-        step_fail "the saved session theme could not be rendered"
-        return 1
-    fi
-    # The renderer may create these paths on the first install. Record only
-    # paths that now exist; record_installed_file de-duplicates the manifest.
-    local relative path
-    for relative in \
-        ".config/hypr/generated/theme.lua" \
-        ".config/noctalia/palettes/iarch-active.json" \
-        ".config/kitty/theme.conf" \
-        ".config/iarch/sounds/active-notify.ogg" \
-        ".config/iarch/sounds/active-urgent.ogg" \
-        ".local/share/sounds/iarch-session/index.theme" \
-        ".local/share/sounds/iarch-session/stereo/message-new-instant.ogg"; do
-        path="$ACTUAL_USER_HOME/$relative"
-        if [ -e "$path" ] || [ -L "$path" ]; then
-            record_installed_file "$path" || return 1
+            python3 "$renderer" 2>"$log"; then
+        step_note "rendered saved session theme"
+    else
+        status=$?
+        echo "Theme renderer failed (exit $status); last 15 stderr lines:" >&2
+        tail -n 15 "$log" >&2 || true
+        echo "Likely cause: missing Python runtime modules or an incomplete theme config." >&2
+        echo "Next command: ./install.sh --resume (the required Python packages are installed by the core package step)" >&2
+        sudo -u "$ACTUAL_USER" mkdir -p "$ACTUAL_USER_HOME/.config/iarch" || return 1
+        if ! printf '{\n  \"id\": \"forest-night\"\n}\n' | sudo -u "$ACTUAL_USER" tee "$ACTUAL_USER_HOME/.config/iarch/theme.json" >/dev/null; then
+            step_fail "renderer failed and default ~/.config/iarch/theme.json fallback could not be written"
+            return 1
         fi
+        record_installed_file "$ACTUAL_USER_HOME/.config/iarch/theme.json" || true
+        step_skip "renderer failed; wrote valid default forest-night theme choice. Diagnose and retry with: ./install.sh --resume"
+    fi
+    local relative path
+    for relative in ".config/hypr/generated/theme.lua" ".config/noctalia/palettes/iarch-active.json" ".config/kitty/theme.conf" ".config/iarch/sounds/active-notify.ogg" ".config/iarch/sounds/active-urgent.ogg" ".local/share/sounds/iarch-session/index.theme" ".local/share/sounds/iarch-session/stereo/message-new-instant.ogg"; do
+        path="$ACTUAL_USER_HOME/$relative"
+        if [ -e "$path" ] || [ -L "$path" ]; then record_installed_file "$path" || return 1; fi
     done
-    step_note "rendered the saved theme without changing ~/.config/iarch/theme.json"
 }
 
 install_repo_commands() {
@@ -1789,6 +1815,32 @@ install_session_path() {
     fi
     record_installed_file "$target"
     step_note "$target adds ~/.local/bin to the session PATH"
+    if [[ ":${PATH:-}:" != *":$ACTUAL_USER_HOME/.local/bin:"* ]]; then
+        local shell profile fix answer
+        shell=$(getent passwd "$ACTUAL_USER" | awk -F: '{print $7}')
+        case "${shell##*/}" in
+            fish) profile="$ACTUAL_USER_HOME/.config/fish/config.fish"; fix='fish_add_path ~/.local/bin' ;;
+            zsh) profile="$ACTUAL_USER_HOME/.zshrc"; fix='export PATH="$HOME/.local/bin:$PATH"' ;;
+            *) profile="$ACTUAL_USER_HOME/.bashrc"; fix='export PATH="$HOME/.local/bin:$PATH"' ;;
+        esac
+        echo "Add ~/.local/bin to PATH for ${shell##*/}: $fix" >&2
+        if [ -t 0 ]; then
+            answer=$(read_answer "Apply this one-line PATH fix to $profile? (y/N): " n)
+            case "$answer" in
+                y|Y|yes|YES)
+                    sudo -u "$ACTUAL_USER" mkdir -p "$(dirname "$profile")" || return 1
+                    if ! grep -Fq '# Managed by iArch install.sh' "$profile" 2>/dev/null; then
+                        printf '\n# Managed by iArch install.sh\n%s\n' "$fix" | sudo -u "$ACTUAL_USER" tee -a "$profile" >/dev/null || return 1
+                        record_installed_file "$profile" || true
+                    fi
+                    step_note "PATH profile fix applied; it works after your next login"
+                    ;;
+                *) step_note "PATH profile fix not applied; the session environment file works after your next login" ;;
+            esac
+        else
+            step_note "the session environment file makes ~/.local/bin available after your next login"
+        fi
+    fi
 }
 
 install_menu_entry() {
@@ -1921,31 +1973,70 @@ record_display_manager_state() {
     return 0
 }
 
+add_hyprland_session_entry() {
+    local dir="$ACTUAL_USER_HOME/.local/share/wayland-sessions" file system_file
+    file="$dir/iarch-hyprland.desktop"
+    system_file="/usr/share/wayland-sessions/iarch-hyprland.desktop"
+    if ! sudo test -e "$system_file"; then
+        if sudo mkdir -p /usr/share/wayland-sessions && \
+                printf '[Desktop Entry]\nName=iArch Hyprland\nComment=Start the iArch Hyprland session\nExec=Hyprland\nTryExec=Hyprland\nType=Application\nDesktopNames=Hyprland\n' | sudo tee "$system_file" >/dev/null; then
+            sudo chmod 0644 "$system_file" || return 1
+            record_installed_file "$system_file" || true
+            step_note "added a system-wide Hyprland session entry at $system_file"
+            return 0
+        fi
+    fi
+    # Fall back to the per-user session location if a system-wide entry cannot be added.
+    sudo -u "$ACTUAL_USER" mkdir -p "$dir" || return 1
+    printf '[Desktop Entry]\nName=iArch Hyprland\nComment=Start the iArch Hyprland session\nExec=Hyprland\nTryExec=Hyprland\nType=Application\nDesktopNames=Hyprland\n' | sudo -u "$ACTUAL_USER" tee "$file" >/dev/null || return 1
+    record_installed_file "$file" || true
+    step_note "added a per-user iArch Hyprland session entry at $file"
+}
+
 install_greeter() {
     # The AUR is only used for this required greeter package, after the explicit
     # consent step ran before any package/config mutation.
     if [ "${THIRD_PARTY_APPROVED:-0}" -ne 1 ]; then
-        step_fail "the required greeter needs the AUR; consent was not recorded"
-        return 1
+        add_hyprland_session_entry || step_note "could not register a per-user Wayland session entry"
+        step_skip "AUR consent was not granted; optional login screen skipped and existing display manager left untouched. Finish by rerunning ./install.sh --plain after approving; start now from TTY with: Hyprland"
+        return 0
     fi
     if ! command -v yay >/dev/null 2>&1; then
-        step_fail "yay is not installed and the greeter only exists in the AUR"
-        return 1
+        add_hyprland_session_entry || true
+        step_skip "yay is missing; install an approved AUR helper, then finish with ./install.sh --plain. Existing display manager left untouched. Start Hyprland from a TTY with: Hyprland"
+        return 0
     fi
     if ! packages_aur_install "login manager (AUR)" "$ACTUAL_USER" noctalia-greeter-git; then
-        step_fail "noctalia-greeter-git did not build"
-        return 1
+        add_hyprland_session_entry || true
+        step_skip "noctalia-greeter-git AUR build/install failed; review yay's error and retry with ./install.sh --plain. Existing display manager left untouched. Start Hyprland from a TTY with: Hyprland"
+        return 0
     fi
     if ! setup_noctalia_greeter; then
-        step_fail "greetd could not be configured for the greeter"
-        return 1
+        add_hyprland_session_entry || true
+        step_skip "greetd could not be configured; existing display manager left untouched. Start Hyprland from a TTY with: Hyprland"
+        return 0
     fi
-    record_display_manager_state || true
-    step_note "disabling sddm, enabling greetd"
-    systemctl disable sddm >/dev/null 2>&1 || step_note "sddm was not enabled"
+    if ! record_display_manager_state; then
+        add_hyprland_session_entry || true
+        step_skip "could not record current display-manager state; no service switch attempted. Start Hyprland from a TTY with: Hyprland"
+        return 0
+    fi
+    step_note "enabling greetd before changing the current display-manager default"
     if ! systemctl enable greetd; then
-        step_fail "greetd could not be enabled"
-        return 1
+        step_note "greetd could not be enabled; existing display manager left untouched"
+        add_hyprland_session_entry || true
+        step_skip "systemctl could not enable greetd. Start Hyprland from a TTY with: Hyprland"
+        return 0
+    fi
+    if systemctl is-enabled sddm >/dev/null 2>&1; then
+        if ! systemctl disable sddm >/dev/null 2>&1; then
+            systemctl disable greetd >/dev/null 2>&1 || true
+            add_hyprland_session_entry || true
+            step_skip "could not disable sddm; greetd enable was rolled back and the existing manager remains. Start Hyprland from a TTY with: Hyprland"
+            return 0
+        fi
+    else
+        step_note "sddm was not enabled; no old manager needed disabling"
     fi
 }
 
@@ -1953,17 +2044,21 @@ install_greeter() {
 # the command asked for. A command that only exits non-zero gets a generic
 # failure, so a step can never finish without saying how it went.
 run_step() {
+    # run_step is explicitly the OPTIONAL policy: a cosmetic/integration task may
+    # fail without taking down the required Hyprland session. Required work uses
+    # fatal_step and exits 30. Convert bare optional failures into reported skips.
     local title=$1
     shift
     step_begin "$title"
-    if ! "$@" && [ "$STEP_VERDICT" = 'ok' ]; then
-        step_fail "$title returned a failure"
+    if ! "$@"; then
+        if [ "$STEP_VERDICT" = 'ok' ]; then STEP_REASON="$title returned a failure"; fi
+        STEP_VERDICT='skip'
     fi
     finish_step
 }
 
 # fatal_step is run_step for a step whose failure stops the install. Without the
-# repository, the core packages, the configuration payload or the login manager
+# repository, the core packages, the configuration payload
 # there is no session to log into, and continuing would leave a half-installed
 # machine that is harder to diagnose than a stopped one. The report that runs
 # before all of them is fatal for the same reason from the other end: on a
@@ -1982,9 +2077,7 @@ fatal_step() {
         echo ""
         echo "ERROR: $STEP_TITLE failed; stopping the installation." >&2
         wizard_summary
-        # Keep the standard shell failure code for compatibility with callers;
-        # machine-readable report status is provided by --doctor/--preflight-only.
-        exit 1
+        exit 30
     fi
     finish_step
 }
@@ -2172,22 +2265,47 @@ confirm_required_third_party_source() {
         if [ "$SESSION_MODE" = legacy ]; then return 0; fi
     fi
     if command -v noctalia-greeter-session >/dev/null 2>&1 || pacman -Q noctalia-greeter-git >/dev/null 2>&1; then
-        step_note "the required iArch greeter is already installed; no third-party source is needed"
+        step_note "the iArch greeter is already installed; no third-party source is needed"
+        THIRD_PARTY_APPROVED=1
         return 0
     fi
-    echo "The iArch login greeter is not available from the configured core package source."
-    echo "To finish the iArch session, this installer needs noctalia-greeter-git from the Arch User Repository (AUR)."
-    echo "That requires building yay and its build dependencies; no repository will be enabled automatically."
+    echo "The login screen needs one package from the AUR."
+    echo "Package: noctalia-greeter-git"
+    echo "Source: Arch User Repository (AUR)"
+    if plan_answers; then
+        THIRD_PARTY_APPROVED=${PLAN_ALLOW_AUR_GREETER:-0}
+        if [ "$THIRD_PARTY_APPROVED" -eq 1 ]; then
+            step_note "AUR consent was read from the saved install plan"
+        else
+            step_note "AUR consent absent or declined; optional login screen will be skipped"
+        fi
+        return 0
+    fi
     if [ ! -t 0 ]; then
-        step_fail "AUR confirmation requires an interactive terminal; rerun without --yes after reviewing this source"
-        return 1
+        step_note "non-interactive run has no allow_aur_greeter answer; optional login screen will be skipped"
+        return 0
     fi
     local answer
-    answer=$(read_answer "Allow this required third-party source? (y/N): " n)
+    answer=$(read_answer "The login screen needs one package from the AUR. Allow it? Yes / No (skip the login screen): " n)
     case "$answer" in
-        y|Y|yes|YES) THIRD_PARTY_APPROVED=1; step_note "explicit AUR consent recorded for the required greeter" ;;
-        *) step_fail "AUR source declined; no package/configuration changes were started"; return 1 ;;
+        y|Y|yes|YES) THIRD_PARTY_APPROVED=1; step_note "explicit AUR consent recorded in this run" ;;
+        *) THIRD_PARTY_APPROVED=0; step_note "AUR package declined; optional login screen will be skipped" ;;
     esac
+    local planfile
+    planfile="${PLAN_FILE:-$(plan_path)}"
+    if [ -f "$planfile" ]; then
+        python3 - "$planfile" "$THIRD_PARTY_APPROVED" <<'PYPLAN'
+import json, os, sys, tempfile
+path, allowed = sys.argv[1], sys.argv[2] == "1"
+with open(path, encoding="utf-8") as f: data = json.load(f)
+data["allow_aur_greeter"] = allowed
+fd, temp = tempfile.mkstemp(dir=os.path.dirname(path) or ".", prefix=".plan-")
+with os.fdopen(fd, "w", encoding="utf-8") as f: json.dump(data, f, indent=2); f.write("\n")
+os.replace(temp, path)
+PYPLAN
+        chown "$ACTUAL_USER:$ACTUAL_USER" "$planfile" 2>/dev/null || true
+    fi
+    return 0
 }
 
 # --- Main Installation Flow ---
@@ -2230,20 +2348,19 @@ run_step   "Session commands on PATH"    install_repo_commands
 run_step   "Session PATH"                install_session_path
 run_step   "Menu entry"                  install_menu_entry
 run_step   "Wallpapers"                  deploy_wallpapers
-if [ "$THEME_SELECTION" = none ]; then
-    run_step "Dynamic theme packs" skip_dynamic_themes
-else
-    run_step   "Dynamic theme packs"         deploy_dynamic_themes
-fi
-fatal_step "Login manager"               install_greeter
+if [ "$THEME_SELECTION" = none ]; then THEME_STEP=skip_dynamic_themes; else THEME_STEP=deploy_dynamic_themes; fi
+run_step "Dynamic theme packs" "$THEME_STEP"
+run_step   "Optional login manager"      install_greeter
 if [ "$SESSION_MODE" = all ] && ! install_legacy_session_payload; then
-    echo "Legacy v4 session failed; review its install log. Re-run ./install.sh --resume after fixing the reported cause." >&2
+    printf '\nFailed: Legacy v4 session — requested add-on failed; other session components remain usable.\n' >&2
+    printf 'Next: review the legacy install log, then run ./install.sh --resume.\n' >&2
+    printf 'Exit code: 20 (requested legacy add-on failed; core session remains installed)\n' >&2
     exit 20
 fi
 
 echo ""
 echo "--------------------------------------------------------"
-printf '%sAll %d steps have run.%s\n' "$BOLD" "$STEP_NUMBER" "$ALL_OFF"
+printf '%sRun finished: %d of %d numbered steps executed.%s\n' "$BOLD" "$STEP_NUMBER" "$STEP_TOTAL" "$ALL_OFF"
 printf 'Check this machine at any time, as yourself, with:\n'
 printf '  %s/scripts/iarch-check.sh%s\n' "$REPO_DIR" "$ALL_OFF"
 echo "The manifest of files this installer created is at:"

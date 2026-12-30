@@ -121,7 +121,7 @@
     {
       "name": "QT_QPA_PLATFORMTHEME",
       "value": "qt6ct",
-      "why": "Qt 6 reads its platform theme from here, and qt6ct is what points it at the Kvantum theme this repository renders (.config/Kvantum/). Installed by install.sh:1075."
+      "why": "Qt 6 reads its platform theme from here, and qt6ct is what points it at the Kvantum theme this repository renders (.config/Kvantum/). Installed by install.sh:1076."
     },
     {
       "name": "QT_AUTO_SCREEN_SCALE_FACTOR",
@@ -147,7 +147,7 @@
     {
       "command": "gnome-keyring-daemon --start --components=secrets",
       "why": "The Secret Service provider browsers and password managers ask for. Only the secrets component: the ssh and pkcs11 components are not used by this session, and starting them would hold an agent nobody asked for.",
-      "installer": "install.sh:1077"
+      "installer": "install.sh:1078"
     },
     {
       "command": "systemctl --user start --ignore-dependencies xdg-desktop-portal-hyprland.service xdg-desktop-portal.service",
@@ -172,7 +172,7 @@
       "enabled_by_default": false,
       "why": "NVIDIA needs these four vendor variables to get hardware cursors and VA-API decoding right, and they are wrong on every other GPU: WLR_NO_HARDWARE_CURSORS in particular costs a software cursor path. So they stay behind a flag rather than in the environment of every install.",
       "installer_flips_the_flag": [
-        "install.sh:1425"
+        "install.sh:1449"
       ],
       "env": [
         {
@@ -206,7 +206,7 @@
   "installer_anchors": [
     {
       "file": "install.sh",
-      "lines": "1425",
+      "lines": "1449",
       "anchor": "local enable_nvidia_optional = false",
       "replacement": "local enable_nvidia_optional = true",
       "match": "a whole line, anchored with ^ and $ in the sed expression",

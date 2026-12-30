@@ -38,7 +38,7 @@ local exec_once = {
 }
 
 -- Optional nvidia environment, off unless an installer was asked for it:
--- install.sh:1425 flip the next line, and nothing else may.
+-- install.sh:1449 flip the next line, and nothing else may.
 local enable_nvidia_optional = false
 
 if enable_nvidia_optional then

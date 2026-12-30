@@ -21,6 +21,14 @@ class AnswerPlans(unittest.TestCase):
         self.assertFalse(plan["bluetooth"])
         self.assertFalse(ui.DEPRECATED_PLAN_KEYS.intersection(plan))
 
+    def test_aur_greeter_consent_answer_is_written_to_plan(self):
+        plan = ui.plan_from_answers({"allow_aur_greeter": True})
+        self.assertTrue(plan["allow_aur_greeter"])
+        denied = ui.plan_from_answers({"allow_aur_greeter": False})
+        self.assertFalse(denied["allow_aur_greeter"])
+        self.assertTrue(ui.plan_from_answers({"allow_aur_greeter": "yes"})["allow_aur_greeter"])
+        self.assertFalse(ui.plan_from_answers({"allow_aur_greeter": "no"})["allow_aur_greeter"])
+
     def test_sessions_and_themes_validate_as_lists(self):
         plan=ui.plan_from_answers({"preset":"custom","sessions":["classic","dynamic"],
                                   "themes":["ember","mono-ice"]})

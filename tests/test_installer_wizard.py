@@ -226,13 +226,12 @@ install_dynamic_shell
             self.assertEqual('user file', (target / 'shell.qml').read_text())
             self.assertNotIn('recorded', result.stdout)
 
-    def test_the_total_written_down_is_the_number_of_steps(self):
-        total = re.search(r"^STEP_TOTAL=(\d+)$", TEXT, re.MULTILINE)
-        self.assertIsNotNone(total, "STEP_TOTAL is not a literal assignment any more")
-        self.assertEqual(
-            int(total.group(1)), len(self.calls),
-            "STEP_TOTAL and the step calls disagree, so the banner promises a count "
-            "the run does not reach: " + ", ".join(self.titles()))
+    def test_the_total_is_computed_from_the_numbered_flow(self):
+        self.assertRegex(TEXT, r'STEP_TOTAL=\$\(awk .*run_step.*fatal_step')
+        # The mutually exclusive theme-pack alternatives must share one numbered call.
+        self.assertEqual(1, sum(title == "Dynamic theme packs" for title in self.titles()))
+        self.assertGreaterEqual(len(self.calls), 17)
+        self.assertEqual(len(self.calls), len(self.titles()))
 
     def test_every_step_title_is_unique(self):
         titles = self.titles()
@@ -272,7 +271,7 @@ install_dynamic_shell
         fatal = [match.group("title") for match in STEP_CALLS.finditer(TEXT)
                  if match.group("kind") == "fatal_step"]
         self.assertEqual(fatal, ["Preflight", "Required third-party source", "Core packages",
-                                 "Configuration payload", "Login manager"],
+                                 "Configuration payload"],
                          "a step became fatal, or stopped being fatal, without this "
                          "test being told. The five after the report are the ones "
                          "without which there is no session to log into; the report is "
@@ -320,7 +319,7 @@ step_begin "Skipped step"; step_skip "nothing selected"; finish_step
 step_begin "Broken step"; step_fail "the repository is missing"; finish_step
 wizard_summary
 """)
-        total = re.search(r"^STEP_TOTAL=(\d+)$", TEXT, re.MULTILINE).group(1)
+        total = str(len(list(STEP_CALLS.finditer(TEXT))))
         self.assertIn(f"[ 1/{total}] Done step", out,
                       "the banner's count is a literal in the installer, so a test that "
                       "pinned the number here would fail on every step added and teach "
@@ -331,14 +330,14 @@ wizard_summary
         self.assertIn(f"[ 3/{total}] Broken step", out)
         self.assertIn("failed: the repository is missing", out)
         self.assertIn("\u2713 1 done   \u2013 1 skipped   \u2717 1 failed", out)
-        summary = out.split("These steps did not finish:")[1]
+        summary = out.split("Failed:")[1]
         self.assertIn("Broken step", summary)
         # The reason a person has to act on, the promise about what is safe, and the
         # command that retries it: a name and a red cross is not a summary.
         self.assertIn("why: the repository is missing", summary)
         self.assertIn("safe:", summary)
         self.assertIn("next: ./install.sh again", summary)
-        self.assertEqual(status, 1, "a run with a failed step must not report success")
+        self.assertEqual(status, 30, "a run with a required failed step must use status 30")
 
     def test_a_clean_run_exits_zero(self):
         status, out, _ = run_harness("""
@@ -356,9 +355,9 @@ run_step "Failing" failing
 run_step "Skipping" skipping
 wizard_summary
 """, extra=RUNNERS)
-        self.assertIn("failed: Failing returned a failure", out)
+        self.assertIn("skipped: Failing returned a failure", out)
         self.assertIn("skipped: not selected", out)
-        self.assertEqual(status, 1)
+        self.assertEqual(status, 10)
 
     def test_the_banner_is_a_rectangle(self):
         _, out, _ = run_harness("wizard_banner\n")
@@ -449,8 +448,8 @@ class ThePaperworkAfterAFailure(unittest.TestCase):
                 'fatal_step "Broken step" myfail\n'
                 "printf 'unreachable\\n'\n")
         status, out, rebooted = run_harness(body, extra=RUNNERS)
-        self.assertEqual(1, status, "a fatal step must fail the run")
-        self.assertIn("These steps did not finish:", out)
+        self.assertEqual(30, status, "a required fatal step must use exit code 30")
+        self.assertIn("Failed:", out)
         self.assertIn("/tmp/safari/.local/state/iarch/install-manifest.txt", out,
                       "the run stopped without saying what it touched")
         self.assertIn("none recorded", out,
@@ -679,7 +678,7 @@ class TheQuestionsAndTheReport(unittest.TestCase):
     def test_a_blocker_fails_the_step(self):
         """A blocker means the machine cannot run what follows, and the step stops here."""
         status, out, _ = self.run_preflight_step(self.BLOCKED_REPORT, fatal=True)
-        self.assertEqual(1, status,
+        self.assertEqual(30, status,
                          "a fatal step that returns instead of exiting lets the install "
                          "walk on to the package transactions minutes later")
         # A fatal step exits rather than returning, so there is no verdict line to read:
@@ -806,6 +805,101 @@ class TheShellIsStillValid(unittest.TestCase):
              str(ROOT / "lib" / "packages.sh"), str(ROOT / "tests" / "test_packages.sh")],
             capture_output=True, text=True)
         self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+
+
+class OptionalGreeterPolicy(unittest.TestCase):
+    def run_greeter(self, approved, yay_present=True, package_ok=False, setup_ok=True):
+        temp = Path(tempfile.mkdtemp(prefix="iarch-greeter-policy-"))
+        fake = temp / "bin"; fake.mkdir()
+        pacman = fake / "pacman"; pacman.write_text("#!/bin/sh\nexit 1\n"); pacman.chmod(0o755)
+        if yay_present:
+            yay = fake / "yay"; yay.write_text("#!/bin/sh\nexit 0\n"); yay.chmod(0o755)
+        body = f'''\nACTUAL_USER=safari; ACTUAL_USER_HOME={str(temp)!r}; THIRD_PARTY_APPROVED={int(approved)}
+PATH={str(fake)!r}:$PATH
+packages_aur_install() {{ return {0 if package_ok else 1}; }}
+setup_noctalia_greeter() {{ return {0 if setup_ok else 1}; }}
+add_hyprland_session_entry() {{ echo SESSION_ENTRY_ADDED; }}
+record_display_manager_state() {{ :; }}
+systemctl() {{ echo SYSTEMCTL_CHANGED; return 0; }}
+run_step optional-policy install_greeter
+wizard_summary
+'''
+        return run_harness(body, extra=RUNNERS + function("install_greeter"))
+
+    def test_no_consent_skips_and_keeps_display_manager_unchanged(self):
+        status, out, _ = self.run_greeter(False)
+        self.assertEqual(10, status, out)
+        self.assertIn("skipped", out)
+        self.assertIn("SESSION_ENTRY_ADDED", out)
+        self.assertNotIn("SYSTEMCTL_CHANGED", out)
+
+    def test_missing_yay_skips_and_keeps_display_manager_unchanged(self):
+        status, out, _ = self.run_greeter(True, yay_present=False)
+        self.assertEqual(10, status, out)
+        self.assertIn("yay is missing", out)
+        self.assertNotIn("SYSTEMCTL_CHANGED", out)
+
+    def test_aur_package_failure_is_optional(self):
+        status, out, _ = self.run_greeter(True, package_ok=False)
+        self.assertEqual(10, status, out)
+        self.assertIn("build/install failed", out)
+        self.assertNotIn("SYSTEMCTL_CHANGED", out)
+
+    def test_configuration_failure_is_optional_and_leaves_display_manager(self):
+        status, out, _ = self.run_greeter(True, package_ok=True, setup_ok=False)
+        self.assertEqual(10, status, out)
+        self.assertIn("could not be configured", out)
+        self.assertNotIn("SYSTEMCTL_CHANGED", out)
+
+
+class PerShellPathGuidance(unittest.TestCase):
+    def test_shell_specific_fixes_and_next_login_notice_are_present(self):
+        body = function("install_session_path")
+        self.assertIn("fish_add_path ~/.local/bin", body)
+        self.assertIn('export PATH="$HOME/.local/bin:$PATH"', body)
+        self.assertIn("Apply this one-line PATH fix", body)
+        self.assertIn("works after your next login", body)
+
+
+class SavedThemeFallback(unittest.TestCase):
+    def run_renderer_failure(self, stderr_text):
+        home = Path(tempfile.mkdtemp(prefix="iarch-theme-fallback-"))
+        fake = home / "bin"
+        fake.mkdir()
+        python = fake / "python3"
+        script = "#!/bin/sh\ncat \"$FAKE_STDERR\" >&2\nexit 1\n"
+        python.write_text(script, encoding="utf-8")
+        python.chmod(0o755)
+        stderr_file = home / "stderr.txt"
+        stderr_file.write_text(stderr_text, encoding="utf-8")
+        body = f'''\nACTUAL_USER_HOME={str(home)!r}; ACTUAL_USER=safari
+sudo() {{ if [ "$1" = -u ]; then shift 2; fi; "$@"; }}
+PATH={str(fake)!r}:$PATH
+FAKE_STDERR={str(home / 'stderr.txt')!r}; export FAKE_STDERR
+record_installed_file() {{ :; }}
+render_session_theme
+printf 'VERDICT=%s\\n' "$STEP_VERDICT"
+cat "$ACTUAL_USER_HOME/.config/iarch/theme.json"
+'''
+        status, out, _ = run_harness(body, extra=function("render_session_theme"))
+        return status, out, home
+
+    def test_missing_python_module_falls_back_to_valid_default_and_shows_diagnostic(self):
+        lines = "\n".join(f"trace {n}" for n in range(20)) + "\nModuleNotFoundError: No module named 'PIL'"
+        status, out, home = self.run_renderer_failure(lines)
+        self.assertEqual(0, status, out)
+        self.assertIn('"id": "forest-night"', out)
+        self.assertIn("trace 19", out)
+        self.assertIn("ModuleNotFoundError", out)
+        self.assertIn("./install.sh --resume", out)
+        self.assertEqual({"id": "forest-night"}, json.loads((home / ".config/iarch/theme.json").read_text()))
+        self.assertIn("VERDICT=skip", out)
+
+    def test_missing_config_directory_is_created_when_renderer_fails(self):
+        status, out, home = self.run_renderer_failure("FileNotFoundError: ~/.config/iarch")
+        self.assertEqual(0, status, out)
+        self.assertTrue((home / ".config/iarch/theme.json").is_file())
+        self.assertEqual({"id": "forest-night"}, json.loads((home / ".config/iarch/theme.json").read_text()))
 
 
 if __name__ == "__main__":

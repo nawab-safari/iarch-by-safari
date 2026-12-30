@@ -112,7 +112,7 @@ DEPRECATED_PLAN_KEYS = {"browser", "gaming", "players", "optional_all", "printer
 def default_plan():
     return {"version": PLAN_VERSION, "preset": "recommended", "session": "classic",
             "sessions": ["classic"], "engine": "classic", "bluetooth": False,
-            "allow_derivative": False, "theme": "", "themes": list(THEME_IDS),
+            "allow_derivative": False, "allow_aur_greeter": False, "theme": "", "themes": list(THEME_IDS),
             "made_by": "defaults", "warnings": []}
 
 
@@ -152,6 +152,14 @@ def plan_from_answers(answers, report=None):
     if "bluetooth" in answers and (report or {}).get("bluetooth"):
         plan["bluetooth"] = bool(answers["bluetooth"])
     if "allow_derivative" in answers: plan["allow_derivative"] = bool(answers["allow_derivative"])
+    if "allow_aur_greeter" in answers:
+        value = answers["allow_aur_greeter"]
+        if isinstance(value, str):
+            lowered = value.strip().lower()
+            if lowered not in {"yes", "no", "true", "false", "1", "0"}:
+                raise PlanError("allow_aur_greeter: use yes or no")
+            value = lowered in {"yes", "true", "1"}
+        plan["allow_aur_greeter"] = bool(value)
     if report: plan["nvidia"] = bool(report.get("nvidia"))
     return plan
 
@@ -774,6 +782,15 @@ def run_curses(rows, report, plan_path):
                 write_plan(plan_path, dict(default_plan(), preset="preflight", made_by="curses"))
                 return {"preset": "preflight"}
 
+        # Ask source consent before any installation changes and preserve it in the plan.
+        greeter_choice = _choose(stdscr, " Optional login screen package ",
+            [("Yes", "noctalia-greeter-git from the Arch User Repository (AUR)"),
+             ("No", "skip the login screen; Hyprland remains available from TTY")],
+            blurb=["  The login screen needs one package from the AUR.",
+                   "  Package: noctalia-greeter-git", "  Source: Arch User Repository (AUR)"])
+        if greeter_choice is None: return None
+        allow_aur_greeter = greeter_choice == 0
+
         # 2c. the preset
         options = [("Recommended (default)", "Classic session, required packages, all themes"),
                    ("Choose sessions and themes", "Select session payloads and theme packs")]
@@ -785,6 +802,7 @@ def run_curses(rows, report, plan_path):
         plan["preset"] = preset
         plan["made_by"] = "curses"
         plan["allow_derivative"] = allow_derivative
+        plan["allow_aur_greeter"] = allow_aur_greeter
         plan["nvidia"] = bool(report.get("nvidia"))
         plan["nvidia"] = bool(report.get("nvidia"))
         plan["bluetooth"] = False
