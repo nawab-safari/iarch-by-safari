@@ -19,15 +19,13 @@ cat > "$tmp/bin/pacman" <<'MOCK'
 # A pacman that answers from two files and writes down what it was asked.
 printf '%s\n' "pacman $*" >> "$MOCK_LOG"
 case "$1" in
-    -Sy)
-        exit 0
-        ;;
     -Qq)
         shift
         [[ $# == 1 ]] || { printf 'mock: -Qq takes one name\n' >&2; exit 2; }
         if grep -Fxq -- "$1" "$MOCK_INSTALLED"; then exit 0; else exit 1; fi
         ;;
     -Quq)
+        if [[ ${MOCK_FAIL_QU:-0} == 1 ]]; then printf 'database is locked\n' >&2; exit 2; fi
         cat "$MOCK_OUTDATED"
         exit 0
         ;;
@@ -55,7 +53,7 @@ MOCK
 
 chmod +x "$tmp/bin/pacman" "$tmp/bin/sudo" "$tmp/bin/yay"
 export PATH="$tmp/bin:$PATH"
-export MOCK_LOG="$tmp/log" MOCK_INSTALLED="$tmp/installed" MOCK_OUTDATED="$tmp/outdated"
+export MOCK_LOG="$tmp/log" MOCK_INSTALLED="$tmp/installed" MOCK_OUTDATED="$tmp/outdated" MOCK_FAIL_QU=0
 printf '' > "$MOCK_LOG"; printf '' > "$MOCK_INSTALLED"; printf '' > "$MOCK_OUTDATED"
 
 # shellcheck source=../lib/packages.sh
@@ -73,6 +71,7 @@ transactions() { grep '^TRANSACTION' "$MOCK_LOG" || true; }
 reset_mocks() {
     printf '' > "$MOCK_LOG"; printf '' > "$MOCK_INSTALLED"; printf '' > "$MOCK_OUTDATED"
     packages_invalidate_cache
+    packages_set_installer pacman
 }
 
 # 1. Everything current: the plan says so and no transaction is opened at all.
@@ -83,21 +82,35 @@ assert_eq "$report" '  core: 0 to install, 0 to update, 3 already current' \
     'an all-current machine must be told it is all-current'
 assert_eq "$(transactions)" '' 'an all-current machine must open no transaction'
 
-# 2. Mixed: only the missing and the outdated reach pacman, in that order.
+# 2. Any installed package outdated in the local sync database blocks targeted
+#    repository and AUR transactions. Never refresh with -Sy or leave a partial upgrade.
 reset_mocks
 printf 'hyprland\nfish\n' > "$MOCK_INSTALLED"
 printf 'fish\n' > "$MOCK_OUTDATED"
-packages_install 'core' hyprland fish kitty waybar > /dev/null
-assert_eq "$(transactions)" 'TRANSACTION -S --noconfirm --needed kitty waybar fish' \
-    'only the missing and the outdated may be passed to pacman'
+report=$(packages_install 'core' hyprland fish kitty waybar 2>&1 || true)
+assert_eq "$(transactions)" '' 'outdated system state must block the targeted pacman transaction'
+assert_eq "$(grep -c '^pacman -Sy$' "$MOCK_LOG" || true)" '0' 'the installer must not run pacman -Sy'
+[[ "$report" == *'sudo pacman -Syu'* ]] || { printf 'FAIL missing full-upgrade recovery instruction\n' >&2; failures=$((failures + 1)); }
 
-# 3. Only outdated, no missing: the empty array must not become an argument.
+# 3. An outdated system also blocks AUR builds before yay runs.
 reset_mocks
-printf 'hyprland\nfish\n' > "$MOCK_INSTALLED"
+printf 'hyprland\n' > "$MOCK_INSTALLED"
 printf 'hyprland\n' > "$MOCK_OUTDATED"
-packages_install 'core' hyprland fish > /dev/null
-assert_eq "$(transactions)" 'TRANSACTION -S --noconfirm --needed hyprland' \
-    'an empty missing list must not add an empty argument'
+packages_set_installer pacman
+packages_use_yay 'safari'
+report=$(packages_aur_install greeter safari noctalia-greeter-git 2>&1 || true)
+assert_eq "$(transactions)" '' 'outdated system state must block an AUR build too'
+[[ "$report" == *'sudo pacman -Syu'* ]] || { printf 'FAIL missing AUR consistency instruction\n' >&2; failures=$((failures + 1)); }
+
+# A failed consistency query is also a hard refusal, never an assumed clean state.
+reset_mocks
+MOCK_FAIL_QU=1
+report=$(packages_install 'core' kitty 2>&1 || true)
+assert_eq "$(transactions)" '' 'a failed package-state query must never begin installation'
+[[ "$report" == *'Cannot verify package consistency'* && "$report" == *'database is locked'* ]] || {
+    printf 'FAIL package-state query error must be surfaced\n' >&2; failures=$((failures + 1));
+}
+MOCK_FAIL_QU=0
 
 # 4. Only missing, no outdated: the same on the other side.
 reset_mocks
@@ -122,13 +135,13 @@ assert_eq "$(package_state kitty)" 'missing' 'a name absent from -Qq is missing'
 assert_eq "$(package_state fish)" 'outdated' 'an installed name listed by -Qu is outdated'
 assert_eq "$(package_state hyprland)" 'current' 'an installed name -Qu omits is current'
 
-# 7. The sync database is refreshed once per run, not once per call: -Qu only
-#    knows about updates the databases describe.
+# 7. Consistency is checked once per run with the existing sync database and never refreshed.
 reset_mocks
 printf 'hyprland\n' > "$MOCK_INSTALLED"
 packages_classify hyprland > /dev/null
 packages_classify hyprland > /dev/null
-assert_eq "$(grep -c '^pacman -Sy$' "$MOCK_LOG")" '1' '-Sy must run once per installer run'
+assert_eq "$(grep -c '^pacman -Quq$' "$MOCK_LOG")" '1' 'system consistency should be checked once per run'
+assert_eq "$(grep -c '^pacman -Sy$' "$MOCK_LOG" || true)" '0' 'sync databases must not be refreshed alone'
 
 # 8. AUR targets have no age, so an installed one is left alone and a missing
 #    one goes to yay as the unprivileged user, with --needed and no prompts.
@@ -152,7 +165,7 @@ packages_use_yay 'safari'
 assert_eq "$(packages_using_yay && printf yes || printf no)" 'yes' \
     'a machine with yay and a user must be able to choose the yay path'
 printf 'hyprland\n' > "$MOCK_INSTALLED"
-printf 'fish\n' > "$MOCK_OUTDATED"
+printf '' > "$MOCK_OUTDATED"
 packages_install 'core' hyprland kitty fish waybar > /dev/null
 assert_eq "$(grep '^sudo' "$MOCK_LOG")" \
     'sudo -u safari yay -S --noconfirm --needed --answerclean None --answerdiff None kitty fish waybar' \

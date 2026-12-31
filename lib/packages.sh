@@ -19,12 +19,13 @@
 # empty. --needed is still passed, because the local database can change between
 # the two reads and pacman remains the one that decides.
 #
-# Repository targets are aged with two read-only queries and nothing else:
+# Repository targets are classified from the existing database:
 #   missing   `pacman -Qq NAME` finds nothing in the local database
-#   outdated  installed, and `pacman -Quq` lists it -- the sync database is
-#             refreshed once per run first, because pacman(8) notes that -Qu
-#             "works best if the sync database is refreshed using -Sy"
+#   outdated  installed, and `pacman -Quq` lists it; in that case every
+#             transaction is refused until the operator performs `pacman -Syu`
 #   current   installed and not listed by `pacman -Quq`
+# The installer deliberately does not refresh sync databases by itself, since
+# `pacman -Sy` followed by a targeted install creates a partial-upgrade hazard.
 #
 # An AUR target cannot be aged the same way. Its version is whatever the
 # PKGBUILD in the AUR builds right now, which only yay can tell, and yay finds
@@ -34,8 +35,9 @@
 #
 # Nothing in this file removes a package, edits a database, or writes outside
 # the two functions named install.
-PACKAGES_SYNC_DB_REFRESHED=false
+PACKAGES_CONSISTENCY_CHECKED=false
 PACKAGES_OUTDATED_CACHE=''
+PACKAGES_OUTDATED_CHECKED=false
 PACKAGES_MISSING=()
 PACKAGES_OUTDATED=()
 PACKAGES_CURRENT=()
@@ -85,16 +87,32 @@ packages_using_yay() {
     [[ $PACKAGES_INSTALLER == yay ]]
 }
 
-# Refresh the sync databases once per run. `pacman -Qu` only reports what those
-# databases know about, so without this an outdated package reads as current.
-packages_refresh_sync_db() {
-    if $PACKAGES_SYNC_DB_REFRESHED; then return 0; fi
-    if ! pacman -Sy >&2; then
-        printf 'Cannot refresh the package databases; installed packages will be\n' >&2
-        printf 'reported as current even when an update is available.\n' >&2
+# Refuse targeted transactions when the local sync database already knows that
+# any installed package is outdated. Refreshing with `pacman -Sy` and then
+# installing selected names is an unsupported partial upgrade on Arch. Require
+# the operator to run a full `pacman -Syu` first; this installer never silently
+# upgrades the whole host or leaves refreshed databases behind.
+packages_check_system_consistency() {
+    if $PACKAGES_CONSISTENCY_CHECKED; then return 0; fi
+    local outdated error_file status
+    error_file=$(mktemp) || { printf 'Cannot create a temporary pacman diagnostic file.\n' >&2; return 1; }
+    if outdated=$(pacman -Quq 2>"$error_file"); then status=0; else status=$?; fi
+    if ((status > 1)) || [[ -s $error_file ]]; then
+        printf 'Cannot verify package consistency; no package transaction was started.\n' >&2
+        cat "$error_file" >&2
+        rm -f -- "$error_file"
         return 1
     fi
-    PACKAGES_SYNC_DB_REFRESHED=true
+    rm -f -- "$error_file"
+    PACKAGES_OUTDATED_CACHE=$outdated
+    PACKAGES_OUTDATED_CHECKED=true
+    if [[ -n $outdated ]]; then
+        printf 'Refusing a targeted package transaction: the configured sync database says installed packages are outdated.\n' >&2
+        printf 'Run `sudo pacman -Syu` to upgrade the whole system, then rerun `./install.sh`.\n' >&2
+        printf 'Outdated installed packages reported by pacman:\n%s\n' "$outdated" >&2
+        return 1
+    fi
+    PACKAGES_CONSISTENCY_CHECKED=true
     PACKAGES_OUTDATED_CACHE=''
 }
 
@@ -102,8 +120,9 @@ packages_refresh_sync_db() {
 # `pacman -Qu` exits non-zero when nothing needs upgrading, which is an answer
 # and not a failure, so its status is deliberately not propagated.
 packages_outdated_names() {
-    if [[ -z $PACKAGES_OUTDATED_CACHE ]]; then
+    if ! $PACKAGES_OUTDATED_CHECKED; then
         PACKAGES_OUTDATED_CACHE=$(pacman -Quq 2>/dev/null || true)
+        PACKAGES_OUTDATED_CHECKED=true
     fi
     if [[ -n $PACKAGES_OUTDATED_CACHE ]]; then
         printf '%s\n' "$PACKAGES_OUTDATED_CACHE"
@@ -142,7 +161,7 @@ packages_classify() {
     PACKAGES_OUTDATED=()
     PACKAGES_CURRENT=()
     PACKAGES_INSTALLED=()
-    packages_refresh_sync_db || return 1
+    packages_check_system_consistency || return 1
     for name in "$@"; do
         state=$(package_state "$name") || return 1
         case $state in
@@ -181,8 +200,9 @@ aur_classify() {
 # because a plan computed from the previous answer would name packages as
 # outdated that the upgrade has already brought current.
 packages_invalidate_cache() {
-    PACKAGES_SYNC_DB_REFRESHED=false
+    PACKAGES_CONSISTENCY_CHECKED=false
     PACKAGES_OUTDATED_CACHE=''
+    PACKAGES_OUTDATED_CHECKED=false
 }
 
 # packages_needed_count -> how many targets a transaction would have to touch.
@@ -292,6 +312,7 @@ packages_install_review() {
 packages_aur_install() {
     local label=$1 run_as=$2
     shift 2
+    packages_check_system_consistency || return 1
     aur_classify "$@" || return 1
     aur_report "$label"
     if ((${#PACKAGES_MISSING[@]} == 0)); then
