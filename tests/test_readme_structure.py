@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 README = ROOT / "README.md"
-LINE_BUDGET = 250
+LINE_BUDGET = 310
 
 # The order a reader is promised: what it is, what it looks like, what it does,
 # what you need, how to install, how to drive it, how to change it, how to undo
@@ -17,6 +17,8 @@ REQUIRED_ORDER = (
     "Features",
     "Requirements",
     "Install",
+    "First live experience",
+    "Try it with safeguards",
     "Shortcuts",
     "Customization",
     "Uninstall and rollback",
@@ -53,11 +55,11 @@ class ReadmeStructure(unittest.TestCase):
         self.assertIn("git clone https://github.com/darksafari6/iarch-by-safari.git", section)
         self.assertIn("sudo ./fedora_install.sh", section)
 
-    def test_dry_run_is_described_as_not_existing_yet(self):
-        section = self.section("Install")
+    def test_dry_run_is_described_as_read_only_scope_not_full_transaction_simulation(self):
+        section = self.section("Try it with safeguards")
         self.assertIn("--dry-run", section)
-        self.assertIn("does not exist yet", section)
-        self.assertIn("Part 6", section)
+        self.assertIn("read-only", section)
+        self.assertIn("not a\n   full per-package transaction simulation", section)
 
     def test_requirements_name_both_distributions_and_the_fresh_install_rule(self):
         section = self.section("Requirements")
