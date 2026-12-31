@@ -291,7 +291,10 @@ def build_context(tokens: Dict[str, Any], preset: Dict[str, Any],
         subtitle_size=int(font["sizes"]["sm"]),
         press_scale=SHAPE["press_scale"],
         indicator_min=int(font["sizes"]["lg"]),
-        scale_slider=int(spacing["lg"]) + 2,
+        # Keep the GTK scale thumb at the design system's xl control size. The
+        # previous 18px thumb was present when the settings sliders emitted
+        # GtkGizmo negative minimum-size warnings on a user's GTK 4 session.
+        scale_slider=int(spacing["xl"]),
         circular_min=SHAPE["circular_min"],
         **{k: v for k, v in SHAPE.items()
            if k in ("disabled_opacity", "disabled_accent_alpha", "placeholder_opacity",
