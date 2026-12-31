@@ -7,7 +7,10 @@ Each item remains unchecked until the implementation/documentation has been test
 - [x] Add README first-live summary, safeguards/try-it instructions, backups/undo/reporting guidance, and `live tested: partial` badge; correct stale dry-run and package-flow text.
 - [x] Document installer privilege, touched paths, network/source behavior, consent, pins/checksum scope, non-actions and unaudited limits in `SECURITY.md` and `docs/SECURITY-MODEL.md`.
 - [x] Add regression tests for prohibited absolute-assurance phrases and verification date/version/status consistency.
-- [ ] Run repository gates, review diff, commit changes and push branch; confirm PR is mergeable.
+- [x] Run repository gates, review diff, commit changes and push branch; confirm PR is mergeable.
+
+PR: https://github.com/nawab-safari/iarch-by-safari/pull/23
+The GitHub static-checks workflow passed on head `dd72ff161be059451b2886313c2992985b3384c3` (run `52946923562`).
 
 ## Validation recorded for commit `dc59056`
 
