@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Copyright (C) 2026 Safari — GPL-3.0-or-later
-"""The one window: fifteen pages in a sidebar beside the page that is showing.
+"""The one window: registered pages in a sidebar beside the page that is showing.
 
 This is the only module in the application that constructs widgets other than rows, and
 it holds three decisions that are worth stating before the code.
@@ -12,7 +12,7 @@ and this module only draws the answers. So the same plan renders identically her
 test that has no toolkit at all, and a bug in what a row *does* is findable without a
 display.
 
-**Nothing here is stacked that is not meant to be stepped through.** All fifteen pages are
+**Nothing here is stacked that is not meant to be stepped through.** Registered pages are
 built once and ``add``ed to the :class:`Adw.NavigationView`; choosing one ``replace``s the
 visible page rather than pushing it. The difference is the back button: with a push per
 visit, a person who has looked at six pages has six back steps through pages they have
@@ -27,7 +27,7 @@ measurement and inventing one here would put a design number in the one file tha
 checked against a token. The gap between a sidebar row's icon and its label *is* a token:
 ``spacing.sm``, read out of ``tokens.json`` at build time.
 
-**The search field is the sidebar's, not a page's.** It sits above the fifteen buttons
+**The search field is the sidebar's, not a page's.** It sits above the grouped page buttons
 and answers for all of them at once, because a search that only looked at the page you are
 already on would be a filter rather than a search. ``adwaita.json`` now records
 ``Gtk.SearchEntry`` and the four calls the field makes, read out of ``gtksearchentry.h``
@@ -65,6 +65,26 @@ WINDOW_WIDTH = 1100
 WINDOW_HEIGHT = 720
 MINIMUM_WIDTH = 760
 MINIMUM_HEIGHT = 560
+
+#: Navigation groups are an information hierarchy, not a second page registry. Every id
+#: must still resolve through PAGES; a test asserts the groups partition that registry.
+NAVIGATION_GROUPS = (
+    ("Overview", ("home",)),
+    ("Appearance", ("appearance", "glass", "animations", "fonts", "designer")),
+    ("Devices", ("display", "sound", "power")),
+    ("Apps", ("bar", "startup", "files", "apps")),
+    ("System", ("shortcuts", "features", "backup", "contact", "gallery", "about")),
+)
+
+
+def navigation_groups() -> List[tuple[str, tuple[Any, ...]]]:
+    """The registered page specs grouped for sidebar presentation, preserving group order."""
+    by_id = {spec.id: spec for spec in PAGES}
+    flattened = [page_id for _title, page_ids in NAVIGATION_GROUPS for page_id in page_ids]
+    if len(flattened) != len(set(flattened)) or set(flattened) != set(by_id):
+        raise ValueError("navigation groups must contain each registered page exactly once")
+    return [(title, tuple(by_id[page_id] for page_id in page_ids))
+            for title, page_ids in NAVIGATION_GROUPS]
 
 #: ``GTK_STYLE_PROVIDER_PRIORITY_APPLICATION``, declared at
 #: ``GNOME/gtk@4.10.0:gtk/gtkstyleprovider.h:73``. It is below ``PRIORITY_USER`` (800),
@@ -283,11 +303,18 @@ class Window:
                                   highlight=self._highlight_search)
         column.append(self.search)
         first: Any = None
-        for spec in PAGES:
-            button = self._sidebar_button(spec, spacing, first)
-            if first is None:
-                first = button
-            column.append(button)
+        grouped_rows: List[Any] = []
+        for heading, specs in navigation_groups():
+            label = Gtk.Label.new(i18n._(heading))
+            label.set_xalign(0.0)
+            self.renderer.add_class(label, "iarch-nav-group")
+            column.append(label)
+            for spec in specs:
+                button = self._sidebar_button(spec, spacing, first)
+                if first is None:
+                    first = button
+                grouped_rows.append(button)
+                column.append(button)
         # The moving indicator: one stripe for the whole column, placed when the first row
         # has a height. It is one widget rather than one per row because a stripe that
         # blinks on and off per row is a second thing to animate; one that slides is the
@@ -295,7 +322,7 @@ class Window:
         self.indicator = Gtk.Box()
         self.renderer.add_classes(self.indicator, (NAV_INDICATOR_CLASS,))
         column.append(self.indicator)
-        self.sidebar_rows = [self.buttons[spec.id] for spec in PAGES]
+        self.sidebar_rows = grouped_rows
         return column
 
     def place_indicator(self) -> bool:
@@ -356,7 +383,7 @@ class Window:
         return button
 
     def _build_pages(self) -> None:
-        """Build all fifteen pages once and add them without pushing any of them."""
+        """Build every registered page once and add it without pushing any of them."""
         for spec in PAGES:
             plan = build_page(spec.id, self.context)
             widget = self.page_for(plan)
@@ -621,7 +648,7 @@ class Window:
     def search_index(self) -> List[Dict[str, Any]]:
         """Every row of every page, built once and kept.
 
-        Built lazily and cached: the index is 555 entries against fifteen page plans
+        Built lazily and cached: the index is built from all registered page plans
         that are already in memory, but rebuilding it on every keystroke would make the
         field's cost grow with typing speed rather than with the settings file.
         """

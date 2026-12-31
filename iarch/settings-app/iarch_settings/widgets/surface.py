@@ -28,11 +28,13 @@ the trailing edge. The bar above it keeps the window and navigation controls.
 """
 from __future__ import annotations
 
+import re
 import sys
+import threading
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
-from ..gtkenv import Adw, Gtk, Pango
+from ..gtkenv import Adw, Gdk, GLib, Gtk, Pango
 from ..services import design
 from ..services.design import EMPTY_STATES as EMPTY_KINDS
 
@@ -312,6 +314,8 @@ class Surface:
         #: collected provider stops painting.
         self.providers: List[Any] = []
         self.badges: List[Any] = []
+        self._theme_candidate = ""
+        self._theme_busy = False
 
     def __repr__(self) -> str:  # pragma: no cover - debugging aid
         return f"Surface({len(self.badges)} badges)"
@@ -572,6 +576,189 @@ class Surface:
         return frame
 
     # --------------------------------------------------------------- the gallery
+
+    def theme_studio(self, state: Any) -> Any:
+        """Draw safe preset samples with local preview, explicit Apply and snapshot restore.
+
+        Choosing a card changes only this widget's candidate. The palette is an in-app
+        sample; the settings file and desktop are changed only by the Apply action, which
+        delegates to the page service and the existing guarded theme CLI.
+        """
+        payload = state if isinstance(state, dict) else {}
+        presets = [item for item in payload.get("presets", []) if isinstance(item, dict)]
+        current = str(payload.get("current") or "midnight-glass")
+        self._theme_candidate = current
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL,
+                       spacing=int(self.token("grid.base", 8) or 8))
+        self.add_classes(root, ("iarch-theme-studio",))
+        grid = Gtk.FlowBox()
+        grid.set_selection_mode(Gtk.SelectionMode.NONE)
+        grid.set_max_children_per_line(2)
+        grid.set_min_children_per_line(1)
+        grid.set_row_spacing(int(self.token("spacing.gap", 4) or 4))
+        grid.set_column_spacing(int(self.token("spacing.gap", 4) or 4))
+        first: Any = None
+        status = Gtk.Label.new("Choose a palette to preview here; no files are changed.")
+        status.set_xalign(0.0)
+        status.set_wrap(True)
+        self.add_classes(status, ("iarch-theme-studio-status", "caption"))
+        state_labels: Dict[str, Any] = {}
+
+        def select(button: Any, preset_id: str) -> None:
+            if not button.get_active():
+                return
+            self._theme_candidate = preset_id
+            for item_id, label in state_labels.items():
+                if item_id == preset_id:
+                    label.set_text("Selected for preview" if item_id != current else "Current · selected")
+                elif item_id == current:
+                    label.set_text("Current" if payload.get("saved") else "Recommended default")
+                else:
+                    label.set_text("")
+            preset = next((item for item in presets if item.get("id") == preset_id), {})
+            status.set_text(f"Sample preview: {preset.get('label', preset_id)} · "
+                            f"{preset.get('mode', 'dark').title()} mode · "
+                            f"{preset.get('intensity', 'frosted').title()} intensity. "
+                            "Only Apply writes the selected theme.")
+
+        for item in presets:
+            preset_id = str(item.get("id") or "")
+            if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", preset_id):
+                continue
+            card = Gtk.ToggleButton()
+            self.add_classes(card, ("iarch-theme-preset-card",))
+            content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL,
+                              spacing=int(self.token("spacing.sm", 8) or 8))
+            title = Gtk.Label.new(str(item.get("label") or preset_id))
+            title.set_xalign(0.0)
+            title.set_wrap(True)
+            self.add_classes(title, ("heading",))
+            content.append(title)
+            mark = Gtk.Label.new("Current" if preset_id == current and payload.get("saved")
+                                 else ("Recommended default" if preset_id == current else ""))
+            mark.set_xalign(0.0)
+            mark.set_wrap(True)
+            self.add_classes(mark, ("caption", "iarch-theme-preset-mark"))
+            state_labels[preset_id] = mark
+            content.append(mark)
+            swatches = []
+            for pair in item.get("swatches", []):
+                if not isinstance(pair, (list, tuple)) or len(pair) < 2:
+                    continue
+                color = str(pair[1])
+                if re.fullmatch(r"#[0-9A-Fa-f]{6}", color):
+                    swatches.append(color)
+            strip = Gtk.DrawingArea()
+            strip.set_content_width(190)
+            strip.set_content_height(22)
+
+            def draw_swatches(_area: Any, cr: Any, width: int, height: int,
+                              colours: Sequence[str]) -> None:
+                if not colours:
+                    return
+                cell = width / len(colours)
+                for index, colour in enumerate(colours):
+                    rgba = Gdk.RGBA()
+                    if rgba.parse(colour):
+                        cr.set_source_rgba(rgba.red, rgba.green, rgba.blue, rgba.alpha)
+                        cr.rectangle(index * cell, 0, cell, height)
+                        cr.fill()
+
+            strip.set_draw_func(draw_swatches, swatches)
+            self.add_classes(strip, ("iarch-theme-swatches",))
+            content.append(strip)
+            description = Gtk.Label.new(str(item.get("description") or ""))
+            description.set_xalign(0.0)
+            description.set_wrap(True)
+            self.add_classes(description, ("caption", "dim-label"))
+            content.append(description)
+            mode = Gtk.Label.new(f"{str(item.get('mode') or 'dark').title()} · "
+                                 f"{str(item.get('intensity') or 'frosted').title()} default")
+            mode.set_xalign(0.0)
+            self.add_classes(mode, ("caption", "iarch-label-mono"))
+            content.append(mode)
+            card.set_child(content)
+            card.set_tooltip_text(f"{item.get('label', preset_id)}. "
+                                  f"{item.get('description', '')}")
+            if first is not None:
+                card.set_group(first)
+            else:
+                first = card
+            card.set_active(preset_id == current)
+            card.connect("toggled", select, preset_id)
+            grid.append(card)
+
+        root.append(grid)
+        root.append(status)
+        actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL,
+                          spacing=int(self.token("spacing.gap", 4) or 4))
+        preview = Gtk.Button.new_with_label("Preview sample")
+        apply = Gtk.Button.new_with_label("Apply theme")
+        self.add_classes(apply, ("suggested-action",))
+        restore = Gtk.Button.new_with_label("Restore previous settings")
+        restore.set_sensitive(bool(payload.get("restore_available")))
+        restore.set_tooltip_text(
+            "Restore the newest settings snapshot (it may include settings beyond the theme)."
+            if payload.get("restore_available") else "No previous settings snapshot is available.")
+        actions.append(preview)
+        actions.append(apply)
+        actions.append(restore)
+        root.append(actions)
+
+        def preview_selected(_button: Any) -> None:
+            chosen = next((item for item in presets
+                           if item.get("id") == self._theme_candidate), {})
+            status.set_text(f"Sample preview only: {chosen.get('label', self._theme_candidate)}. "
+                            "No settings or desktop files were changed.")
+
+        def finish_action(button: Any, result: Any, label: str) -> bool:
+            self._theme_busy = False
+            button.set_sensitive(True)
+            verdict = getattr(result, "verdict", "failed")
+            reason = getattr(result, "reason", "") or getattr(result, "stderr", "") or label
+            if verdict == "ok":
+                status.set_text(reason)
+                self.renderer.say(reason)
+            else:
+                status.set_text(f"{label} did not complete: {reason}")
+                self.renderer.say(f"{label} did not complete: {reason}")
+            return False
+
+        def start_action(button: Any, action: str, label: str) -> None:
+            if self._theme_busy:
+                return
+            if action == "appearance.restore_previous" and not self.renderer.ask(
+                    "Restore the previous settings snapshot?",
+                    "This restores the newest saved settings file, which may include changes "
+                    "beyond the theme. The current file is backed up first."):
+                status.set_text("Restore cancelled; current settings were kept.")
+                return
+            self._theme_busy = True
+            button.set_sensitive(False)
+            status.set_text(f"{label} in progress…")
+            preset_id = self._theme_candidate
+
+            def work() -> None:
+                try:
+                    result = (self.renderer.call(action, preset_id)
+                              if action == "appearance.apply_preset"
+                              else self.renderer.call(action))
+                except Exception as exc:  # the worker reports failures on the main loop
+                    result = type("ActionFailure", (), {
+                        "verdict": "failed", "reason": str(exc), "stderr": ""})()
+                GLib.idle_add(finish_action, button, result, label)
+
+            threading.Thread(target=work, daemon=True,
+                             name="iarch-theme-studio-action").start()
+
+        preview.connect("clicked", preview_selected)
+        apply.connect("clicked", lambda button: start_action(button,
+                                                              "appearance.apply_preset",
+                                                              "Apply theme"))
+        restore.connect("clicked", lambda button: start_action(button,
+                                                                 "appearance.restore_previous",
+                                                                 "Restore settings"))
+        return root
 
     def gallery_grid(self) -> Any:
         """The UI gallery: every state of every widget, drawn on one page.

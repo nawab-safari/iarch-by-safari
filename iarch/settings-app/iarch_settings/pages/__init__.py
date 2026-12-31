@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Safari — GPL-3.0-or-later
-"""The fifteen pages, in the order the sidebar lists them.
+"""The registered pages, in the order the sidebar lists them.
 
 The list is the interface's table of contents, and it is written down here rather
 than discovered by walking a directory for three reasons:
@@ -175,7 +175,7 @@ _BY_ID: Dict[str, PageSpec] = {spec.id: spec for spec in PAGES}
 MODULES: Tuple[str, ...] = tuple(spec.module for spec in PAGES)
 """The plan module each page is defined in, in sidebar order.
 
-A module name equals its page id for all fifteen, and a test asserts that: the
+A module name equals its page id for every registered page, and a test asserts that: the
 equality is what lets :class:`iarch_settings.pages.plan.Context` resolve a
 ``module.function`` name against a whitelist instead of against the filesystem, so
 a plan cannot point a row at a module nobody registered as a page."""
@@ -215,8 +215,8 @@ def build(page_id: str, context: Any = None) -> Any:
     """One page's plan, built by its own module.
 
     The module is imported by name from :data:`MODULES` rather than looked up in a
-    dict built at import time, so importing this package does not import fifteen
-    modules and a page that fails to import fails only when it is asked for -- with
+    dict built at import time, so importing this package does not import every registered
+    module and a page that fails to import fails only when it is asked for -- with
     its own name in the sentence.
     """
     import importlib  # noqa: PLC0415
@@ -247,7 +247,7 @@ def icon_sentence(page_id: str, root: Optional[Path] = None) -> str:
     ``data/design/adwaita.json`` maps each page icon to a sentence of exactly that
     form, so the label in this registry and the sentence in the record are two copies
     of one decision. This function reads the record's copy, and a test asserts the
-    two agree for all fifteen pages -- which is how a renamed page is caught by the
+    two agree for every registered page -- which is how a renamed page is caught by the
     build instead of by somebody noticing that the sidebar and the record disagree.
     """
     from .. import paths  # noqa: PLC0415  (late: a test may point paths elsewhere)

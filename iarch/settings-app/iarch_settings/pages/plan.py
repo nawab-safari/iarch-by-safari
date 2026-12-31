@@ -52,6 +52,7 @@ ROW_KINDS = (
 CUSTOM_WIDGETS = (
     "bar_preview",   # the Bar Designer's live bar, from designer.preview_state
     "gallery",       # the UI gallery: every state of every widget, from the design record
+    "theme_studio",  # non-persistent preset samples with explicit apply/restore actions
 )
 
 #: The layout a :class:`Group` asks to be drawn in. A kind on the *group* rather than on

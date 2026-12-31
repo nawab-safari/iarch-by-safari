@@ -615,6 +615,7 @@ class Renderer:
     CUSTOM_DRAWERS: Tuple[Tuple[str, str], ...] = (
         ("bar_preview", "bar_preview"),
         ("gallery", "gallery_grid"),
+        ("theme_studio", "theme_studio"),
     )
 
     def _custom_row(self, row: Any) -> Any:

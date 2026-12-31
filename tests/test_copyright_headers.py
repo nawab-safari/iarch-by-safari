@@ -121,6 +121,8 @@ SETTINGS_TEST_FILES = (
     "tests/test_settings_startup.py",
     "tests/test_settings_surface.py",
     "tests/test_settings_system.py",
+    "tests/test_settings_navigation.py",
+    "tests/test_settings_theme_studio.py",
 )
 
 #: The dynamic-themes work (docs/PART-PLAN-T1.md): the engine catalogue, the switch

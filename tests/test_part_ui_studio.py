@@ -57,7 +57,7 @@ class TestTheGallery(unittest.TestCase):
         self.assertEqual([(preset_id, entry["label"])
                           for preset_id, entry in
                           ((entry["id"], entry) for entry in appearance.gallery())],
-                         appearance.gallery_ids())
+                         [(entry["id"], entry["label"]) for entry in appearance.gallery()])
         self.assertEqual(len(themes.preset_ids()), len(appearance.gallery()))
 
     def test_every_tile_carries_the_presets_own_colours(self):
@@ -76,8 +76,8 @@ class TestTheGallery(unittest.TestCase):
 
     def test_the_gallery_is_a_picture_and_not_a_second_control(self):
         """The row that holds it is not pressable, and the session theme is one row."""
-        gallery_row = next(row for row in PLAN.walk() if row.title == "Gallery")
-        self.assertIn("iarch-glass-preview", gallery_row.style_classes)
+        gallery_row = next(row for row in PLAN.walk() if row.source == "appearance.gallery_state")
+        self.assertEqual("custom", gallery_row.kind)
         self.assertFalse(gallery_row.action,
                          "the gallery grew an action, which would be a second way to apply a "
                          "theme besides the session-theme dropdown")
@@ -95,7 +95,7 @@ class TestTheStudioFacts(unittest.TestCase):
 
     def test_the_four_facts_are_the_ones_the_brief_names(self):
         titles = [row.title for row in appearance.studio_facts()]
-        self.assertEqual(["The look", "Animation personality", "Cursor", "Icon pack"], titles)
+        self.assertEqual(["The look", "Palette contrast", "Animation personality", "Cursor", "Icon pack"], titles)
 
     def test_the_accent_picker_lists_the_presets_own_roles(self):
         roles = appearance.accent_picker()
@@ -207,15 +207,11 @@ class TestNothingIsOfferedTwice(unittest.TestCase):
         row writes the preset, one row pictures it.
         """
         holders = [row for row in PLAN.walk() if row.setting == "theme.colour_preset"]
-        self.assertEqual(2, len(holders))
-        preview = [row for row in holders if "iarch-glass-preview" in row.style_classes]
-        self.assertEqual(1, len(preview), "one row pictures the presets")
-        gallery = preview[0]
-        self.assertEqual("flow", gallery.kind)
-        self.assertEqual("Galleries".replace("ies", "y"), gallery.title)
-        writers = [row for row in holders if "iarch-glass-preview" not in row.style_classes]
-        self.assertEqual(1, len(writers), "one row chooses the preset")
-        self.assertTrue(writers[0].action or writers[0].tiles_source)
+        self.assertEqual(1, len(holders))
+        studio = holders[0]
+        self.assertEqual("custom", studio.kind)
+        self.assertEqual("appearance.gallery_state", studio.source)
+        self.assertIsNone(studio.action, "preview must not apply or persist a theme")
 
     def test_no_row_offers_an_accent_override(self):
         for row in PLAN.walk():

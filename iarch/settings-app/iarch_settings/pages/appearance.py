@@ -29,8 +29,10 @@ itself.
 """
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from .. import paths
 from ..services import config_store, control, noctalia, runner, themes
 from . import page as registry_page
 from . import shellkeys
@@ -270,7 +272,9 @@ def gallery() -> List[Dict[str, Any]]:
         found.append({
             "id": str(preset_id),
             "label": str(data.get("name") or preset_id.replace("-", " ").title()),
-            "mode": str(data.get("mode") or ""),
+            "description": str(data.get("description") or ""),
+            "mode": str(data.get("mode") or "dark"),
+            "intensity": str(data.get("default_intensity") or "frosted"),
             "swatches": [(_name(c), c) for c in
                          list((data.get("colours") or {}).values())[:6]
                          if str(c).startswith("#")],
@@ -344,6 +348,11 @@ def studio_facts() -> List[Row]:
             source="appearance.preview_sentence",
             subtitle="Every choice the studio makes, in one line",
             keywords=("preview", "look", "theme", "density", "motion")),
+        Row("state", "Palette contrast", icon="dialog-warning-symbolic",
+            source="appearance.contrast_text",
+            subtitle="The same check the Apply transaction refuses on",
+            keywords=("contrast", "palette", "accessibility", "ratio")),
+
         Row("state", "Animation personality", icon="media-playback-start-symbolic",
             source="appearance.personality_text",
             subtitle="Changed on the Animations page, so one page owns one decision",
@@ -395,9 +404,86 @@ def icon_pack_text() -> str:
     return value or "the desktop's own icon theme"
 
 
-def gallery_ids() -> List[Tuple[str, str]]:
-    """The gallery's tiles as ``(preset id, label)`` pairs, which is what a flow row reads."""
-    return [(entry["id"], entry["label"]) for entry in gallery()]
+def gallery_state() -> Dict[str, Any]:
+    """Preset-card data and saved selection; cards preview locally until Apply is pressed."""
+    state = document()
+    theme = state.get("theme") or {}
+    saved = str(theme.get("colour_preset") or "")
+    current = saved if saved in themes.preset_ids() else "midnight-glass"
+    entries = gallery()
+    return {
+        "presets": entries,
+        "current": current,
+        "saved": bool(saved),
+        "intensity": str(theme.get("intensity") or "frosted"),
+        "restore_available": bool(config_store.backups()),
+    }
+
+
+def current_preset_text() -> str:
+    """Name the selected preset, distinguishing a stored choice from the default."""
+    state = gallery_state()
+    item = next((entry for entry in state["presets"] if entry["id"] == state["current"]), None)
+    name = item["label"] if item else state["current"]
+    return f"{name} · {'saved selection' if state['saved'] else 'recommended default'}"
+
+
+def apply_preset(preset_id: str) -> runner.Outcome:
+    """Apply a validated colour preset through the existing guarded CLI transaction."""
+    allowed = themes.preset_ids()
+    if preset_id not in allowed:
+        return runner.Outcome([], runner.FAILED,
+                              reason=f"unknown preset {preset_id!r}; choices: {', '.join(allowed)}")
+    try:
+        data = themes.preset(preset_id)
+        current = document().get("theme") or {}
+        intensity = str(current.get("intensity") or data.get("default_intensity") or "frosted")
+        if intensity not in themes.intensity_ids():
+            intensity = str(data.get("default_intensity") or "frosted")
+        result = themes.apply_theme(preset_id, intensity, config_home=paths.config_dir())
+        if result.verdict != runner.OK:
+            return result
+        settings = document().get("appearance") or {}
+        if settings.get("theme_apply_sound") is True:
+            sound = Path("/usr/share/sounds/freedesktop/stereo/complete.oga")
+            if not sound.is_file():
+                result.reason = "Theme applied; optional completion sound is not installed."
+            elif runner.which("paplay") is None:
+                result.reason = "Theme applied; optional completion sound skipped because paplay is unavailable."
+            else:
+                sound_result = runner.run("paplay", [str(sound)], timeout=5.0)
+                if sound_result.verdict != runner.OK:
+                    result.reason = "Theme applied; optional completion sound could not play."
+        return result
+    except (OSError, ValueError, themes.ThemesError) as exc:
+        return runner.Outcome([], runner.FAILED, reason=str(exc))
+
+
+def restore_previous() -> runner.Outcome:
+    """Restore the newest settings snapshot, then re-apply its theme via the theme CLI.
+
+    The confirmation in the UI explains that this is a whole settings snapshot, not only
+    a palette. ``config_store.restore`` preserves the current file first, and applying the
+    restored theme still passes through the standard validation and projection pipeline.
+    """
+    snapshots = config_store.backups()
+    if not snapshots:
+        return runner.Outcome([], runner.FAILED, reason="no previous settings snapshot exists")
+    try:
+        restored, message = config_store.restore(snapshots[0])
+        if not restored:
+            return runner.Outcome([], runner.FAILED, reason=message)
+        state = config_store.document()
+        theme = state.get("theme") or {}
+        preset_id = str(theme.get("colour_preset") or "midnight-glass")
+        intensity = str(theme.get("intensity") or "frosted")
+        result = apply_preset(preset_id)
+        if result.verdict != runner.OK:
+            return result
+        result.reason = f"{message}; restored {preset_id} at {intensity} intensity"
+        return result
+    except (OSError, ValueError, config_store.ConfigStoreError) as exc:
+        return runner.Outcome([], runner.FAILED, reason=str(exc))
 
 
 def accent_roles_text() -> str:
@@ -502,13 +588,11 @@ def build(context: Context) -> PagePlan:
 
     studio = Group(
         "Theme studio",
-        Row("flow", "Gallery", tiles_source="appearance.gallery_ids",
-            setting="theme.colour_preset", value="", style_classes=("iarch-glass-preview",),
+        Row("custom", "Palette choices", source="appearance.gallery_state",
+            setting="theme.colour_preset", drawn_by="theme_studio",
             icon="swatch-book-symbolic",
-            subtitle="Every preset, drawn as itself: the picture is the preset's own "
-                     "colours, not a stock image. Choosing a theme is the one control "
-                     "below, so this gallery is a picture rather than a second switch",
-            keywords=("gallery", "presets", "thumbnail", "swatch", "preview")),
+            subtitle="Choose a sample to preview in this page; only Apply changes the desktop",
+            keywords=("gallery", "presets", "thumbnail", "swatch", "preview", "apply")),
         *studio_facts(),
         Row("button", "Export this look", action="appearance.export_state",
             icon="document-save-symbolic",
@@ -518,6 +602,11 @@ def build(context: Context) -> PagePlan:
             icon="document-open-symbolic",
             subtitle="Reads a file this page exported, and refuses one the schema rejects",
             keywords=("import", "load", "restore")),
+        Row("switch", "Play a sound after successful Apply",
+            setting="appearance.theme_apply_sound", value=False,
+            icon="audio-volume-high-symbolic",
+            subtitle="Optional desktop completion sound; off by default, and never required to apply a theme",
+            keywords=("theme", "apply", "sound", "notification")),
         Row("state", "The accent roles", icon="preferences-desktop-appearance-symbolic",
             source="appearance.accent_roles_text",
             subtitle="The preset's own five roles. Read-only: the accent is the preset's "
@@ -535,12 +624,10 @@ def build(context: Context) -> PagePlan:
             icon="preferences-desktop-appearance-symbolic",
             subtitle="Installed Classic and Dynamic packs; switching uses the guarded theme transaction",
             keywords=("theme", "classic", "dynamic", "session")),
-        Row("flow", "Colour preset", setting="theme.colour_preset",
-            tiles_source="appearance.preset_tiles", icon="view-grid-symbolic",
-            subtitle="Every palette in data/design/presets, each one already through "
-                     "the contrast gate",
-            style_classes=("iarch-glass-tile",),
-            keywords=("palette", "preset", "colour", "color", "theme", "swatch")),
+        Row("state", "Active colour preset", source="appearance.current_preset_text",
+            icon="swatch-book-symbolic",
+            subtitle="The saved desktop preset, distinguished from the local sample preview",
+            keywords=("palette", "preset", "colour", "color", "theme", "current")),
         Row("combo", "Light or dark", setting="theme.colour_mode",
             choices=tuple(COLOUR_MODES), icon="display-brightness-symbolic",
             subtitle="One value, two projections: the shell's mode and GTK's "

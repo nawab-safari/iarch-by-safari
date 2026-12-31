@@ -419,10 +419,10 @@ class TestTheOfferedSurfaceIsTheRecordedSurface(unittest.TestCase):
 
     def test_the_settings_document_offers_exactly_the_paths_a_page_can_own(self):
         found = plan_module.settings_paths()
-        # 34 in Part 2, plus the two Part UI added: appearance.density, the mode the
-        # window draws in, and its note. The count is asserted because a section added
+        # 34 in Part 2, plus the two presentation keys already present, the new
+        # optional success-sound preference, and the associated density note. The count is asserted because a section added
         # to the document and not to a page is a setting nobody can reach.
-        self.assertEqual(75, len(found),
+        self.assertEqual(76, len(found),
                          "the settings document and the plan's walk of it disagree about how "
                          "many paths exist, which means a section was added to one and not "
                          "the other")

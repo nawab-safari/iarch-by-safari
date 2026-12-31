@@ -40,6 +40,12 @@ Code safeguards include read-only preflight/dry-run paths, explicit prompts for 
 
 The normal installer does not pipe a `curl` response into a shell. It does not silently consent to an AUR build. It does not collect or store the user's sudo password; `sudo` itself handles authentication. Declining an optional greeter does not mean the rest of an installation is rolled back. The installer also does not automatically remove packages or guarantee restoration of every service/repository/login-manager change; consult the uninstall documentation before use.
 
+## Settings application launch boundary
+
+The repository-local `iarch-settings` launcher (`scripts/iarch-settings.sh`) resolves its own checkout and adds only that checkout's `iarch/settings-app` and repository root to `PYTHONPATH`, retaining any existing value. The root is needed for the settings services that import the sibling `iarch.cli` modules. This was checked with `bash -n`, the launcher packaging tests, and `scripts/iarch-settings.sh --describe` on 2026-12-05; in this environment the latter reaches the intended missing-GTK diagnostic instead of failing with `ModuleNotFoundError: No module named 'iarch'`.
+
+This path adjustment does **not** elevate privileges, fetch code, or change configuration. It makes the checkout's Python packages importable to that process. It is not a security audit, and it does not establish that a separately installed Python console-script distribution contains the CLI modules; use the repository-linked launcher described by the installer unless packaging is changed and verified. The settings window's service actions can still change the invoking user's managed configuration when explicitly requested, so review the feature-specific confirmation and backup behavior before use.
+
 ## Not independently audited
 
 No independent security audit or penetration test is represented here. No claim is made about the security of the operating system, upstream packages, AUR PKGBUILDs, GitHub source, Python dependencies, repository mirror configuration, package hooks, all paths/branches, or the user's machine. Automated tests and static checks only exercise the cases they cover. The safeguards above reduce or disclose particular risks; they do not establish a guarantee.

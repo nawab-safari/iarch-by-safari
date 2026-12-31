@@ -232,9 +232,8 @@ class TheWindowPlacesTheFieldAndAnswersForIt(unittest.TestCase):
                        if isinstance(node, ast.FunctionDef) and node.name == 'sidebar')
         body = ast.unparse(sidebar)
         self.assertIn('SearchPanel(', body)
-        # Before the loop that appends the fifteen buttons, or the field is at the
-        # bottom of the sidebar where nobody looks for it.
-        self.assertLess(body.index('SearchPanel('), body.index('for spec in PAGES'))
+        # The field precedes the grouped registry loop, so it remains above every page.
+        self.assertLess(body.index('SearchPanel('), body.index('for heading, specs in navigation_groups()'))
 
     def test_the_window_can_focus_the_field(self):
         names = {node.name for node in ast.walk(self.tree)
