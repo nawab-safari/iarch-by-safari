@@ -18,7 +18,18 @@ deleted, because the reasoning is part of the record.
 
 ## Running the checks
 
-Everything runs as a normal user. Python 3.11 or newer, standard library only.
+Use the single CI-mirroring command for the complete workflow:
+
+```sh
+tools/run_all_tests.sh              # creates .venv and installs CI Python check dependencies
+tools/run_all_tests.sh --quick      # Python unit tests only
+tools/run_all_tests.sh --no-venv    # use active Python; dependencies must already be installed
+tools/run_all_tests.sh --help
+```
+
+It works from any directory and may be invoked from Bash or fish (the script itself is Bash). It prints PASS/FAIL for each executable workflow group, continues through failures, and exits non-zero if any group fails. It does not use sudo or install OS packages; the workflow's optional QML engine is only probed locally. A normal run includes Python tests, all `tests/*.sh`, syntax checks for tracked shell scripts, ShellCheck, workflow generators/tools, schema and TOML checks, translation validation, and repository cleanliness. Group names/bodies are read from `.github/workflows/iarch-checks.yml`; `tests/test_run_all_tests.py` guards that contract.
+
+Everything runs as a normal user. Python 3.11 or newer.
 
 ```sh
 python3 -m unittest discover -s tests -p 'test_*.py'   # all unit tests
