@@ -264,6 +264,11 @@ class ValuesComeFromTokens(unittest.TestCase):
                           if selector == "scale slider" and prop in ("min-width", "min-height")}
                 self.assertEqual({("min-width", f"{expected}px"),
                                   ("min-height", f"{expected}px")}, sizing)
+                if version == "4":
+                    margins = {(selector, value) for selector, prop, value in declarations(body)
+                               if prop == "margin" and "scale." in selector and "slider" in selector}
+                    self.assertEqual({("scale.horizontal slider, scale.vertical slider", "0")},
+                                     margins)
 
     def test_colours_are_the_presets_own_palette(self):
         preset = gtk.load_preset("midnight-glass")

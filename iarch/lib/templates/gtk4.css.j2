@@ -417,6 +417,15 @@ scale highlight {
   border-radius: {{ r.pill_clamped }}px;
 }
 
+/* The GTK scale's own horizontal/vertical slider style can carry negative
+   margins to overlap the trough. On GTK versions reporting GtkGizmo negative
+   minimum sizes, keep the larger token-sized thumb but remove that overlap: the
+   trough is still visible and the slider remains fully draggable. */
+scale.horizontal slider,
+scale.vertical slider {
+  margin: 0;
+}
+
 scale slider {
   background-color: {{ c.surface }};
   border: {{ border }}px solid {{ alpha(c.accent, g.strong_border_alpha) }};
