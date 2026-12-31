@@ -252,6 +252,24 @@ class ValuesComeFromTokens(unittest.TestCase):
         body = sheet()
         self.assertIn(f"0 0 0 {self.context['border']:g}px", body)
 
+    def test_scale_thumb_uses_the_tokens_extra_large_control_size(self):
+        expected = int(TOKENS["spacing"]["xl"])
+        for version in gtk.VERSIONS:
+            with self.subTest(version=version):
+                context = gtk.build_context(TOKENS, gtk.load_preset("midnight-glass"),
+                                            SURFACE, "frosted", version)
+                self.assertEqual(expected, context["sh"]["scale_slider"])
+                body = sheet(version=version)
+                sizing = {(prop, value) for selector, prop, value in declarations(body)
+                          if selector == "scale slider" and prop in ("min-width", "min-height")}
+                self.assertEqual({("min-width", f"{expected}px"),
+                                  ("min-height", f"{expected}px")}, sizing)
+                if version == "4":
+                    margins = {(selector, value) for selector, prop, value in declarations(body)
+                               if prop == "margin" and "scale." in selector and "slider" in selector}
+                    self.assertEqual({("scale.horizontal slider, scale.vertical slider", "0")},
+                                     margins)
+
     def test_colours_are_the_presets_own_palette(self):
         preset = gtk.load_preset("midnight-glass")
         palette = preset["palette"]

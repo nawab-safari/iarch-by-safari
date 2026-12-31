@@ -143,6 +143,17 @@ iarch-theme rollback                 # puts back exactly what was there
 against the PDF on a session — the 25-row checklist in
 [`docs/themes/`](docs/themes/) for each theme.
 
+**Run the complete CI checks locally.** From any directory, run the same executable check groups declared by the CI workflow:
+
+```bash
+tools/run_all_tests.sh              # creates .venv and installs CI check dependencies
+tools/run_all_tests.sh --quick      # Python unit tests only
+tools/run_all_tests.sh --no-venv    # use current Python; dependencies must already exist
+tools/run_all_tests.sh --help
+```
+
+The script is Bash-backed, so it can be launched from fish or Bash. It reports each group and a final summary, continues after failures, and exits non-zero if any group fails. It never installs system packages; the optional headless QML checks run only if the engine is already available. See [CONTRIBUTING.md](CONTRIBUTING.md) for details.
+
 ## First live experience
 
 The first recorded machine check parsed the installed Hyprland config, validated 129
