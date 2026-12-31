@@ -101,18 +101,42 @@ capture() {
 
 # --------------------------------------------------------------- the strategies
 
+wayland_socket_ready() {
+    local socket_path=${WAYLAND_DISPLAY:-}
+    [[ -n $socket_path ]] || return 1
+    [[ $socket_path = /* ]] || socket_path="${XDG_RUNTIME_DIR:-}/$socket_path"
+    [[ -S $socket_path ]] || return 1
+    python3 - "$socket_path" <<'PY_SOCKET'
+import socket, sys
+sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+sock.settimeout(1.0)
+try:
+    sock.connect(sys.argv[1])
+except OSError:
+    raise SystemExit(1)
+finally:
+    sock.close()
+PY_SOCKET
+}
+
+x11_display_ready() {
+    [[ -n ${DISPLAY:-} ]] || return 1
+    have xdpyinfo && xdpyinfo -display "$DISPLAY" >/dev/null 2>&1
+}
+
 strategy_a() {
-    # An existing session. The most honest picture: the real compositor, the real blur.
-    if [ -z "${WAYLAND_DISPLAY:-}" ] && [ -z "${DISPLAY:-}" ]; then
-        say "  no session: neither WAYLAND_DISPLAY nor DISPLAY is set"
-        return 1
+    # Environment variables can survive a disconnected login; prove the advertised
+    # display socket/server answers before launching a window into it.
+    if wayland_socket_ready && { have grim || have gnome-screenshot; }; then
+        say "  reachable Wayland session at ${WAYLAND_DISPLAY}"
+        return 0
     fi
-    if ! have grim && ! have import && ! have gnome-screenshot; then
-        say "  no capture tool: install grim (Wayland), imagemagick (import) or gnome-screenshot"
-        return 1
+    if x11_display_ready && { have import || have gnome-screenshot; }; then
+        say "  reachable X11 session at ${DISPLAY}"
+        return 0
     fi
-    say "  using the session at ${WAYLAND_DISPLAY:-$DISPLAY}"
-    return 0
+    say "  no reachable session display (stale WAYLAND_DISPLAY/DISPLAY values are ignored)"
+    return 1
 }
 
 strategy_b() {
@@ -142,6 +166,20 @@ strategy_c() {
     say "  Xvfb and import are installed"
     return 0
 }
+
+mapfile -t REGISTERED_PAGES < <(PYTHONPATH="${ROOT}/iarch/settings-app:${ROOT}" \
+    python3 -c 'from iarch_settings.pages import PAGE_IDS; print("\n".join(PAGE_IDS))')
+if [ "${#REGISTERED_PAGES[@]}" -eq 0 ]; then
+    say "could not read the settings page registry"
+    exit 1
+fi
+if [ -n "$PAGE" ]; then
+    found=0
+    for registered in "${REGISTERED_PAGES[@]}"; do
+        [ "$registered" = "$PAGE" ] && found=1
+    done
+    [ "$found" -eq 1 ] || { say "unknown page id: $PAGE"; exit 2; }
+fi
 
 chosen=""
 if strategy_a; then
@@ -175,8 +213,10 @@ Nothing was captured. These are the exact steps, on a machine with a display:
          grim docs/ui-shots/home.png            # Wayland, sway/hyprland
          import -window root docs/ui-shots/home.png   # X11
   5. Repeat for every page id:
-         home appearance glass animations fonts bar designer display sound shortcuts
-         startup power features backup contact gallery about
+         (generated from the current page registry):
+STEPS
+    printf '         %s\n' "${REGISTERED_PAGES[*]}"
+    cat <<'STEPS'
   6. The three states worth a picture that a page cannot show on demand:
          the gallery page        every widget in every state
          the sidebar search with a query typed
@@ -194,8 +234,7 @@ fi
 mkdir -p "${OUT}"
 pages=("${PAGE:-}")
 if [ -z "${PAGE}" ]; then
-    pages=(home appearance glass animations fonts bar designer display sound shortcuts
-           startup power features backup contact gallery about)
+    pages=("${REGISTERED_PAGES[@]}")
 fi
 
 say "writing to ${OUT}"

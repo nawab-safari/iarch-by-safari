@@ -1,9 +1,9 @@
 {
-  "_copyright": "Copyright (C) 2026 Safari \u2014 GPL-3.0-or-later",
+  "_copyright": "Copyright (C) 2026 Safari — GPL-3.0-or-later",
   "version": 1,
   "name": "iarch-settings-app",
   "description": "The GTK 4, libadwaita, GLib and icon-theme surface the settings application in iarch/settings-app/ is allowed to use. A widget, a style class, a named colour, a CSS property, a pseudo-class, an icon name or an API call that is not listed here is not used, and tests/test_settings_surface.py fails the build if the application code names one.",
-  "_note": "This record exists because a GTK application cannot be run in this repository's CI: there is no display, no GTK and no libadwaita in the sandbox, so a widget that does not exist would not fail here, it would fail on somebody's desktop. Everything below was read out of upstream source at a pinned ref rather than out of memory or out of a search result, and the ref each block cites is the one it was read from. What cannot be read out of source \u2014 that a window really renders translucent, that a page really loads without an exception, that a toast really slides \u2014 is recorded in docs/UNVERIFIED.md as SET-01 to SET-06 instead of being claimed.",
+  "_note": "This record exists because a GTK application cannot be run in this repository's CI: there is no display, no GTK and no libadwaita in the sandbox, so a widget that does not exist would not fail here, it would fail on somebody's desktop. Everything below was read out of upstream source at a pinned ref rather than out of memory or out of a search result, and the ref each block cites is the one it was read from. What cannot be read out of source — that a window really renders translucent, that a page really loads without an exception, that a toast really slides — is recorded in docs/UNVERIFIED.md as SET-01 to SET-06 instead of being claimed.",
   "verified_against": {
     "gtk": {
       "project": "GNOME/gtk",
@@ -301,6 +301,12 @@
       "since": "3.12",
       "used_for": "the preset grid and the wallpaper grid on the Appearance page",
       "evidence": "GNOME/gtk@4.10.0:gtk/gtkflowbox.h"
+    },
+    {
+      "name": "Gtk.DrawingArea",
+      "since": "3.0",
+      "used_for": "palette preview swatches in Theme Studio; draws only validated six-digit colors from the repository preset records",
+      "evidence": "GNOME/gtk@4.10.0:gtk/gtkdrawingarea.h: the widget and draw-function API are present at the recorded GTK floor"
     },
     {
       "name": "Gtk.FileDialog",
@@ -836,6 +842,11 @@
       "call": "gtk_button_new_from_icon_name",
       "python": "Gtk.Button.new_from_icon_name(icon_name)",
       "evidence": "GNOME/gtk@4.10.0:gtk/gtkbutton.h"
+    },
+    {
+      "call": "gtk_drawing_area_set_draw_func",
+      "python": "Gtk.DrawingArea.set_draw_func(callback, user_data)",
+      "evidence": "GNOME/gtk@4.10.0:gtk/gtkdrawingarea.h: set_draw_func"
     }
   ],
   "style_classes": {
@@ -927,9 +938,14 @@
       "iarch-page-body",
       "iarch-group-card",
       "iarch-nav-icon",
-      "iarch-indicator"
+      "iarch-indicator",
+      "iarch-nav-group",
+      "iarch-theme-preset-card",
+      "iarch-theme-preset-mark",
+      "iarch-theme-studio-status",
+      "iarch-theme-swatches"
     ],
-    "_note": "Every name up to 'indicator' is libadwaita's own. The seven iarch-* classes at the end are defined by iarch/settings-app/iarch_settings/style/glass.css and by nothing else; they are listed here so that tests/test_settings_surface.py can prove a class the stylesheet defines is a class the code uses and the other way round."
+    "_note": "Project-owned classes are defined in iarch/settings-app/iarch_settings/style/glass.css.in and its generated glass.css output; tests/test_settings_surface.py checks both directions."
   },
   "named_colors": {
     "evidence": "GNOME/libadwaita@1.7.12:src/stylesheet/_defaults.scss, which is where the @define-color lines live for both the light and the dark variant; accent_bg_color and accent_fg_color were added in Part UI: libadwaita's stylesheet defines all four accent colours (@accent_color, @accent_bg_color, @accent_fg_color and the deprecated @accent_fg_colour), and a suggested-action button needs the pair, so the record lists them as the pair they are rather than half of it",

@@ -277,7 +277,7 @@ class TestEveryVisualSwitchIsReachable(unittest.TestCase):
         ``tests/test_settings_glass.py`` for the eleven leaves.
         """
         existing = set(plan_module.settings_paths())
-        self.assertEqual(75, len(existing),
+        self.assertEqual(76, len(existing),
                          "the number of settings paths changed, so the reachability check "
                          "below is comparing against a different list than the one Part 4 "
                          "was accepted against")

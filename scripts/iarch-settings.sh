@@ -29,7 +29,7 @@ fi
 # The package is not installed, it is in the repository, so PYTHONPATH is how it is found.
 # An existing PYTHONPATH is kept: dropping it would break a session that put something
 # else there and had a reason to.
-IARCH_PYTHONPATH="$package${PYTHONPATH:+:$PYTHONPATH}"
+IARCH_PYTHONPATH="$package:$root${PYTHONPATH:+:$PYTHONPATH}"
 
 # --describe answers the one question a person whose window will not open actually has:
 # which typelib is missing, and which package provides it on the distribution they are on.

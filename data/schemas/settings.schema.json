@@ -457,6 +457,10 @@
           ],
           "description": "Which of data/design/ui-tokens.json:density.modes the window draws in. Comfortable is the default; compact compresses the same rhythm rather than being a second theme."
         },
+        "theme_apply_sound": {
+          "type": "boolean",
+          "description": "If enabled, play the optional short desktop completion sound after a successful theme apply when the standard sound file and paplay are present. Disabled by default; sound never controls whether the theme applies."
+        },
         "density_note": {
           "type": "string"
         }

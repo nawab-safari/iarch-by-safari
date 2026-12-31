@@ -177,6 +177,44 @@
   margin: $grid_base;
 }
 
+.iarch-nav-group {
+  color: alpha(@sidebar_fg_color, 0.72);
+  font-size: 0.8em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  margin-top: 8px;
+  margin-bottom: 2px;
+  padding: 0 12px;
+}
+
+.iarch-theme-preset-card {
+  border-radius: $radius_card;
+  padding: $card_padding;
+  min-width: 0;
+}
+
+.iarch-theme-preset-card:checked {
+  background-color: alpha(@accent_color, $selected_from_alpha);
+  box-shadow: inset 0 0 0 1px alpha(@accent_color, $hairline_accent_alpha);
+}
+
+.iarch-theme-preset-card:focus-visible {
+  box-shadow: 0 0 0 2px alpha(@accent_color, $focus_ring_alpha);
+}
+
+.iarch-theme-preset-mark {
+  color: @accent_color;
+  font-weight: 700;
+}
+
+.iarch-theme-swatches {
+  border-radius: $radius_control;
+}
+
+.iarch-theme-studio-status {
+  padding: $gap_small 0;
+}
+
 /* One page in the sidebar.  A row: badge, label, and the indicator at the logical
    start edge.  The indicator is a border on the start side rather than a
    background, so it can animate its colour without repainting the row. */

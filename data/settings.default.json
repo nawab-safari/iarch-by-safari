@@ -37,6 +37,7 @@
   },
   "appearance": {
     "density": "comfortable",
+    "theme_apply_sound": false,
     "density_note": "comfortable or compact; data/design/ui-tokens.json:density.modes carries both, and every measurement in glass.css is one of the two."
   },
   "display": {
