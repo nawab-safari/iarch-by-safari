@@ -1,5 +1,7 @@
 # Security policy
 
+For a code-based description of privilege, paths, network sources, consent, pins and audit limits, see [`docs/SECURITY-MODEL.md`](docs/SECURITY-MODEL.md). It describes safeguards, not a guarantee; the code has **not been independently audited**.
+
 ## Reporting a problem
 
 Report anything that could be exploited — a command that runs with privileges it
@@ -34,7 +36,7 @@ operations are:
 | Operation | Where | Why it matters |
 | :--- | :--- | :--- |
 | Installs required packages with the distribution package manager | `install.sh`, `lib/packages.sh`; Fedora uses `dnf install` in `lib/installer-modes/fedora.sh` | Installs packages system-wide. On Fedora, only repositories already enabled are used; the adapter does not add COPR, RPM Fusion, or other repositories. |
-| Uses the Arch User Repository helper only for the required login greeter when it is not available from configured core repositories | `install.sh`, `confirm_required_third_party_source`, `lib/packages.sh` | The installer explains the source and asks for explicit approval before building the required greeter; the request is not silent by construction. `--yes` does not grant this consent. Declining or running without an interactive terminal stops before package or configuration changes. |
+| Uses the Arch User Repository helper for the optional Noctalia login greeter when it is not already installed | `install.sh`, `confirm_required_third_party_source`, `lib/packages.sh` | If the greeter is not already installed, the installer explains the AUR source and asks for explicit approval before the build; the AUR path is not silent by construction: the explicit question is a safeguard, and `--yes` does not grant this consent. Declining or lacking consent skips the optional login-screen setup, but earlier successful installer steps are not rolled back. |
 | Optionally enables greetd as the login manager | `install.sh:2009`, `install.sh:2025`, `install.sh:2032`, `lib/installer-modes/fedora.sh:226`; records prior enabled units at `install.sh:1956` | AUR consent is requested before changes. Decline or failure skips the optional greeter and leaves the current display manager enabled; review recorded state before recovery. |
 | Writes the managed user configuration and backs up replaced paths | `install.sh`, `lib/installer-modes/fedora.sh`, `lib/stage-v5-config.sh` | Configuration deployment changes files under the target user's home. Existing paths are copied aside before replacement; the Fedora adapter stages the explicit v5 payload rather than copying every checkout file. |
 | Changes ownership on files it deployed | `install.sh:468`, `lib/installer-modes/fedora.sh:204` | Ownership changes are restricted to specific managed paths, not the entire home or `.config` tree. |

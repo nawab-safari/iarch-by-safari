@@ -15,6 +15,7 @@
   <img src="https://img.shields.io/github/last-commit/darksafari6/iarch-by-safari" alt="Last commit">
   <img src="https://img.shields.io/github/stars/darksafari6/iarch-by-safari" alt="Stars">
   <img src="https://img.shields.io/github/actions/workflow/status/darksafari6/iarch-by-safari/iarch-checks.yml" alt="CI checks">
+  <img src="https://img.shields.io/badge/live%20tested-partial-orange" alt="Live tested: partial">
 </p>
 
 ## Screenshots
@@ -110,14 +111,15 @@ Every replaced file is backed up with a `.bak.<timestamp>` suffix, every created
 in `~/.local/state/iarch/install-manifest.txt`, and the report is `preflight.json` beside
 it.
 
-**A run on an up-to-date machine installs nothing.** Every package step goes through
-`lib/packages.sh`, which refreshes the sync databases once, asks `pacman -Qu` what is
-actually out of date, prints the plan (`install 3, update 1, current 84`) and passes
-`--needed`.
+**Arch package operations do not refresh sync databases on their own.** Before a
+transaction, `lib/packages.sh` checks the existing sync database with `pacman -Quq`.
+If it reports outdated installed packages or the query cannot be verified, targeted
+pacman and AUR transactions are refused with `sudo pacman -Syu` guidance. This is
+covered by fake-command tests; real package transactions have not been validated here.
 
-**`--dry-run` does not exist yet**: it is scheduled with the rest of Part 6 (`INS-03`), so
-until then the way to see what will happen is [`SECURITY.md`](SECURITY.md) plus a machine
-you can reinstall.
+`--dry-run` runs the read-only preflight status check and prints the selected plan
+scope. It does not predict the full per-package transaction; use it for read-only
+screening, not as a complete transaction simulation.
 
 **When it finishes, check it** — one read-only command, no root:
 
@@ -140,6 +142,49 @@ iarch-theme rollback                 # puts back exactly what was there
 `partial` means the pack validates, renders and applies, and nobody has compared it
 against the PDF on a session — the 25-row checklist in
 [`docs/themes/`](docs/themes/) for each theme.
+
+## First live experience
+
+The first recorded machine check parsed the installed Hyprland config, validated 129
+keybinding records, passed Noctalia config validation, and returned 44 `ok`, 2 `warn`,
+0 `fail` from the self-check. It also exposed the missing saved theme choice and optional
+`swaync`. There was no active Wayland/Hyprland session or `/dev/dri`, so visuals, login,
+shortcuts and audio were not demonstrated. The earlier installer run was partial: the
+login-manager/greeter step failed on consent handling, the saved-theme step reported a
+failure, and fish PATH needed attention. Current-code follow-ups and evidence limits are
+recorded in [`docs/LIVE-TEST-REPORT-2026-12-31.md`](docs/LIVE-TEST-REPORT-2026-12-31.md).
+
+### Verification status — evidence dated 2026-12-30, repository version 0.8.0
+
+| Status | What the evidence supports |
+| --- | --- |
+| **Verified live (installed-file checks)** | Hyprland 0.57.2 config parse (`Hyprland --verify-config`, exit 0); `iarch-keybinds check` (129, no conflicts/errors/warnings); `iarch-check.sh --json` (44 ok, 2 warn, 0 fail); Noctalia config validation. These were read-only checks in an X11 shell, not a running Hyprland desktop. |
+| **Verified by automated tests only** | Installer consent/fallback/step-count/package-gate regression paths and UI/installer behavior; details and exact suite counts are in the report and progress tracker. No fake-command test proves a real machine transaction. |
+| **Not yet verified** | Hyprland session visuals; every shortcut; lock screen; notifications; bar; dock; live wallpapers; Fedora; fresh-VM install; greeter boot/login; real pacman/AUR transactions; fish login PATH and audio playback. |
+
+## Try it with safeguards
+
+1. Read the [live-test report](docs/LIVE-TEST-REPORT-2026-12-31.md) and
+   [`SECURITY-MODEL.md`](docs/SECURITY-MODEL.md) first.
+2. From a clone, run `./install.sh --preflight-only` and `./install.sh --dry-run`.
+   Both are read-only; dry-run prints the selected scope and preflight status, not a
+   full per-package transaction simulation. Stop on blockers or unexpected output.
+3. Try a disposable VM before a machine you rely on. Back up important data outside
+   the VM too; installer backups are not a substitute for a full system backup.
+4. Existing managed config paths under `~/.config` are copied to timestamp-suffixed
+   siblings (for example `.bak.iarch-backup.<timestamp>.<pid>`); managed created files
+   are recorded in `~/.local/state/iarch/install-manifest.txt`. Generated-file restore
+   points are kept under `~/.local/state/iarch/backups/` (last five versions). The
+   prior display-manager state is recorded at
+   `~/.local/state/iarch/display-manager-before.txt` when that step is reached.
+5. To undo managed config changes, run `./uninstall.sh` and review its prompts/output;
+   use `iarch-theme rollback` for a theme transaction. Uninstall does not remove
+   packages, undo repository/service changes, or switch the display manager back
+   automatically; see [Uninstall and rollback](#uninstall-and-rollback) and the report.
+6. Report reproducible defects at
+   [GitHub Issues](https://github.com/darksafari6/iarch-by-safari/issues). Include
+   relevant preflight/health-check output and the failing step, but remove personal
+   paths or information you do not want to publish.
 
 ## Shortcuts
 
