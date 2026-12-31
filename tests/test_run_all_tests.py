@@ -18,6 +18,26 @@ class TestWorkflowGroups(unittest.TestCase):
         source = (ROOT / ".github/workflows/iarch-checks.yml").read_text(encoding="utf-8")
         groups = RUNNER.workflow_groups()
         names = [name for name, _body in groups]
+        expected_names = [
+            "Install the checking tools",
+            "Install a headless QML engine (used by the shell tests)",
+            "Confirm the checks run as a non-root user",
+            "Check Bash syntax",
+            "Run shellcheck (errors and warnings must be zero)",
+            "Run the shell test suites",
+            "Run the Python unit tests",
+            "Check every generated file is up to date with its source",
+            "Validate every JSON file in data/ against its schema",
+            "Check every colour preset clears the WCAG contrast gate",
+            "Check translated catalogue is compiled from its source",
+            "Validate TOML and palette JSON",
+            "Check keybindings were added without replacing current shortcuts",
+            "Check the legacy v4 payload stayed out of the v5 payload",
+            "Check no submodule or gitlink crept in",
+            "Check the checkout is still clean after all of that",
+        ]
+        self.assertEqual(expected_names, names,
+                         "the workflow changed: update the local runner's grouping contract")
         self.assertEqual(len(names), len(set(names)), "workflow run-step names must be unique")
         self.assertTrue(names, "no workflow run groups were extracted")
         for required in (

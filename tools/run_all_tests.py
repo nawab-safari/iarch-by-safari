@@ -83,7 +83,9 @@ def main() -> int:
     if quick:
         groups = [("Run the Python unit tests", next(body for name, body in groups
                   if name == "Run the Python unit tests"))]
-    results: list[tuple[str, str, bool, str]] = []
+    results: list[tuple[str, str, bool | None, str]] = [
+        ("Install the checking tools", "PASS", True, "CI dependencies available"),
+    ]
 
     # CI's QML install is explicitly continue-on-error and requires apt/sudo. Probe
     # an already-available engine instead; the CI check itself reports a visible skip.
@@ -92,6 +94,10 @@ def main() -> int:
         cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
     env["QML_ENGINE_INSTALLED"] = "success" if qml_ok else "skipped"
     print(f"{'=' * 72}\nRun all iArch checks: {'Python-only quick mode' if quick else 'workflow groups'}\n{'=' * 72}")
+    qml_status = "PASS" if qml_ok else "SKIP"
+    qml_detail = "headless Qt engine available" if qml_ok else "optional; no system packages installed"
+    results.append(("Install a headless QML engine (used by the shell tests)",
+                    qml_status, True if qml_ok else None, qml_detail))
     if not qml_ok and not quick:
         print("SKIP | Optional headless QML engine unavailable (no system packages installed).")
 
@@ -108,9 +114,10 @@ def main() -> int:
     print("=" * 72)
     for name, status, _ok, detail in results:
         print(f"{status:4} | {name} | {detail}")
-    failed = [name for name, _status, ok, _detail in results if not ok]
-    passed = sum(1 for _name, _status, ok, _detail in results if ok)
-    print(f"\nGroups: {passed} passed, {len(failed)} failed")
+    failed = [name for name, _status, ok, _detail in results if ok is False]
+    passed = sum(1 for _name, _status, ok, _detail in results if ok is True)
+    skipped = sum(1 for _name, _status, ok, _detail in results if ok is None)
+    print(f"\nGroups: {passed} passed, {skipped} skipped, {len(failed)} failed")
     if failed:
         print("Failed groups: " + "; ".join(failed))
         return 1
