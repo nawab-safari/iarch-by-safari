@@ -2,12 +2,21 @@
 
 Each item remains unchecked until the implementation/documentation has been tested, committed, and pushed on this branch. This tracker records repository work, not live-machine validation.
 
-- [ ] Add the evidence-only first live report with verified command results, unknown machine fields, prior installer issues and current-code status labels.
-- [ ] Add matching dated/versioned verification status tables to README and live report, separating live checks, automated-only checks, and not-yet-verified areas.
-- [ ] Add README first-live summary, safeguards/try-it instructions, backups/undo/reporting guidance, and `live tested: partial` badge; correct stale dry-run and package-flow text.
-- [ ] Document installer privilege, touched paths, network/source behavior, consent, pins/checksum scope, non-actions and unaudited limits in `SECURITY.md` and `docs/SECURITY-MODEL.md`.
-- [ ] Add regression tests for prohibited absolute-assurance phrases and verification date/version/status consistency.
+- [x] Add the evidence-only first live report with verified command results, unknown machine fields, prior installer issues and current-code status labels.
+- [x] Add matching dated/versioned verification status tables to README and live report, separating live checks, automated-only checks, and not-yet-verified areas.
+- [x] Add README first-live summary, safeguards/try-it instructions, backups/undo/reporting guidance, and `live tested: partial` badge; correct stale dry-run and package-flow text.
+- [x] Document installer privilege, touched paths, network/source behavior, consent, pins/checksum scope, non-actions and unaudited limits in `SECURITY.md` and `docs/SECURITY-MODEL.md`.
+- [x] Add regression tests for prohibited absolute-assurance phrases and verification date/version/status consistency.
 - [ ] Run repository gates, review diff, commit changes and push branch; confirm PR is mergeable.
+
+## Validation recorded for commit `dc59056`
+
+- Full Python suite: 3,755 tests, 149 skipped, no failures.
+- Shell suites: session installer, managed files, package audit, package state, shared library, and uninstall/rollback passed.
+- ShellCheck and `bash -n` on tracked shell scripts and the two extensionless session launchers passed.
+- Repository static/generated-file checks, Installer 3 audit, translation/TOML checks, data/keybinding/legacy-payload/submodule checks, forbidden-phrase/date/version tests, and `git diff --check` passed.
+
+All of these are repository checks. They do not add live-machine evidence.
 
 ## Evidence boundaries
 
