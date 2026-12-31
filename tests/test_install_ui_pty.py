@@ -90,6 +90,13 @@ class PtyWizard(unittest.TestCase):
         self._start_app(rows, cols, ascii_only)
         frames = [self._snapshot()]
         self._check_frame(frames[-1], 1, "Welcome")
+        consent = self._key(b"\r")
+        self.assertIn("noctalia-greeter-git", consent)
+        self.assertIn("Arch User Repository (AUR)", consent)
+        consent_path = GOLDEN / f"{cols}x{rows}-{'ascii' if ascii_only else 'unicode'}" / "consent.txt"
+        if os.environ.get("UPDATE_PTY_GOLDENS"):
+            consent_path.parent.mkdir(parents=True, exist_ok=True); consent_path.write_text(consent, encoding="utf-8")
+        self.assertEqual(consent_path.read_text(encoding="utf-8"), consent)
         s = self._key(b"\r"); frames.append(self._snapshot())
         self._check_frame(s, 2, "Choose setup", ("Step 1 of 5", "Read-only checks"))
         s = self._key(b"j\r"); frames.append(self._snapshot())
@@ -117,7 +124,7 @@ class PtyWizard(unittest.TestCase):
             for bluetooth, nvidia in ((False,False),(True,False),(False,True),(True,True)):
                 with self.subTest(fixture=fixture,bluetooth=bluetooth,nvidia=nvidia):
                     self._start_app(24,80,False,fixture,bluetooth,nvidia)
-                    self._key(b"\rj\r")
+                    self._key(b"\r\rj\r")
                     session=self._key(b"j" * 15, quiet=.5)
                     self.assertEqual("Bluetooth support" in session, bluetooth, session)
                     summary=self._key(b"\r")
@@ -158,7 +165,7 @@ class PtyWizard(unittest.TestCase):
             for ascii_only in (False,True):
                 with self.subTest(start=(rows,cols),ascii=ascii_only):
                     self._start_app(rows,cols,ascii_only)
-                    before=self._key(b"\r")
+                    before=self._key(b"\r\r")
                     self._check_frame(before,2,"Choose setup")
                     new_rows,new_cols=((30,100) if cols==80 else (40,120))
                     fcntl.ioctl(self.master,termios.TIOCSWINSZ,struct.pack("HHHH",new_rows,new_cols,0,0))

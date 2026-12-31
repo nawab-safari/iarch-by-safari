@@ -1,0 +1,24 @@
+                                                                                
+  +--------------------------------------------------------------------------+  
+   iArch by Safari                                      Step 1 of 5 - Welcome   
+   * o o o o                                                                    
+  |--------------------------------------------------------------------------|  
+     The login screen needs one package from the AUR.                           
+     Package: noctalia-greeter-git                                              
+     Source: Arch User Repository (AUR)                                         
+                                                                                
+    > Yes    noctalia-greeter-git from the Arch User Repository (AUR)           
+      No    skip the login screen; Hyprland remains available from TTY          
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+  |--------------------------------------------------------------------------|  
+   up/down choose   Enter take it   q back                                      
+                                                                                
+  +--------------------------------------------------------------------------+  
+                                                                                

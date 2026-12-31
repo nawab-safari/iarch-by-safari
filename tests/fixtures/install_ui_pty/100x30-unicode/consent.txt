@@ -1,0 +1,30 @@
+                                                                                                    
+  ┌──────────────────────────────────────────────────────────────────────────────────────────────┐  
+   iArch by Safari                                                          Step 1 of 5 - Welcome   
+   ● ○ ○ ○ ○                                                                                        
+  │────────────────────────────────────────────────────────────────│─────────────────────────────│  
+     The login screen needs one package from the AUR.              │What you get                    
+     Package: noctalia-greeter-git                                 │Sessions  3 available           
+     Source: Arch User Repository (AUR)                            │Themes  12 available            
+                                                                   │Time  20-45 min                 
+    ▸ Yes    noctalia-greeter-git from the Arch User Repository    │Disk  see preflight             
+    (AUR)                                                          │                                
+      No    skip the login screen; Hyprland remains available from │                                
+      TTY                                                          │                                
+                                                                   │                                
+                                                                   │                                
+                                                                   │                                
+                                                                   │                                
+                                                                   │                                
+                                                                   │                                
+                                                                   │                                
+                                                                   │                                
+                                                                   │                                
+                                                                   │                                
+                                                                   │                                
+                                                                   │                                
+  │────────────────────────────────────────────────────────────────│─────────────────────────────│  
+   up/down choose   Enter take it   q back                         │                                
+                                                                   │                                
+  └──────────────────────────────────────────────────────────────────────────────────────────────┘  
+                                                                                                    

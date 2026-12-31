@@ -321,6 +321,11 @@ class TheWholeFlowThroughTheScreens(unittest.TestCase):
         self.assertIn("Nothing was changed", output.getvalue())
 
     def run_flow(self, keys, report_name="arch-vanilla"):
+        keys = list(keys)
+        # Consent follows the derivative/live-media gates and precedes install choices.
+        report_data = report(report_name)
+        consent_at = 1 + int(ui._is_derivative(report_data)) + int(bool(report_data.get("live_media")))
+        keys.insert(consent_at, 10)
         import tempfile
         directory = tempfile.mkdtemp(prefix="iarch-ui-")
         plan_path = Path(directory) / "install-plan.json"

@@ -6,7 +6,7 @@
   "shell_verified_against": "Noctalia v5.4.1, fetched 2026-11-09",
   "source": "noctalia-dev/noctalia-greeter at v1.7.0: src/greeter/greeter_config_store.h, src/greeter/greeter_config_io.cpp, src/greeter/greeter_preferences.h, src/greeter/greeter_preferences.cpp, src/greeter/appearance_sync.h, src/greeter/appearance_sync.cpp, src/greeter/appearance_config.cpp, src/greeter/session_config.cpp, src/compositor/noctalia_compositor.c, src/compositor/system_keyboard_config.c, src/config/config_types.h, src/render/animation/animation.h, src/main.cpp, examples/greeter.toml, docs/user/configuration.md, docs/user/sync.md, docs/user/input.md, data/org.noctalia.greeter.apply-appearance.policy.in, scripts/greetd_setup_lib.sh, scripts/setup_greetd_pam.sh. noctalia-dev/noctalia at v5.4.1: src/shell/greeter/greeter_appearance_sync.cpp, src/shell/greeter/greeter_appearance_sync.h, src/config/schema/config_schema.cpp, src/config/config_types.h, src/cli/schema_msg.h, src/ui/palette.h, docs/user/theming/palette.mdx.",
   "_note": "The login screen, recorded so that nothing has to be guessed about it. This project generates no file from this record: the greeter's declarative config is a root-owned system file that wins over Sync key by key, and Sync is the only supported way appearance reaches the login screen. What this record is for is the opposite of a generator — it is the evidence for the three keys this project deliberately does not emit (not_shipped), the palette contract that makes Sync work at all (palette_contract), and the four places where the greeter's own documentation disagrees with its code (doc_disagreements). Every default, enumeration and range below was read out of the v1.7.0 source, not out of the manual, because the manual is wrong in four places.",
-  "release_note": "install.sh:1935 installs the AUR package noctalia-greeter-git, which builds the main branch rather than a tag. At the fetch date main's meson.build still says version 1.7.0, so this record and the package an installer gets describe the same release, but that is a fact about today and not a guarantee. main carries two keys v1.7.0 does not; they are listed under main_only_keys and no test depends on either.",
+  "release_note": "install.sh:2009 installs the AUR package noctalia-greeter-git, which builds the main branch rather than a tag. At the fetch date main's meson.build still says version 1.7.0, so this record and the package an installer gets describe the same release, but that is a fact about today and not a guarantee. main carries two keys v1.7.0 does not; they are listed under main_only_keys and no test depends on either.",
   "main_only_keys": {
     "note": "Present in examples/greeter.toml and docs/user/configuration.md at main on 2026-11-09, absent from the same two files at v1.7.0, and absent from the v1.7.0 parser's isKnownClockKey (src/greeter/greeter_config_io.cpp:93-95), which would warn 'unrecognized key clock.time_font_size (ignored)' if it saw one.",
     "keys": {
@@ -24,7 +24,7 @@
   },
   "greetd_config": {
     "path": "/etc/greetd/config.toml",
-    "note": "greetd is a separate project and has a configuration surface of its own; only the two tables the greeter's own helper writes are recorded here, because those are the only two this repository's installers write. Upstream generates exactly this block in scripts/greetd_setup_lib.sh:100-108, and install.sh:1534 and lib/installer-modes/fedora.sh:221 write the same three keys.",
+    "note": "greetd is a separate project and has a configuration surface of its own; only the two tables the greeter's own helper writes are recorded here, because those are the only two this repository's installers write. Upstream generates exactly this block in scripts/greetd_setup_lib.sh:100-108, and install.sh:1558 and lib/installer-modes/fedora.sh:221 write the same three keys.",
     "source": "scripts/greetd_setup_lib.sh:93-120 (print_greetd_config_commands)",
     "upstream_template": [
       "[terminal]",
@@ -57,7 +57,7 @@
           "user": {
             "type": "string",
             "default": "greeter",
-            "note": "The unprivileged account greetd runs the greeter as. Upstream asks the packaged apply helper for the real name (--print-greeter-user) and only then falls back to 'greeter', warning on stderr (scripts/greetd_setup_lib.sh:45-62). Both installers hardcode 'greeter' and create the account themselves when it is missing (install.sh:1511), which is upstream's fallback value, so the two agree on every distribution whose package uses that name and disagree on any that does not."
+            "note": "The unprivileged account greetd runs the greeter as. Upstream asks the packaged apply helper for the real name (--print-greeter-user) and only then falls back to 'greeter', warning on stderr (scripts/greetd_setup_lib.sh:45-62). Both installers hardcode 'greeter' and create the account themselves when it is missing (install.sh:1535), which is upstream's fallback value, so the two agree on every distribution whose package uses that name and disagree on any that does not."
           }
         }
       }
@@ -600,7 +600,7 @@
     "note": "Authentication at the login screen is greetd's, through PAM, and the greeter only drives the conversation. Two scripts matter to this repository because both installers call one of them.",
     "setup_greetd_pam": {
       "path": "/usr/share/noctalia-greeter/setup_greetd_pam.sh",
-      "source": "scripts/setup_greetd_pam.sh at v1.7.0, called from install.sh:1539 and install.sh:1539",
+      "source": "scripts/setup_greetd_pam.sh at v1.7.0, called from install.sh:1563 and install.sh:1563",
       "behaviour": "Requires root. Exits 0 without touching anything when /etc/pam.d/greetd is missing, which is how it behaves when greetd is not installed. Looks for pam_systemd.so and then pam_elogind.so under /usr/lib/security, /usr/lib64/security, /lib/security and /lib64/security, and exits 0 with a warning when neither exists. When the module is already named in the file it does nothing. Otherwise it backs the file up to /etc/pam.d/greetd.bak.noctalia.<timestamp>, inserts 'session    required     <module>' after the last existing session line (or appends it when there is none), and installs the result as 0644.",
       "why_it_matters": "Without a session module in the greeter's PAM stack, a session started from the login screen is not registered with logind, so the desktop that follows has no session to lock, suspend or inhibit. This is the same subsystem the lock screen and the idle behaviors depend on: loginctl lock-session in .config/hypr/hypridle.conf's before_sleep_cmd only means something if logind knows the session exists."
     },
@@ -715,7 +715,7 @@
   "installer": {
     "note": "This record compares the Arch setup_noctalia_greeter function with the upstream helper. Fedora intentionally has a smaller adapter: it writes a direct tuigreet/Hyprland greetd block and does not install or configure Noctalia Greeter.",
     "functions": {
-      "install.sh": "install.sh:1498, called by install_greeter at line 1938",
+      "install.sh": "install.sh:1522, called by install_greeter at line 1938",
       "lib/installer-modes/fedora.sh": "lib/installer-modes/fedora.sh:221, direct [default_session] entry in tuigreet template"
     },
     "steps": [
@@ -734,12 +734,12 @@
     "drift_found": {
       "what": "The state directory was created with mkdir -p and left at the umask default of 0755, world-readable, while upstream tightens it to 0750 in two places (kSyncedDirMode at src/greeter/greeter_preferences.cpp:29 and src/greeter/appearance_sync.cpp:30, applied at :481, and ensure_greeter_paths at scripts/greetd_setup_lib.sh:67-79, whose chmod 0750 is line 72).",
       "why_it_matters": "The directory holds sync.toml, greeter.toml and the synced wallpaper images. Nothing in it is a secret — there is no password, no hash and no key material — but the greeter's own installer treats it as private to the greeter account, and a directory any local user can list is a directory any local user can read a machine's wallpaper and layout from.",
-      "fix": "The Arch setup chmods 0750 before handing the state directory to the greeter account (install.sh:1521); tests/test_greeter.py checks that Arch behavior. Fedora uses tuigreet and does not create the Noctalia Greeter state directory."
+      "fix": "The Arch setup chmods 0750 before handing the state directory to the greeter account (install.sh:1545); tests/test_greeter.py checks that Arch behavior. Fedora uses tuigreet and does not create the Noctalia Greeter state directory."
     },
     "not_changed": [
       "The greeter account name stays hardcoded as 'greeter' rather than resolved through the apply helper's --print-greeter-user. Upstream's own resolution falls back to the same name, the installers create the account when it is missing, and calling a root-owned helper to ask for a name during install is a larger change than the drift it would remove.",
       "No session is pinned with --session, so the greeter keeps its picker and remembers the last choice in sync.toml.",
-      "The display manager switch stays unconditional: install.sh:1945 disables sddm and install.sh:1945 enables greetd whether or not sddm was what this machine booted. What changed is that the switch is now written down first — install.sh:1904 records every display manager unit that was enabled into ~/.local/state/iarch/display-manager-before.txt before install_greeter reaches :2071, so uninstall.sh can print the commands that put the machine back. The riskiest operation in the installer is still the riskiest operation in the installer; it is no longer unrecoverable (INS-03)."
+      "The Arch path now asks for explicit consent to the optional AUR greeter before changes. If declined, yay is absent, the package build fails, or greetd configuration fails, the existing display manager is left enabled and a per-user Hyprland session entry is attempted. With consent, the installer records enabled display-manager state at install.sh:1956, enables greetd at install.sh:2025, then disables sddm at install.sh:2032. Live boot behavior remains UNTESTED-LIVE (INS-03)."
     ]
   }
 }
